@@ -1,0 +1,210 @@
+# Questions about the Kalvesta corpus. `evidence` is text a good search result must
+# contain; several pieces mean the answer needs all of them. Questions without evidence
+# cannot be answered from the docs, or only from documents hidden by `filters`.
+#
+# kinds: lookup, table, code, deep (heading level 4), paraphrase, two-files,
+# conflict (an archived page disagrees), cross-language, internal, filtered, unanswerable
+
+# Lookups
+- id: founded
+  question: When was Kalvesta founded and by whom?
+  evidence: Kalvesta was founded in 2017 by Ilse Varnholm and Teodor Pask
+  labels: {kind: lookup}
+- id: support-head
+  question: Who is the head of customer support?
+  evidence: Ruth Okonkwo-Lind, head of customer support
+  labels: {kind: lookup}
+- id: api-key-header
+  question: Which header carries the API key?
+  evidence: Send it in the X-Brim-Key header
+  labels: {kind: lookup}
+- id: router-port
+  question: Which port must the router allow for Brimloop Cloud?
+  evidence: port 8883
+  labels: {kind: lookup}
+- id: manual-relay
+  question: What happens to vent rules when someone switches a relay by hand in the app?
+  evidence: Rules pause automatically for 4 hours
+  labels: {kind: lookup}
+- id: warranty
+  question: How long is the warranty on the Brimloop Hub?
+  evidence: warranty of 30 months from delivery
+  labels: {kind: lookup}
+- id: refund-time
+  question: How long does it take until a refund is paid?
+  evidence: Refunds are paid within 9 business days
+  labels: {kind: lookup}
+- id: co2-range
+  question: What is the CO2 measuring range of the AirSense A4?
+  evidence: "CO2 range: 400 to 5,000 ppm"
+  labels: {kind: lookup}
+- id: soil-calibration
+  question: How often should a SoilSense S2 be recalibrated?
+  evidence: recalibrate every 12 months
+  labels: {kind: lookup}
+- id: firmware-date
+  question: When was firmware 5.1.3 released?
+  evidence: Released on 17 March 2026.
+  labels: {kind: lookup}
+
+# Tables
+- id: sensor-limit
+  question: How many sensors can a BH-3 hub handle?
+  evidence: Sensors per hub | up to 24
+  labels: {kind: table}
+- id: grower-price
+  question: How much does the Grower plan cost per month?
+  evidence: Price per month | free | 19 euros | 79 euros
+  labels: {kind: table}
+- id: estate-history
+  question: How long is history kept on the Estate plan?
+  evidence: History kept | 30 days | 2 years | 7 years
+  labels: {kind: table}
+- id: grower-rate-limit
+  question: How many API requests per minute does the Grower plan allow?
+  evidence: API requests per minute | 60 | 600 | 3,000
+  labels: {kind: table}
+
+# Exact codes and code blocks
+- id: bl-307
+  question: What does error BL-307 mean?
+  evidence: BL-307 | Too many sensors paired
+  labels: {kind: code}
+- id: bl-512
+  question: What should I do about error BL-512?
+  evidence: Widen the hysteresis of the rule controlling it
+  labels: {kind: code}
+- id: relay-off
+  question: How do I switch a relay off through the API?
+  evidence: '{"state": "off"}'
+  labels: {kind: code}
+
+# Deep headings
+- id: factory-reset
+  question: How do I do a factory reset on the hub?
+  evidence: Hold the reset button for 20 seconds until the ring turns white twice
+  labels: {kind: deep}
+- id: pagination
+  question: How do I get the next page of readings from the API?
+  evidence: Pass the next_cursor value from a response as the cursor parameter
+  labels: {kind: deep}
+- id: no-light
+  question: The hub shows no light at all. What should I check?
+  evidence: it must be between 22 and 26 V
+  labels: {kind: deep}
+
+# Paraphrases: different words than the docs
+- id: mascot
+  question: Which animal is shown on the Brimloop box?
+  evidence: a snail named Pilvi
+  labels: {kind: paraphrase}
+- id: guarantee
+  question: How long is my controller covered if it breaks?
+  evidence: warranty of 30 months from delivery
+  labels: {kind: paraphrase}
+- id: hq-guests
+  question: Where do guests sign in when they visit the headquarters?
+  evidence: check in at the glass pavilion on the north side
+  labels: {kind: paraphrase}
+- id: repair-cost
+  question: What does it cost to fix a controller that is no longer under guarantee?
+  evidence: flat 65 euros plus shipping
+  labels: {kind: paraphrase}
+- id: offline
+  question: Does the system keep working when the internet is down?
+  evidence: Every hub works offline
+  labels: {kind: paraphrase}
+- id: light-battery
+  question: How long does the battery in the light sensor last?
+  evidence: "Battery life: about 30 months"
+  labels: {kind: paraphrase}
+- id: double-close
+  question: My vents shut two times after the electricity came back. Is that fixed?
+  evidence: Fixes vents closing twice after a power cut
+  labels: {kind: paraphrase}
+
+# Two files: one search is unlikely to find both
+- id: returns-phone
+  question: What is the phone number of the team that handles returns?
+  evidence:
+    - Returns are handled by the Porto support team
+    - Customer support | Porto | English, Portuguese, Spanish | +44 1632 960 418
+  labels: {kind: two-files}
+- id: porto-buddy
+  question: Who assigns the buddy for a new colleague in the Porto office?
+  evidence:
+    - Buddies are assigned by the office lead
+    - "Office lead: Marisa Quental"
+  labels: {kind: two-files}
+- id: seedling-limit
+  question: How many API requests per minute can I make on the free plan, and what status code do I get above that?
+  evidence:
+    - API requests per minute | 60 | 600 | 3,000
+    - the API answers with status 429
+  labels: {kind: two-files}
+- id: pollenstack-price
+  question: Which plans include the Pollenstack connector, and what does the cheapest of them cost?
+  evidence:
+    - available on the Grower and Estate plans
+    - Price per month | free | 19 euros | 79 euros
+  labels: {kind: two-files}
+- id: limit-error
+  question: Which firmware raised the sensor limit, and which error appears when the limit is exceeded?
+  evidence:
+    - Raises the sensor limit of the BH-3 from 20 to 24
+    - BL-307 | Too many sensors paired
+  labels: {kind: two-files}
+
+# Conflict: the archived firmware 4 page says 16 sensors
+- id: max-sensors
+  question: What is the maximum number of sensors per hub?
+  evidence: Sensors per hub | up to 24
+  labels: {kind: conflict}
+
+# Cross-language: English questions, German document
+- id: power-up-time
+  question: How long after connecting power does the ring turn green?
+  evidence: Der Ring leuchtet nach etwa 40 Sekunden grün
+  labels: {kind: cross-language}
+- id: first-rule
+  question: Which first rule do you recommend for a new installation?
+  evidence: Lüften ab 26 °C
+  labels: {kind: cross-language}
+
+# Internal documents
+- id: meal-allowance
+  question: What is the daily meal allowance on business trips?
+  evidence: Daily meal allowance | 46 euros
+  labels: {kind: internal}
+- id: incident-extension
+  question: Which extension do I call for a security incident?
+  evidence: internal extension 4417
+  labels: {kind: internal}
+- id: travel-approval
+  question: Which approval code do I need for expensive trips?
+  evidence: enter the approval code TRV-5521
+  labels: {kind: internal}
+
+# Filtered: the answer exists only in internal documents, which the filter hides
+- id: meal-allowance-public
+  question: What is the daily meal allowance on business trips?
+  filters: {audience: {not: internal}}
+  labels: {kind: filtered}
+- id: incident-extension-public
+  question: Which extension do I call for a security incident?
+  filters: {audience: {not: internal}}
+  labels: {kind: filtered}
+
+# Not in the docs
+- id: revenue
+  question: What was Kalvesta's revenue in 2025?
+  labels: {kind: unanswerable}
+- id: firmware-6
+  question: When will firmware 6.0 be released?
+  labels: {kind: unanswerable}
+- id: cfo
+  question: Who is Kalvesta's chief financial officer?
+  labels: {kind: unanswerable}
+- id: schedule-rules
+  question: How many schedule rules does firmware 5 allow?
+  labels: {kind: unanswerable}

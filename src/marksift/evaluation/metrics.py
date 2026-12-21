@@ -106,7 +106,7 @@ class RetrievalReport:
             rows += [
                 (label, str(key), report)
                 for key, report in self.by(label).items()
-                if key is not None
+                if key is not None and report.scored
             ]
         width = max(len(f"{a} {b}".strip()) for a, b, _ in rows)
         lines = [
