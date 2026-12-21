@@ -8,6 +8,7 @@ A Python library that lets AI apps and agents search, browse and read your docs,
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
+[![Docs](https://img.shields.io/badge/docs-website-blue)](https://larswaechter.github.io/marksift/)
 
 </div>
 
@@ -59,7 +60,7 @@ index.search("how long is the guarantee?")  # finds the "Warranty" section
 
 Or from the command line: `marksift search path/to/docs "card settings"`.
 
-📖 **Documentation:** guides for model loops, filters, sources, MCP and more are in [docs/](docs/).
+📖 **Documentation:** [larswaechter.github.io/marksift](https://larswaechter.github.io/marksift/) has guides for model loops, filters, sources, MCP and more, plus the API reference.
 
 📓 **New here?** The [tour notebook](examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model and measuring quality, with every output saved, so you can read it right here on GitHub.
 
