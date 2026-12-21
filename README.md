@@ -27,42 +27,6 @@ A Python library that lets AI apps and agents search, browse and read your docs,
 - 📏 **Measurable:** an evaluation kit with recall@k and MRR, a needle-in-a-haystack test and a synthetic test corpus
 - 🪶 **Light:** two runtime dependencies (`markdown-it-py`, `pyyaml`); everything else is optional
 
-## 🏗️ How it works
-
-```mermaid
-flowchart TB
-    sources["📂 <b>Sources</b><br/>folders · files · text · your own"]
-    chunker["⚙️ <b>Markdown chunker</b><br/>frontmatter · heading tree · chunks"]
-    embedder["🧠 <b>Embedder</b> (optional)<br/>Ollama · OpenAI · Hugging Face"]
-    store["💾 <b>Store</b><br/>in memory or one SQLite file<br/>keyword index · vectors · sections"]
-
-    subgraph app["🔎 Your app"]
-        direction LR
-        search["<b>search()</b><br/>keyword · vector · hybrid"]
-        context["<b>context()</b><br/>top results for a prompt"]
-        session["<b>session()</b><br/>tools: search · outline · read"]
-    end
-
-    model["🤖 <b>Your model loop</b><br/>OpenAI · Anthropic · Ollama"]
-    hooks["📈 <b>Hooks</b><br/>SearchLog · OpenTelemetry"]
-
-    sources --> chunker
-    chunker --> store
-    chunker -. chunks .-> embedder
-    embedder -. vectors .-> store
-    store --> app
-    context --> model
-    session <-->|tool calls| model
-    app -.-> hooks
-```
-
-1. **Sources** load markdown files and their frontmatter. Only new and changed files are processed again on each refresh.
-2. **The chunker** builds a tree from the headings and splits each section into chunks that never cross a heading. Each chunk starts with its heading path, such as `Error codes > Sensors`.
-3. **An optional embedder** turns chunks into vectors for search by meaning.
-4. **The store** keeps chunks, vectors and the keyword index in memory, or in one SQLite file.
-5. **Your app** searches directly, adds `context()` to a prompt, or gives a model the `search`, `outline` and `read` tools through a `session()`, with your filters and limits applied.
-6. **Hooks** report every search and tool call, for logging and tracing.
-
 ## 🚀 Quick start
 
 ```sh
@@ -158,6 +122,99 @@ claude mcp add docs -- marksift mcp ./docs --index docs.sqlite --embedder bge-m3
 
 `--filter` hides documents from the model, for example `--filter '{"audience": {"not": "internal"}}'`.
 
+## 🏗️ How it works
+
+```mermaid
+flowchart TB
+    sources["📂 <b>Sources</b><br/>folders · files · text · your own"]
+    chunker["⚙️ <b>Markdown chunker</b><br/>frontmatter · heading tree · chunks"]
+    embedder["🧠 <b>Embedder</b> (optional)<br/>Ollama · OpenAI · Hugging Face"]
+    store["💾 <b>Store</b><br/>in memory or one SQLite file<br/>keyword index · vectors · sections"]
+
+    subgraph app["🔎 Your app"]
+        direction LR
+        search["<b>search()</b><br/>keyword · vector · hybrid"]
+        context["<b>context()</b><br/>top results for a prompt"]
+        session["<b>session()</b><br/>tools: search · outline · read"]
+    end
+
+    model["🤖 <b>Your model loop</b><br/>OpenAI · Anthropic · Ollama"]
+    hooks["📈 <b>Hooks</b><br/>SearchLog · OpenTelemetry"]
+
+    sources --> chunker
+    chunker --> store
+    chunker -. chunks .-> embedder
+    embedder -. vectors .-> store
+    store --> app
+    context --> model
+    session <-->|tool calls| model
+    app -.-> hooks
+```
+
+1. **Sources** load markdown files and their frontmatter. Only new and changed files are processed again on each refresh.
+2. **The chunker** builds a tree from the headings and splits each section into chunks that never cross a heading. Each chunk starts with its heading path, such as `Error codes > Sensors`.
+3. **An optional embedder** turns chunks into vectors for search by meaning.
+4. **The store** keeps chunks, vectors and the keyword index in memory, or in one SQLite file.
+5. **Your app** searches directly, adds `context()` to a prompt, or gives a model the `search`, `outline` and `read` tools through a `session()`, with your filters and limits applied.
+6. **Hooks** report every search and tool call, for logging and tracing.
+
+### 🧩 What a chunk looks like
+
+Take this file, `products/sensors.md`, shortened:
+
+````markdown
+---
+title: Sensors
+tags: [hardware, sensors]
+audience: public
+---
+# Sensors
+
+Brimloop sensors connect to the hub over Thread. ...
+
+## SoilSense S2
+...
+
+## AirSense A4
+
+Measures air temperature, relative humidity and CO2.
+
+- **CO2 range:** 400 to 5,000 ppm
+- **Battery life:** about 14 months, because the CO2 cell draws more power
+- **Calibration:** the CO2 cell self-calibrates every 8 days by assuming the lowest reading equals outdoor air
+````
+
+Each section becomes a chunk. This is the one for `AirSense A4`, the text that gets searched and embedded:
+
+```text
+Sensors > AirSense A4
+
+Measures air temperature, relative humidity and CO2.
+
+- **CO2 range:** 400 to 5,000 ppm
+- **Battery life:** about 14 months, because the CO2 cell draws more power
+- **Calibration:** the CO2 cell self-calibrates every 8 days by assuming the lowest reading equals outdoor air
+```
+
+- **One section, one chunk.** A chunk never crosses a heading, so the AirSense facts are never mixed with the SoilSense section above. Sections longer than `chunk_size` are split into several chunks between paragraphs, list items or table rows.
+- **The heading path** `Sensors > AirSense A4` comes first. The list itself never names the product or says it is about a sensor; the path adds that context for both keyword and vector search.
+- **The frontmatter** (`title`, `tags`, `audience`) is stored as metadata on every chunk of the file, for filters such as "only public documents". It is not part of the searched text.
+- **Position and reference:** the chunk remembers its file, lines 21 to 25, and its section reference `products/sensors.md#airsense-a4`, the same anchor GitHub uses for that heading.
+
+When a model searches for "AirSense A4 battery", it gets the chunk back with the reference to cite, or to pass to `read` for the text around it:
+
+```text
+Found 1 section:
+
+<source ref="products/sensors.md#airsense-a4" heading="Sensors > AirSense A4" lines="21-25">
+Measures air temperature, relative humidity and CO2.
+
+- **CO2 range:** 400 to 5,000 ppm
+- **Battery life:** about 14 months, because the CO2 cell draws more power
+- **Calibration:** the CO2 cell self-calibrates every 8 days by assuming the lowest reading equals outdoor air
+</source>
+```
+
 ## 📊 Measured, not guessed
 
 [Kalvesta](benchmarks/kalvesta/) is a made-up company with 17 markdown files and 99 questions, so a model can't answer from what it learned in training. Recall@5 with `bge-m3`:
@@ -191,20 +248,6 @@ from marksift.telemetry import OpenTelemetryHook
 
 index.on_event(OpenTelemetryHook())
 ```
-
-## 🗺️ Roadmap
-
-- [x] Sources, heading-aware chunking, metadata filters
-- [x] Keyword, vector and hybrid search
-- [x] In-memory index and SQLite index file
-- [x] Tools for your own model loop: `search`, `outline`, `read`
-- [x] Evaluation kit, needle test, Kalvesta corpus
-- [x] Context helper: top results formatted for your prompt, no agent loop
-- [x] Search log and OpenTelemetry export
-- [ ] 📦 Release 0.1 on PyPI
-- [ ] 🤖 `Assistant` with OpenAI-compatible and Anthropic adapters, conversation history, streaming and a `marksift ask` command (0.2)
-- [ ] 🔗 Following links and wikilinks (0.2)
-- [ ] 🏎️ Vector index for very large folders, reranking (0.3)
 
 ## 🧑‍💻 Development
 

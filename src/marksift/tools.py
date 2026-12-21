@@ -237,7 +237,8 @@ class RetrievalSession:
                 SEARCH,
                 "No sections matched. Try other or fewer words, or remove quotes.",
             )
-        parts = [f"Found {len(results)} sections:"]
+        noun = "section" if len(results) == 1 else "sections"
+        parts = [f"Found {len(results)} {noun}:"]
         parts += [_render_source(self.index, r.chunk) for r in results]
         return ToolResult(SEARCH, "\n\n".join(parts), results=tuple(results))
 
