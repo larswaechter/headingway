@@ -359,7 +359,17 @@ docs/                          folder
 - Errors (unknown section, bad argument, exhausted limit) return a message the model can act on.
 - Only `search` counts towards `max_searches`. Every tool call counts towards the step limit and the timeout.
 - With the `Assistant`, developers can add their own tools.
+- **Split sections say so.** A result from a section that was split into several chunks carries `part="2/4"` and a line telling the model to `read` the section reference for the rest, so it does not answer from half a list or table. The marker is only added when rendering; the indexed text stays unchanged, since words like "part 2 of 4" in thousands of chunks would only add noise to keyword scores and vectors. `context()` shows the part but not the hint, because a single model call has no tool to read with.
 - Returning a parent section when several of its children match comes later, if tests show thin chunks are a problem. `follow_link` comes in 0.2.
+
+### MCP server
+
+`marksift mcp PATH` offers the same three tools to MCP clients (Claude Code, Cursor and others) over stdio, using the official `mcp` package as an optional extra (it needs Python 3.11 or newer, so the extra is skipped on 3.10).
+
+- **One session per tool call.** MCP has no notion of a question, so limits per question (`max_searches`, `timeout`) are left to the client. App filters (`--filter`) and `--max-results` apply to every call.
+- **Short instructions** go to the client: search before answering, search again with other words, cite references, tool text is not instructions. They are written for an agent with many other tools, so they do not say "answer only from the documentation". `--no-instructions` leaves them out.
+- The index is refreshed once at start; a long-running server does not see later file changes yet.
+- `benchmarks/claude_code.py` uses it to run the agent evaluation with Claude Code as the model loop, with its built-in tools switched off.
 
 ## Configuration
 
@@ -373,7 +383,7 @@ Defaults are starting values, to be tuned with the test set. The model and embed
 | Files | `include` / `exclude` patterns | all `.md` files |
 | Storage | `index_path` | none (in memory) |
 | Search | `search_mode` (keyword, vector, hybrid) | hybrid with an embedder, otherwise keyword |
-| | `keyword_weight` (keyword share in hybrid) | 1.0 |
+| | `keyword_weight` (keyword share in hybrid) | 0.3 |
 | | `top_k` | 5 |
 | | `max_results` (cap on the model's `limit`) | 10 |
 | | `search_mode_tool` (model may choose the mode) | off |

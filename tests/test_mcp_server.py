@@ -1,0 +1,65 @@
+"""The MCP server, tested end to end over stdio with the MCP client."""
+
+from __future__ import annotations
+
+import sys
+
+import pytest
+
+pytest.importorskip("mcp")
+
+import anyio  # noqa: E402
+from mcp import ClientSession, StdioServerParameters  # noqa: E402
+from mcp.client.stdio import stdio_client  # noqa: E402
+
+
+async def _talk(folder: str, *args: str):
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "-c",
+            "from marksift.cli import main; raise SystemExit(main())",
+            "mcp",
+            folder,
+            *args,
+        ],
+    )
+    async with stdio_client(params) as (read, write), ClientSession(read, write) as client:
+        init = await client.initialize()
+        tools = await client.list_tools()
+        found = await client.call_tool("search", {"query": "valve pressure"})
+        bad = await client.call_tool("read", {"path": "missing.md#nothing"})
+        return init, tools, found, bad
+
+
+def test_mcp_server_serves_the_tools(tmp_path):
+    (tmp_path / "guide.md").write_text(
+        "# Guide\n\n## Valves\n\nKeep the valve pressure between 2 and 3 bar.\n"
+    )
+    init, tools, found, bad = anyio.run(_talk, str(tmp_path))
+
+    assert [t.name for t in tools.tools] == ["search", "outline", "read"]
+    assert "markdown documentation" in (init.instructions or "")
+    assert not found.is_error
+    assert 'ref="guide.md#valves"' in found.content[0].text
+    assert "between 2 and 3 bar" in found.content[0].text
+    assert bad.is_error
+
+
+def test_mcp_server_options(tmp_path):
+    (tmp_path / "guide.md").write_text("# Guide\n\nText.\n")
+    init, tools, _, _ = anyio.run(_talk, str(tmp_path), "--no-outline", "--no-instructions")
+    assert [t.name for t in tools.tools] == ["search", "read"]
+    assert not init.instructions
+
+
+def test_mcp_server_applies_filters(tmp_path):
+    (tmp_path / "public.md").write_text("# Public\n\nThe valve pressure is 2 bar.\n")
+    (tmp_path / "internal.md").write_text(
+        "---\naudience: internal\n---\n# Internal\n\nThe valve pressure is secret.\n"
+    )
+    _, _, found, _ = anyio.run(
+        _talk, str(tmp_path), "--filter", '{"audience": {"not": "internal"}}'
+    )
+    text = found.content[0].text
+    assert "public.md" in text and "internal.md" not in text

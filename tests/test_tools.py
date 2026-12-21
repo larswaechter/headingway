@@ -202,3 +202,25 @@ def test_broken_hook_warns_but_search_works(index):
 
 def test_default_instructions_mention_citations():
     assert "[guide.md#setup]" in DEFAULT_INSTRUCTIONS
+
+
+def test_split_sections_say_which_part_they_are():
+    from marksift import Index, TextSource
+
+    long = "\n\n".join(f"Step {i}: turn the valve {i} times." for i in range(40))
+    docs = {"guide.md": f"# Guide\n\n## Valves\n\n{long}\n\n## Short\n\nOne line.\n"}
+    index = Index(TextSource(docs), chunk_size=120, chunk_overlap=0)
+    parts = [c for c in index.chunks() if c.section_id == "guide.md#valves"]
+    assert len(parts) > 1
+
+    session = index.session()
+    result = session.execute("search", {"query": "Step 39 valve", "limit": 1})
+    assert f'part="{len(parts)}/{len(parts)}"' in result.content
+    assert 'Read "guide.md#valves" for the whole section.' in result.content
+
+    short = session.execute("search", {"query": "One line", "limit": 1}).content
+    assert "guide.md#short" in short and "part=" not in short and "Read " not in short
+
+    context = index.context("Step 0 valve", limit=1).text
+    assert f'part="1/{len(parts)}"' in context
+    assert "Read " not in context  # no tools in a single model call

@@ -24,7 +24,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.handler(args, sys.stdout)
-    except (OSError, ValueError, TypeError, EmbeddingError) as exc:
+    except (OSError, ValueError, TypeError, ImportError, EmbeddingError) as exc:
         print(f"marksift: error: {exc}", file=sys.stderr)
         return 2
 
@@ -103,6 +103,28 @@ def _parser() -> argparse.ArgumentParser:
     )
     search.add_argument("--full", action="store_true", help="show full chunk text")
     search.set_defaults(handler=_search)
+
+    mcp = commands.add_parser(
+        "mcp",
+        parents=[common],
+        help="serve search, outline and read tools to MCP clients over stdio",
+    )
+    mcp.add_argument(
+        "--max-results", type=int, default=10, metavar="N", help="cap on results per search"
+    )
+    mcp.add_argument(
+        "--filter",
+        action="append",
+        metavar="FILTER",
+        help="hide everything that does not match, as for search (repeatable)",
+    )
+    mcp.add_argument("--no-outline", action="store_true", help="leave out the outline tool")
+    mcp.add_argument(
+        "--no-instructions",
+        action="store_true",
+        help="send no usage instructions to the client",
+    )
+    mcp.set_defaults(handler=_mcp)
     return parser
 
 
@@ -184,6 +206,22 @@ def _search(args: argparse.Namespace, out: TextIO) -> int:
         chunk = result.chunk
         print(f"{result.rank}. {result.score:.3f}  {chunk.id}  lines {_lines(chunk)}", file=out)
         _print_body(chunk, out, full=args.full)
+    return 0
+
+
+def _mcp(args: argparse.Namespace, out: TextIO) -> int:
+    from .mcp_server import MCP_INSTRUCTIONS, serve
+
+    filters = Filter()
+    for raw in args.filter or []:
+        filters = filters & _parse_filter(raw)
+    serve(
+        _index(args),
+        filters=filters,
+        max_results=args.max_results,
+        outline_tool=not args.no_outline,
+        instructions=None if args.no_instructions else MCP_INSTRUCTIONS,
+    )
     return 0
 
 

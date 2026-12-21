@@ -27,6 +27,42 @@ A Python library that lets AI apps and agents search, browse and read your docs,
 - 📏 **Measurable:** an evaluation kit with recall@k and MRR, a needle-in-a-haystack test and a synthetic test corpus
 - 🪶 **Light:** two runtime dependencies (`markdown-it-py`, `pyyaml`); everything else is optional
 
+## 🏗️ How it works
+
+```mermaid
+flowchart TB
+    sources["📂 <b>Sources</b><br/>folders · files · text · your own"]
+    chunker["⚙️ <b>Markdown chunker</b><br/>frontmatter · heading tree · chunks"]
+    embedder["🧠 <b>Embedder</b> (optional)<br/>Ollama · OpenAI · Hugging Face"]
+    store["💾 <b>Store</b><br/>in memory or one SQLite file<br/>keyword index · vectors · sections"]
+
+    subgraph app["🔎 Your app"]
+        direction LR
+        search["<b>search()</b><br/>keyword · vector · hybrid"]
+        context["<b>context()</b><br/>top results for a prompt"]
+        session["<b>session()</b><br/>tools: search · outline · read"]
+    end
+
+    model["🤖 <b>Your model loop</b><br/>OpenAI · Anthropic · Ollama"]
+    hooks["📈 <b>Hooks</b><br/>SearchLog · OpenTelemetry"]
+
+    sources --> chunker
+    chunker --> store
+    chunker -. chunks .-> embedder
+    embedder -. vectors .-> store
+    store --> app
+    context --> model
+    session <-->|tool calls| model
+    app -.-> hooks
+```
+
+1. **Sources** load markdown files and their frontmatter. Only new and changed files are processed again on each refresh.
+2. **The chunker** builds a tree from the headings and splits each section into chunks that never cross a heading. Each chunk starts with its heading path, such as `Error codes > Sensors`.
+3. **An optional embedder** turns chunks into vectors for search by meaning.
+4. **The store** keeps chunks, vectors and the keyword index in memory, or in one SQLite file.
+5. **Your app** searches directly, adds `context()` to a prompt, or gives a model the `search`, `outline` and `read` tools through a `session()`, with your filters and limits applied.
+6. **Hooks** report every search and tool call, for logging and tracing.
+
 ## 🚀 Quick start
 
 ```sh
@@ -111,6 +147,16 @@ ollama pull qwen3:8b && ollama pull bge-m3
 pip install -e . --group examples
 python examples/ollama_chat/ollama_chat.py benchmarks/kalvesta/docs --embedder bge-m3
 ```
+
+### 🔌 Use it from Claude Code, Cursor and other MCP clients
+
+`marksift mcp` serves the same `search`, `outline` and `read` tools over MCP (`pip install "marksift[mcp]"`, Python 3.11+). For Claude Code:
+
+```sh
+claude mcp add docs -- marksift mcp ./docs --index docs.sqlite --embedder bge-m3
+```
+
+`--filter` hides documents from the model, for example `--filter '{"audience": {"not": "internal"}}'`.
 
 ## 📊 Measured, not guessed
 

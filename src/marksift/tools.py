@@ -238,7 +238,7 @@ class RetrievalSession:
                 "No sections matched. Try other or fewer words, or remove quotes.",
             )
         parts = [f"Found {len(results)} sections:"]
-        parts += [_render_source(r.chunk) for r in results]
+        parts += [_render_source(self.index, r.chunk) for r in results]
         return ToolResult(SEARCH, "\n\n".join(parts), results=tuple(results))
 
     def _model_filter(self, args: dict[str, Any]) -> Filter:
@@ -506,7 +506,9 @@ def _as_int(value: Any, name: str, default: int) -> int:
         raise _ToolError(f"'{name}' must be a whole number.") from None
 
 
-def _render_source(chunk: Chunk) -> str:
+def _render_source(index: Index, chunk: Chunk, *, read_hint: bool = True) -> str:
+    """One chunk as a source block. A chunk of a split section says which part it is,
+    so the model knows there is more, and with ``read_hint`` how to get the rest."""
     heading = " > ".join(chunk.heading_path) or chunk.document
     lines = (
         str(chunk.start_line)
@@ -514,10 +516,25 @@ def _render_source(chunk: Chunk) -> str:
         else f"{chunk.start_line}-{chunk.end_line}"
     )
     body = chunk.text.removeprefix(heading + "\n\n")
-    return (
-        f'<source ref="{chunk.section_id}" heading="{_attr(heading)}" lines="{lines}">\n'
-        f"{body}\n</source>"
-    )
+    part, parts = _part(index, chunk)
+    attributes = f'ref="{chunk.section_id}" heading="{_attr(heading)}" lines="{lines}"'
+    if parts > 1:
+        attributes += f' part="{part}/{parts}"'
+    block = f"<source {attributes}>\n{body}\n</source>"
+    if parts > 1 and read_hint:
+        block += (
+            f"\n(Part {part} of {parts} of this section. "
+            f'Read "{chunk.section_id}" for the whole section.)'
+        )
+    return block
+
+
+def _part(index: Index, chunk: Chunk) -> tuple[int, int]:
+    """Position of the chunk within its section, counted from 1, and the number of parts."""
+    siblings = [c.id for c in index.chunks(chunk.document) if c.section_id == chunk.section_id]
+    if chunk.id not in siblings:
+        return 1, 1
+    return siblings.index(chunk.id) + 1, len(siblings)
 
 
 def _attr(text: str) -> str:

@@ -77,7 +77,8 @@ def build_context(
     kept: list[SearchResult] = []
     blocks: list[str] = []
     for result in results:
-        block = _render_source(result.chunk)
+        # No read hint: a single model call has no tools to read the rest with.
+        block = _render_source(index, result.chunk, read_hint=False)
         cost = index.count_tokens(block)
         if used + cost > max_tokens:
             continue  # a smaller result further down may still fit
