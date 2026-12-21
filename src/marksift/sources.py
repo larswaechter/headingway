@@ -25,7 +25,9 @@ class Source(Protocol):
     failing the whole index. Names must be unique within the source.
     """
 
-    def documents(self) -> Iterable[Document | SkippedDocument]: ...
+    def documents(self) -> Iterable[Document | SkippedDocument]:
+        """Yield every document, or a ``SkippedDocument`` for one that cannot be loaded."""
+        ...
 
 
 class FolderSource:
@@ -57,6 +59,7 @@ class FolderSource:
         self._exclude_dirs = [glob_to_regex(p[:-3]) for p in self.exclude if p.endswith("/**")]
 
     def documents(self) -> Iterator[Document | SkippedDocument]:
+        """Read the matching files; unreadable ones come back as ``SkippedDocument``."""
         root = self.path.resolve()
         if not root.is_dir():
             raise NotADirectoryError(f"Not a folder: {self.path}")
@@ -114,6 +117,7 @@ class FileSource:
         self.root = Path(root) if root is not None else None
 
     def documents(self) -> Iterator[Document | SkippedDocument]:
+        """Read the matching files; unreadable ones come back as ``SkippedDocument``."""
         files = list(dict.fromkeys(p.resolve() for p in self.paths))
         if not files:
             return
@@ -165,6 +169,7 @@ class TextSource:
             raise ValueError(f"Metadata for unknown documents: {sorted(unknown)}")
 
     def documents(self) -> Iterator[Document]:
+        """The given texts as documents, with their metadata."""
         return iter(self._documents)
 
     def __repr__(self) -> str:

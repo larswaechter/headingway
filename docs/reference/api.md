@@ -8,6 +8,8 @@ Everything below is importable from `marksift`, unless a module is named.
 
 ::: marksift.RetrievalSession
 
+::: marksift.DEFAULT_INSTRUCTIONS
+
 ::: marksift.ToolResult
 
 ::: marksift.ToolSpec
@@ -31,6 +33,8 @@ Everything below is importable from `marksift`, unless a module is named.
 ::: marksift.SentenceTransformerEmbedder
 
 ::: marksift.Embedder
+
+::: marksift.EmbeddingError
 
 ## Rerankers
 
@@ -60,6 +64,8 @@ Everything below is importable from `marksift`, unless a module is named.
 
 ::: marksift.Filter
 
+::: marksift.FilterSpec
+
 ## Observability
 
 ::: marksift.SearchLog
@@ -67,6 +73,10 @@ Everything below is importable from `marksift`, unless a module is named.
 ::: marksift.LoggedSearch
 
 ::: marksift.telemetry.OpenTelemetryHook
+
+## MCP server
+
+::: marksift.mcp_server.serve
 
 ## Evaluation
 
@@ -78,12 +88,46 @@ Everything below is importable from `marksift`, unless a module is named.
 
 ::: marksift.evaluation.RetrievalReport
 
-## Storage and chunking
+::: marksift.evaluation.CaseResult
+
+::: marksift.evaluation.contains_evidence
+
+### Needle tests
+
+::: marksift.evaluation.synthetic_haystack
+
+::: marksift.evaluation.plant_needles
+
+::: marksift.evaluation.plant_chains
+
+::: marksift.evaluation.NeedleSet
+
+::: marksift.evaluation.Needle
+
+## Chunking and tokens
 
 ::: marksift.MarkdownChunker
 
-::: marksift.MemoryStore
+::: marksift.Chunker
 
-::: marksift.SQLiteStore
+::: marksift.ChunkResult
+
+::: marksift.github_slug
+
+::: marksift.estimate_tokens
+
+::: marksift.TokenCounter
+
+## Storage
+
+The `Store` interface may still change before 0.1.
 
 ::: marksift.Store
+
+::: marksift.MemoryStore
+    options:
+      members: false
+
+::: marksift.SQLiteStore
+    options:
+      members: false

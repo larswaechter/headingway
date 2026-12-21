@@ -53,7 +53,7 @@ With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the held-
 | The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
 | The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
 
-Reranking took 1–4 s per search on a MacBook Air. See [Search and embedders](guides/search.md#reranking).
+Reranking took 1–4 s per search on a MacBook Air. See [Reranking](guides/search.md#reranking).
 
 ## Agents
 

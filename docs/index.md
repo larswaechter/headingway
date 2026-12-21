@@ -26,7 +26,8 @@ marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 ## Features
 
 - **Markdown first:** chunks follow your headings; tables, code blocks and frontmatter stay intact.
-- **Keyword, vector or hybrid search** with any embedder, local or hosted.
+- **Keyword, vector or hybrid search** with any embedder, local or hosted, and optional reranking.
+- **Citations:** every result carries a reference to its section, so answers can link to their sources.
 - **Tools for your agent:** `search`, `outline` and `read`, for your own model loop or over MCP.
 - **Access control with filters** on frontmatter and paths, which the model can narrow but never widen.
 - **Light:** two dependencies, in memory or one SQLite file.
@@ -37,12 +38,20 @@ marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 ```python
 from marksift import Index
 
-index = Index("path/to/docs")
-session = index.session(filters={"audience": "public"})
+index = Index("path/to/docs")  # a folder of markdown files
 
-tools = session.openai_tools()  # pass these with your model call
-# for each tool call the model makes:
-result = session.execute(call.function.name, call.function.arguments)
+# Search it yourself:
+for result in index.search("reset the hub"):
+    print(result.chunk.id, round(result.score, 2))
+
+# Or give your model the tools, limited to what this user may see
+# (here: files with `audience: public` in their frontmatter):
+session = index.session(filters={"audience": "public"})
+tools = session.openai_responses_tools()  # or openai_tools(), anthropic_tools()
+
+# When the model calls a tool, run it and send result.content back:
+result = session.execute("search", {"query": "reset the hub"})
+print(result.content)
 ```
 
 ## Where to go next
@@ -60,6 +69,10 @@ result = session.execute(call.function.name, call.function.arguments)
 - **[How it works](how-it-works.md)**
 
     Chunks, heading paths, references and what the tools return.
+
+- **[Running it in a web app](guides/web-app.md)**
+
+    One index for all requests, filters per user, refreshes in the background.
 
 - **[MCP server](guides/mcp.md)**
 

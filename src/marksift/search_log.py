@@ -27,6 +27,7 @@ class LoggedSearch:
 
     @property
     def top_score(self) -> float | None:
+        """The best result's score, or ``None`` without results."""
         return self.scores[0] if self.scores else None
 
 
@@ -88,6 +89,7 @@ class SearchLog:
         )
 
     def add(self, entry: LoggedSearch) -> None:
+        """Record a search, and append it to the file if there is one."""
         with self._lock:
             self._entries.append(entry)
             if self.path is not None:
@@ -96,6 +98,7 @@ class SearchLog:
 
     @property
     def entries(self) -> list[LoggedSearch]:
+        """The recorded searches, oldest first."""
         with self._lock:
             return list(self._entries)
 

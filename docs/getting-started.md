@@ -55,7 +55,7 @@ index = Index("path/to/docs", embedder=embedder)
 index.search("how long is the guarantee?")  # finds the "Warranty" section
 ```
 
-This uses [Ollama](https://ollama.com) with `bge-m3` (`ollama pull bge-m3`). Any server with an OpenAI-style `/embeddings` endpoint works, and so do models running in your own process. See [Search and embedders](guides/search.md).
+This uses [Ollama](https://ollama.com) with `bge-m3` (`ollama pull bge-m3`). Any server with an OpenAI-style `/embeddings` endpoint works, and so do models running in your own process. See [Search, embedders and reranking](guides/search.md).
 
 ## Keep the index in a file
 
@@ -73,17 +73,17 @@ The main way to use marksift is to hand its tools to the model your app already 
 
 ```python
 session = index.session()
-tools = session.openai_tools()  # or anthropic_tools(), openai_responses_tools()
+tools = session.openai_responses_tools()  # or openai_tools(), anthropic_tools()
 
-# for each tool call the model makes:
-result = session.execute(call.function.name, call.function.arguments)
-messages.append({"role": "tool", "tool_call_id": call.id, "content": result.content})
+# for each tool call the model makes, run it and send result.content back:
+result = session.execute(name, arguments)  # arguments as a JSON string or a dict
 ```
 
-[Use it in your model loop](guides/model-loop.md) shows a complete loop for OpenAI-compatible and Anthropic models.
+[Use it in your model loop](guides/model-loop.md) shows complete loops for OpenAI, Ollama and Anthropic.
 
 ## Next steps
 
 - [How it works](how-it-works.md): chunks, references and the three tools
 - [Filters and access control](guides/filters.md): show each user only what they may see
+- [Examples](examples.md): complete chats with Ollama and OpenAI
 - The [tour notebook](https://github.com/larswaechter/marksift/blob/main/examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model, with every output saved

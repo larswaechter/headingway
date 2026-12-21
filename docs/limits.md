@@ -1,0 +1,33 @@
+# Limits and FAQ
+
+## Limits
+
+- **Markdown only.** HTML, PDF or Word documents need converting to markdown first; pass the result through a [`TextSource` or your own source](guides/sources.md#text-from-a-database-cms-or-api).
+- **Everything stays in memory**, about 50 bytes per token of docs, also with an index file. That is fine up to tens of thousands of files. See [Benchmarks](benchmarks.md#real-documentation).
+- **One writer per index file.** Several processes must not refresh the same file. See [Running it in a web app](guides/web-app.md#index-files-and-several-processes).
+- **No file watcher.** Call `refresh()` when your content changes; the [MCP server](guides/mcp.md) refreshes by itself.
+- **Small local models search less thoroughly.** On our test set, `qwen3:8b` found the evidence for 85% of questions, Claude Sonnet for 100%. See [Small local models](guides/model-loop.md#small-local-models).
+- **Early development.** marksift is not on PyPI yet, and names may change before 0.1, the `Store` interface in particular.
+
+## FAQ
+
+**Do I need a vector database?**
+No. marksift keeps the index in memory or in one SQLite file. For documentation, hundreds to tens of thousands of chunks, comparing every vector takes milliseconds. See [Storage](how-it-works.md#storage).
+
+**Which model can I use?**
+Any model with tool calling, for the tools; any model at all with [`context()`](guides/context.md). There are tool definitions for OpenAI's Responses API, Chat Completions servers such as Ollama and vLLM, the Anthropic API, and plain JSON Schema for everything else.
+
+**Which embedder should I use?**
+OpenAI's `text-embedding-3-large` scored best on our test sets, `-small` is close and cheaper, and `bge-m3` runs locally for free. See [Choosing a model](guides/search.md#choosing-a-model).
+
+**Does marksift send my docs anywhere?**
+Only to the embedder and the model you choose. With a local embedder such as `bge-m3` in Ollama and a local model, nothing leaves your machine.
+
+**Can one index serve users who may see different docs?**
+Yes. Give each user's session the [filter](guides/filters.md) for what they may see. The model cannot widen it, and hidden documents are never suggested in error messages.
+
+**How do I know whether it works on my docs?**
+Write or generate questions with the text that answers them, and measure recall. See [Measuring quality](guides/evaluation.md).
+
+**Why are answers wrong when the right section exists?**
+Usually the search did not find it, or the model did not search again. Check what the search returned with `marksift search` or a [search log](guides/observability.md#search-log); hybrid search, a better embedder or a [reranker](guides/search.md#reranking) often help.

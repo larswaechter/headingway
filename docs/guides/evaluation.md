@@ -60,9 +60,51 @@ Recall says whether search brings the facts within the model's reach; MRR matter
 
 ## Generating questions
 
-Writing 50 good questions by hand takes a while. The repository's [`benchmarks/generate_questions.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks) generates them from your docs, following the [Hugging Face RAG evaluation cookbook](https://huggingface.co/learn/cookbook/rag_evaluation): a model writes a question and copies the evidence from a sampled chunk, a critic rates groundedness, relevance and whether the question stands on its own, and only questions rated 4 or higher on all three are kept. It works with a local model through Ollama, or with Claude Code.
+Writing 50 good questions by hand takes a while. The repository's [`benchmarks/generate_questions.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks) generates them from your docs, following the [Hugging Face RAG evaluation cookbook](https://huggingface.co/learn/cookbook/rag_evaluation): a model writes a question and copies the evidence from a sampled chunk, a critic rates groundedness, relevance and whether the question stands on its own, and only questions rated 4 or higher on all three are kept.
+
+```sh
+# OpenAI (reads OPENAI_API_KEY)
+python benchmarks/generate_questions.py docs --out questions.yaml -n 300 \
+    --model gpt-5.6-luna --base-url https://api.openai.com/v1 --workers 8
+
+# A local model in Ollama (default), or Claude Code with --backend claude-code
+python benchmarks/generate_questions.py docs --out questions.yaml -n 150
+```
+
+- Generating the FastAPI and The Turing Way sets (about 300 candidates each, 260 kept) cost about $0.20 each with `gpt-5.6-luna`.
+- Each question is labelled with its wording: `own` when it uses other words than the docs, `docs` when it mostly copies them. Own-wording questions are the harder and more realistic ones.
+- An interrupted run resumes where it stopped. Rejected candidates are written to `--rejected` with the reason, so the filter can be checked.
 
 Read a sample of the generated questions before trusting the numbers, and mix them with questions real users asked.
+
+## Comparing settings
+
+[`benchmarks/questions.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks) runs a question set against keyword, vector and hybrid search side by side, for a folder with `docs/` and `questions.yaml`:
+
+```sh
+python benchmarks/questions.py my-corpus --embedder bge-m3 --index my.sqlite --by wording --split dev
+python benchmarks/questions.py my-corpus --embedder bge-m3 --reranker BAAI/bge-reranker-v2-m3
+```
+
+`--by LABEL` splits the results, `--split dev` or `test` uses a fixed two thirds or one third of the questions, `--failures` lists the missed ones, and `--reranker` adds a reranked column.
+
+## Needle tests
+
+A needle test plants invented facts at known places, different heading depths and positions in the file, and asks about them in the docs' words and in other words. It needs no hand-written questions, and shows blind spots, such as facts deep in long sections, rather than real-world quality:
+
+```python
+from marksift import Document, FolderSource, Index, TextSource
+from marksift.evaluation import evaluate_retrieval, plant_needles
+
+docs = [d for d in FolderSource("docs").documents() if isinstance(d, Document)]
+needles = plant_needles(docs, repeat=3)  # 4 depths x 3 positions x 3, two questions each
+
+index = Index(TextSource({d.name: d.text for d in needles.documents}), embedder=embedder)
+report = evaluate_retrieval(index, needles.cases)
+print(report.summary("wording", "depth", "position"))
+```
+
+`plant_chains()` splits a fact over two documents, which one search cannot answer: a test for agents that search again. `synthetic_haystack()` generates filler documents when you have no docs at hand.
 
 ## Good practice
 

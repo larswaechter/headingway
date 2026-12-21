@@ -27,7 +27,9 @@ class Store(Protocol):
 
     name: str
 
-    def document_hashes(self) -> dict[str, str]: ...
+    def document_hashes(self) -> dict[str, str]:
+        """Content hash of every stored document, by name. Refresh compares them."""
+        ...
 
     def add(self, result: ChunkResult, vectors: Sequence[Vector] | None = None) -> None:
         """Add a document's sections and chunks, replacing any earlier version.
@@ -36,23 +38,43 @@ class Store(Protocol):
         """
         ...
 
-    def remove(self, document: str) -> None: ...
+    def remove(self, document: str) -> None:
+        """Delete a document with its sections, chunks and vectors."""
+        ...
 
-    def clear(self) -> None: ...
+    def clear(self) -> None:
+        """Delete all documents with their sections, chunks and vectors."""
+        ...
 
-    def get_meta(self, key: str) -> Any: ...
+    def get_meta(self, key: str) -> Any:
+        """A value stored with ``set_meta``, or ``None``."""
+        ...
 
-    def set_meta(self, key: str, value: Any) -> None: ...
+    def set_meta(self, key: str, value: Any) -> None:
+        """Store a JSON-serializable value, such as the settings the index was built with."""
+        ...
 
-    def document(self, name: str) -> Document | None: ...
+    def document(self, name: str) -> Document | None:
+        """The stored document, or ``None``."""
+        ...
 
-    def sections(self, document: str | None = None) -> list[Section]: ...
+    def sections(self, document: str | None = None) -> list[Section]:
+        """All sections, or those of one document, in document order."""
+        ...
 
-    def chunks(self, document: str | None = None) -> list[Chunk]: ...
+    def chunks(self, document: str | None = None) -> list[Chunk]:
+        """All chunks, or those of one document, in document order."""
+        ...
 
     def keyword_search(
         self, query: Query, limit: int, predicate: ChunkPredicate | None = None
-    ) -> list[tuple[Chunk, float]]: ...
+    ) -> list[tuple[Chunk, float]]:
+        """The best ``limit`` chunks for ``query`` with their BM25 scores, best first.
+
+        ``predicate`` (from filters) must hold for every returned chunk; apply it before
+        ranking, so filtered chunks never take a place in the top ``limit``.
+        """
+        ...
 
     def keyword_score_scale(self, query: Query) -> float:
         """The score of a chunk of average length containing every query word once.
@@ -64,9 +86,16 @@ class Store(Protocol):
 
     def vector_search(
         self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None
-    ) -> list[tuple[Chunk, float]]: ...
+    ) -> list[tuple[Chunk, float]]:
+        """The best ``limit`` chunks by cosine similarity to ``vector``, best first.
 
-    def size_bytes(self) -> int | None: ...
+        ``predicate`` must hold for every returned chunk, as in ``keyword_search``.
+        """
+        ...
+
+    def size_bytes(self) -> int | None:
+        """Approximate size of the stored index, or ``None`` if unknown."""
+        ...
 
     def commit(self) -> None:
         """Make the changes since the last commit permanent."""
@@ -76,7 +105,9 @@ class Store(Protocol):
         """Undo the changes since the last commit, where the store can."""
         ...
 
-    def close(self) -> None: ...
+    def close(self) -> None:
+        """Release files and connections."""
+        ...
 
 
 class MemoryStore:

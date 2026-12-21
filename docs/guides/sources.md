@@ -95,3 +95,55 @@ Files that are not valid UTF-8 or cannot be read are skipped and listed in `repo
 | `chunker` | `MarkdownChunker` | Your own chunker; the settings above are then ignored |
 
 Changing them rebuilds the index on the next refresh.
+
+### Counting tokens
+
+Chunk sizes and token budgets use `estimate_tokens()`, about four characters per token. That is close enough for sizing. Where the exact count matters, for example to stay within an embedding model's input limit, pass your model's tokenizer:
+
+```python
+import tiktoken
+
+encoding = tiktoken.get_encoding("cl100k_base")
+
+
+def count_tokens(text: str) -> int:
+    return len(encoding.encode(text))
+
+
+index = Index("docs", count_tokens=count_tokens)
+```
+
+Use a named function: the index notices a different counter by its name, so swapping one lambda for another does not rebuild it.
+
+## Your own chunker
+
+A chunker turns a `Document` into a `ChunkResult`: its sections (the heading tree) and its chunks. Writing one from scratch is rarely needed; wrapping `MarkdownChunker` covers most cases. This one drops chunks that only hold a template placeholder, such as MDN's `{{Compat}}`:
+
+```python
+import dataclasses
+
+from marksift import ChunkResult, Document, Index, MarkdownChunker
+
+
+class SkipBoilerplate:
+    def __init__(self) -> None:
+        self.inner = MarkdownChunker(chunk_size=500)
+        # Change v1 when the rules change.
+        self.fingerprint = f"skip-boilerplate:v1:{self.inner.fingerprint}"
+
+    def chunk(self, document: Document) -> ChunkResult:
+        result = self.inner.chunk(document)
+        kept = tuple(c for c in result.chunks if not self.is_boilerplate(c.text))
+        return dataclasses.replace(result, chunks=kept)
+
+    def is_boilerplate(self, text: str) -> bool:
+        body = text.split("\n\n", 1)[-1]  # without the heading path
+        return body.strip() == "{{Compat}}"
+
+
+index = Index("docs", chunker=SkipBoilerplate())
+```
+
+- Dropped chunks disappear from `search` and `read`; their sections stay in the outline.
+- `fingerprint` tells the index when the chunking changed, so it rebuilds. Without one, the class name is used, and changes to your rules are not noticed.
+- Every chunk must belong to the document being chunked; the index checks this.

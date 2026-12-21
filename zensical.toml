@@ -18,19 +18,22 @@ nav = [
   { "How it works" = "how-it-works.md" },
   { "Guides" = [
     "guides/model-loop.md",
-    "guides/context.md",
     "guides/filters.md",
+    "guides/context.md",
+    "guides/web-app.md",
     "guides/sources.md",
     "guides/search.md",
     "guides/mcp.md",
     "guides/observability.md",
     "guides/evaluation.md",
   ] },
+  { "Examples" = "examples.md" },
   { "Reference" = [
     "reference/cli.md",
     "reference/api.md",
   ] },
   { "Benchmarks" = "benchmarks.md" },
+  { "Limits and FAQ" = "limits.md" },
 ]
 
 [project.theme]

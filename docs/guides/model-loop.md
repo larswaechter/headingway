@@ -51,118 +51,176 @@ You answer questions using the documentation tools.
 
 Use it as is, or add it to your own system prompt.
 
-## OpenAI
+## A complete loop
 
-OpenAI's current models accept tools only through the Responses API. `openai_responses_tools()` returns definitions in its format:
+The same loop for the three common APIs. Each stops when the model answers in text, and allows no tool calls on the last step, so the model always answers.
 
-```python
-from openai import OpenAI
+=== "OpenAI"
 
-client = OpenAI()  # reads OPENAI_API_KEY
+    OpenAI's current models accept tools only through the Responses API. `openai_responses_tools()` returns definitions in its format:
+
+    ```python
+    from openai import OpenAI
+
+    client = OpenAI()  # reads OPENAI_API_KEY
 
 
-def ask(question: str, max_steps: int = 6) -> str:
-    session = index.session(filters={"audience": "public"})
-    tools = session.openai_responses_tools()
-    items = [{"role": "user", "content": question}]
-    for step in range(max_steps):
-        last = step == max_steps - 1
-        response = client.responses.create(
-            model="gpt-6.1-terra",
-            instructions=DEFAULT_INSTRUCTIONS,
-            input=items,
-            **({} if last else {"tools": tools}),  # no tools on the last step: answer now
-        )
-        calls = [item for item in response.output if item.type == "function_call"]
-        if not calls:
-            return response.output_text
-        items += response.output  # keeps the model's reasoning and its tool calls
-        for call in calls:
-            result = session.execute(call.name, call.arguments)
-            items.append(
-                {"type": "function_call_output", "call_id": call.call_id, "output": result.content}
+    def ask(question: str, max_steps: int = 6) -> str:
+        session = index.session(filters={"audience": "public"})
+        tools = session.openai_responses_tools()
+        items = [{"role": "user", "content": question}]
+        for step in range(max_steps):
+            last = step == max_steps - 1
+            response = client.responses.create(
+                model="gpt-5.6-luna",
+                instructions=DEFAULT_INSTRUCTIONS,
+                input=items,
+                **({} if last else {"tools": tools}),  # no tools on the last step: answer now
             )
-    return "No answer within the step limit."
-```
-
-A complete chat, with conversation history and OpenAI embeddings, is in [examples/openai_responses](https://github.com/larswaechter/marksift/tree/main/examples/openai_responses).
-
-## Ollama and other compatible servers
-
-Local servers such as Ollama, vLLM and LM Studio speak the older Chat Completions format; `openai_tools()` returns definitions for it. Older OpenAI models accept it too. The example uses Ollama:
-
-```python
-from openai import OpenAI
-
-client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
-MODEL = "qwen3:8b"
-
-
-def ask(question: str, max_steps: int = 6) -> str:
-    session = index.session(filters={"audience": "public"})
-    tools = session.openai_tools()
-    messages = [
-        {"role": "system", "content": DEFAULT_INSTRUCTIONS},
-        {"role": "user", "content": question},
-    ]
-    for step in range(max_steps):
-        last = step == max_steps - 1
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=messages,
-            **({} if last else {"tools": tools}),  # no tools on the last step: answer now
-        )
-        message = response.choices[0].message
-        if not message.tool_calls:
-            return message.content or ""
-        messages.append(message.model_dump(exclude_none=True))
-        for call in message.tool_calls:
-            result = session.execute(call.function.name, call.function.arguments)
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": result.content})
-    return "No answer within the step limit."
-```
-
-A complete chat, with conversation history, is in [examples/ollama_chat](https://github.com/larswaechter/marksift/tree/main/examples/ollama_chat).
-
-## Anthropic
-
-`anthropic_tools()` returns definitions in the Anthropic Messages API format:
-
-```python
-import anthropic
-
-client = anthropic.Anthropic()
-
-
-def ask(question: str, max_steps: int = 6) -> str:
-    session = index.session(filters={"audience": "public"})
-    messages = [{"role": "user", "content": question}]
-    for _ in range(max_steps):
-        response = client.messages.create(
-            model="claude-opus-5-5",
-            max_tokens=4096,
-            system=DEFAULT_INSTRUCTIONS,
-            tools=session.anthropic_tools(),
-            messages=messages,
-        )
-        if response.stop_reason != "tool_use":
-            return "".join(block.text for block in response.content if block.type == "text")
-        messages.append({"role": "assistant", "content": response.content})
-        results = []
-        for block in response.content:
-            if block.type == "tool_use":
-                result = session.execute(block.name, block.input)
-                results.append(
-                    {
-                        "type": "tool_result",
-                        "tool_use_id": block.id,
-                        "content": result.content,
-                        "is_error": result.is_error,
-                    }
+            calls = [item for item in response.output if item.type == "function_call"]
+            if not calls:
+                return response.output_text
+            items += response.output  # keeps the model's reasoning and its tool calls
+            for call in calls:
+                result = session.execute(call.name, call.arguments)
+                items.append(
+                    {"type": "function_call_output", "call_id": call.call_id, "output": result.content}
                 )
-        messages.append({"role": "user", "content": results})
-    return "No answer within the step limit."
+        return "No answer within the step limit."
+    ```
+
+    A complete chat, with conversation history and OpenAI embeddings, is in [examples/openai_responses](https://github.com/larswaechter/marksift/tree/main/examples/openai_responses).
+
+=== "Ollama, vLLM, LM Studio"
+
+    Local servers speak the older Chat Completions format; `openai_tools()` returns definitions for it. Older OpenAI models accept it too. The example uses Ollama:
+
+    ```python
+    from openai import OpenAI
+
+    client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
+    MODEL = "qwen3:8b"
+
+
+    def ask(question: str, max_steps: int = 6) -> str:
+        session = index.session(filters={"audience": "public"})
+        tools = session.openai_tools()
+        messages = [
+            {"role": "system", "content": DEFAULT_INSTRUCTIONS},
+            {"role": "user", "content": question},
+        ]
+        for step in range(max_steps):
+            last = step == max_steps - 1
+            response = client.chat.completions.create(
+                model=MODEL,
+                messages=messages,
+                **({} if last else {"tools": tools}),  # no tools on the last step: answer now
+            )
+            message = response.choices[0].message
+            if not message.tool_calls:
+                return message.content or ""
+            messages.append(message.model_dump(exclude_none=True))
+            for call in message.tool_calls:
+                result = session.execute(call.function.name, call.function.arguments)
+                messages.append({"role": "tool", "tool_call_id": call.id, "content": result.content})
+        return "No answer within the step limit."
+    ```
+
+    A complete chat, with conversation history, is in [examples/ollama_chat](https://github.com/larswaechter/marksift/tree/main/examples/ollama_chat).
+
+=== "Anthropic"
+
+    `anthropic_tools()` returns definitions in the Anthropic Messages API format. On the last step, `tool_choice` turns tool calls off; the tools themselves stay the same on every request, because changing them mid-conversation can invalidate Claude's earlier thinking:
+
+    ```python
+    import anthropic
+
+    client = anthropic.Anthropic()
+
+
+    def ask(question: str, max_steps: int = 6) -> str:
+        session = index.session(filters={"audience": "public"})
+        tools = session.anthropic_tools()
+        messages = [{"role": "user", "content": question}]
+        for step in range(max_steps):
+            last = step == max_steps - 1
+            response = client.messages.create(
+                model="claude-opus-5-5",
+                max_tokens=16000,
+                system=DEFAULT_INSTRUCTIONS,
+                tools=tools,  # keep the same tools on every step
+                tool_choice={"type": "none" if last else "auto"},  # last step: answer now
+                messages=messages,
+            )
+            if response.stop_reason != "tool_use":
+                if response.stop_reason != "end_turn":  # refusal, max_tokens, ...
+                    return f"No answer (stop reason: {response.stop_reason})."
+                return "".join(block.text for block in response.content if block.type == "text")
+            messages.append({"role": "assistant", "content": response.content})
+            results = []
+            for block in response.content:
+                if block.type == "tool_use":
+                    result = session.execute(block.name, block.input)
+                    results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": block.id,
+                            "content": result.content,
+                            "is_error": result.is_error,
+                        }
+                    )
+            messages.append({"role": "user", "content": results})
+        return "No answer within the step limit."
+    ```
+
+## Turning citations into links
+
+`DEFAULT_INSTRUCTIONS` asks the model to cite references in square brackets, such as `[support/warranty.md#warranty]`: a document name plus a heading anchor. Your app can turn them into links to your docs site, and catch citations of sections the tools never returned:
+
+```python
+import re
+
+DOCS_URL = "https://docs.example.com"
+CITATION = re.compile(r"\[([^\[\]\s]+\.md(?:#[^\[\]\s]*)?)\]")
+REF = re.compile(r'ref="([^"]+)"')
+
+
+def to_url(ref: str) -> str:
+    """support/warranty.md#warranty -> https://docs.example.com/support/warranty/#warranty"""
+    path, _, anchor = ref.partition("#")
+    page = path.removesuffix(".md")
+    page = "" if page == "index" else page.removesuffix("/index")
+    url = f"{DOCS_URL}/{page}/" if page else f"{DOCS_URL}/"
+    return f"{url}#{anchor}" if anchor else url
+
+
+def was_returned(ref: str, seen: set[str]) -> bool:
+    """Whether the tools returned this section, or a document or section around it."""
+    parents = {s.id: s.parent_id for s in index.sections(ref.partition("#")[0])}
+    while ref in parents:
+        if ref in seen:
+            return True
+        ref = parents[ref]
+    return False
+
+
+def link_citations(answer: str, seen: set[str]) -> str:
+    def link(match: re.Match) -> str:
+        ref = match.group(1)
+        if not was_returned(ref, seen):  # made up, or never shown to the model
+            return "[source not found]"
+        return f"[{ref}]({to_url(ref)})"
+
+    return CITATION.sub(link, answer)
+
+
+# In your loop: start with seen = set(), and after each tool call:
+seen.update(REF.findall(result.content))
 ```
+
+- Every `search` and `read` result carries `ref="..."` attributes. `read` returns subsections under one reference, so `was_returned()` also accepts a section inside one the tools returned.
+- Anchors follow GitHub's rules (`github_slug()`). Most static site generators create the same anchors for simple headings; check a few of yours with punctuation or non-English characters.
+- Adapt `to_url()` to your site's URL scheme, and `CITATION` if your document names don't end in `.md`.
 
 ## Other frameworks
 
@@ -187,7 +245,7 @@ Keep the conversation's questions and answers in your messages as usual; the mod
 
 ## Async
 
-Every blocking method has an async twin with an `a` prefix: `session.aexecute()`, `index.asearch()`, `index.acontext()` and `index.arefresh()`. Searches and tool calls on one index are safe to run concurrently.
+Every blocking method has an async twin with an `a` prefix: `session.aexecute()`, `index.asearch()`, `index.acontext()` and `index.arefresh()`. Searches and tool calls on one index are safe to run concurrently. See [Running it in a web app](web-app.md).
 
 ## Small local models
 

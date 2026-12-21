@@ -20,6 +20,7 @@ from ._text import glob_to_regex
 from .models import Chunk
 
 FilterSpec = Mapping[str, Any]
+"""A filter as a plain mapping, such as ``{"lang": "de", "tags": {"any": ["a", "b"]}}``."""
 
 OPERATORS = (
     "eq",
@@ -73,9 +74,11 @@ class Filter:
         return bool(self._checks)
 
     def matches(self, fields: Mapping[str, Any]) -> bool:
+        """Whether a mapping of field values passes the filter."""
         return all(check(fields.get(field, _MISSING)) for field, check in self._checks)
 
     def matches_chunk(self, chunk: Chunk) -> bool:
+        """Whether a chunk passes, using its metadata and built-in fields such as ``path``."""
         return not self._checks or self.matches(chunk_fields(chunk))
 
     def __repr__(self) -> str:

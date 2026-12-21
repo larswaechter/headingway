@@ -36,9 +36,13 @@ class Embedder(Protocol):
     identifier: str
     max_input_tokens: int | None
 
-    def embed_documents(self, texts: Sequence[str]) -> list[Vector]: ...
+    def embed_documents(self, texts: Sequence[str]) -> list[Vector]:
+        """One vector per text, in order. Called when indexing."""
+        ...
 
-    def embed_query(self, text: str) -> Vector: ...
+    def embed_query(self, text: str) -> Vector:
+        """The vector of a search query."""
+        ...
 
 
 class OpenAICompatibleEmbedder:
@@ -77,9 +81,11 @@ class OpenAICompatibleEmbedder:
 
     @property
     def identifier(self) -> str:
+        """The model and prefixes; when it changes, the index embeds everything again."""
         return _identifier(self.model, self.query_prefix, self.document_prefix)
 
     def embed_documents(self, texts: Sequence[str]) -> list[Vector]:
+        """One vector per text, in batches of ``batch_size``."""
         vectors: list[Vector] = []
         for start in range(0, len(texts), self.batch_size):
             batch = [self.document_prefix + t for t in texts[start : start + self.batch_size]]
@@ -87,6 +93,7 @@ class OpenAICompatibleEmbedder:
         return vectors
 
     def embed_query(self, text: str) -> Vector:
+        """The vector of a search query, with ``query_prefix``."""
         return self._request([self.query_prefix + text])[0]
 
     def _request(self, texts: list[str]) -> list[Vector]:
@@ -167,12 +174,15 @@ class SentenceTransformerEmbedder:
 
     @property
     def identifier(self) -> str:
+        """The model and prefixes; when it changes, the index embeds everything again."""
         return _identifier(self.model_name, self.query_prefix, self.document_prefix)
 
     def embed_documents(self, texts: Sequence[str]) -> list[Vector]:
+        """One vector per text."""
         return self._encode([self.document_prefix + t for t in texts])
 
     def embed_query(self, text: str) -> Vector:
+        """The vector of a search query, with ``query_prefix``."""
         return self._encode([self.query_prefix + text])[0]
 
     def _encode(self, texts: list[str]) -> list[Vector]:

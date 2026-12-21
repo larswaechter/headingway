@@ -34,7 +34,9 @@ class ChunkResult:
 class Chunker(Protocol):
     """Turns a document into sections and chunks. Implement it to replace the default."""
 
-    def chunk(self, document: Document) -> ChunkResult: ...
+    def chunk(self, document: Document) -> ChunkResult:
+        """Split one document into its sections and chunks."""
+        ...
 
 
 class MarkdownChunker:
@@ -77,6 +79,7 @@ class MarkdownChunker:
         )
 
     def chunk(self, document: Document) -> ChunkResult:
+        """Split one document at its headings into sections and chunks."""
         lines = split_lines(document.text)
         body_start = frontmatter_end(lines)
         blocks = self._blocks(lines, body_start)

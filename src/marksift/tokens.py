@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 TokenCounter = Callable[[str], int]
+"""A function that counts the tokens of a text."""
 
 
 def estimate_tokens(text: str) -> int:

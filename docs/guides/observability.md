@@ -10,7 +10,7 @@ def log_step(step):
     print(step.kind, step.name, f"{step.duration * 1000:.0f} ms", step.details)
 ```
 
-`step.kind` is `search`, `context` or `tool_call`. `details` holds counts, timings, scores and section references. Queries, tool arguments and text are included only with `Index(capture_content=True)`, because they are user content.
+`step.kind` is `search`, `context` or `tool_call`. `details` holds counts, timings, scores and section references; with a [reranker](search.md#reranking), searches also report how many candidates were `reranked` and the `rerank_seconds`. Queries, tool arguments and text are included only with `Index(capture_content=True)`, because they are user content.
 
 ## Search log
 
@@ -59,4 +59,18 @@ marksift chunks docs --document setup.md  # how a file was chunked
 marksift search docs "reset the hub" --full
 ```
 
-The same is available in Python: `index.info()`, `index.chunks()`, `index.sections()` and `index.search()`, whose results carry `keyword_score` and `vector_score`.
+The same in Python:
+
+```python
+info = index.info()
+print(info.documents, info.chunks, info.metadata)  # metadata: fields and common values
+
+doc = index.document("setup.md")  # text and metadata, or None
+for section in index.sections("setup.md"):  # the heading tree
+    print("  " * section.level, section.title, section.id)
+for chunk in index.chunks("setup.md"):  # exactly what search sees
+    print(chunk.id, chunk.token_count, chunk.heading_path)
+
+for result in index.search("reset the hub"):
+    print(result.rank, result.chunk.id, result.keyword_score, result.vector_score)
+```

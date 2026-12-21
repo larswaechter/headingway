@@ -101,7 +101,6 @@ Some details that make the tools work well with models:
 - **Quoted phrases must match exactly**, in every search mode: `"ERR_402"` only finds sections containing that code.
 - **Split sections say so.** A result from a section that was split into several chunks carries `part="2/4"` and a line telling the model to `read` the whole section, so it does not answer from half a list or table.
 - **Mistakes come back as messages the model can act on.** An unknown reference such as `products/sensor.md` returns `No document 'products/sensor.md'. Did you mean: products/sensors.md?`. Documents hidden by filters are never suggested.
-- **Tool output is marked as reference material**, not instructions. That lowers the risk of instructions planted in documents, but does not remove it.
 
 The outline looks like this:
 
@@ -121,4 +120,4 @@ By default everything is kept in memory and rebuilt on each start. With `index_p
 - **Changing the embedder or chunk settings** rebuilds the index on the next refresh, because vectors from different models cannot be compared.
 - **Writes are atomic:** a failed refresh leaves the file as it was. One process should write to an index file at a time.
 
-Why not a vector database? marksift is built for documentation: hundreds to tens of thousands of chunks. At that size, comparing every vector takes milliseconds, and SQLite ships with Python, so there is no server to run. The `outline` and `read` tools also need the section tree, which vector databases do not hold. If you need another backend, implement the `Store` protocol.
+Why not a vector database? marksift is built for documentation: hundreds to tens of thousands of chunks. At that size, comparing every vector takes milliseconds, and SQLite ships with Python, so there is no server to run. The `outline` and `read` tools also need the section tree, which vector databases do not hold. If you need another backend, implement the `Store` protocol; it may still change before 0.1.

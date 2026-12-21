@@ -24,7 +24,9 @@ class Reranker(Protocol):
 
     identifier: str
 
-    def rerank(self, query: str, texts: Sequence[str]) -> list[float]: ...
+    def rerank(self, query: str, texts: Sequence[str]) -> list[float]:
+        """One score per text, in order; higher means a better answer to ``query``."""
+        ...
 
 
 class SentenceTransformerReranker:
@@ -59,6 +61,7 @@ class SentenceTransformerReranker:
         self._lock = threading.Lock()  # one forward pass at a time; searches run in threads
 
     def rerank(self, query: str, texts: Sequence[str]) -> list[float]:
+        """Score each text against ``query``, one forward pass at a time."""
         if not texts:
             return []
         with self._lock:

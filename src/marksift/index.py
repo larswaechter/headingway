@@ -175,6 +175,7 @@ class Index:
         )
 
     async def arefresh(self) -> RefreshReport:
+        """``refresh()`` in a worker thread, for async code."""
         return await asyncio.to_thread(self.refresh)
 
     # Searching
@@ -228,6 +229,7 @@ class Index:
         filters: Filter | FilterSpec | None = None,
         mode: str | None = None,
     ) -> list[SearchResult]:
+        """``search()`` in a worker thread, for async code."""
         return await asyncio.to_thread(self.search, query, limit=limit, filters=filters, mode=mode)
 
     def _keyword(self, query: Query, limit: int, filters: Filter) -> list[SearchResult]:
@@ -362,6 +364,7 @@ class Index:
         )
 
     async def acontext(self, question: str, **kwargs: Any) -> Context:
+        """``context()`` in a worker thread, for async code. Takes the same arguments."""
         return await asyncio.to_thread(self.context, question, **kwargs)
 
     def session(
@@ -402,6 +405,7 @@ class Index:
         return hook
 
     def emit(self, step: Step) -> None:
+        """Pass ``step`` to every hook. A hook that raises only causes a warning."""
         for hook in list(self._hooks):
             try:
                 hook(step)
@@ -411,16 +415,19 @@ class Index:
     # Inspection
 
     def document(self, name: str) -> Document | None:
+        """The document with this name, with its text and metadata, or ``None``."""
         self._ensure_refreshed()
         with self._lock:
             return self.store.document(name)
 
     def chunks(self, document: str | None = None) -> list[Chunk]:
+        """All chunks, or those of one document, in document order."""
         self._ensure_refreshed()
         with self._lock:
             return self.store.chunks(document)
 
     def sections(self, document: str | None = None) -> list[Section]:
+        """All sections (the heading tree), or those of one document, in document order."""
         self._ensure_refreshed()
         with self._lock:
             return self.store.sections(document)

@@ -53,14 +53,17 @@ class CaseResult:
 
     @property
     def evidence_recall(self) -> float:
+        """Share of the evidence pieces found in the top k."""
         return sum(self.found) / len(self.found) if self.found else 0.0
 
     @property
     def complete(self) -> bool:
+        """Whether all evidence was found in the top k."""
         return bool(self.found) and all(self.found)
 
     @property
     def reciprocal_rank(self) -> float:
+        """1 / rank of the first result with evidence, or 0 if none has any."""
         return 1 / self.rank if self.rank else 0.0
 
 
@@ -73,6 +76,7 @@ class RetrievalReport:
 
     @property
     def scored(self) -> tuple[CaseResult, ...]:
+        """Results of the cases with evidence; the metrics use only these."""
         return tuple(r for r in self.results if r.case.evidence)
 
     @property
@@ -98,6 +102,7 @@ class RetrievalReport:
         return {key: RetrievalReport(self.k, tuple(items)) for key, items in groups.items()}
 
     def failures(self) -> tuple[CaseResult, ...]:
+        """Scored cases where some evidence was not found in the top k."""
         return tuple(r for r in self.scored if not r.complete)
 
     def summary(self, *labels: str) -> str:

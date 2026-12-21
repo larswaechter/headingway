@@ -1,4 +1,4 @@
-# Context for a single call
+# Classic RAG with context()
 
 Not every app needs a tool loop. `context()` searches once and formats the top results, with their sources, ready to add to a prompt. This is classic RAG: one search, one model call.
 

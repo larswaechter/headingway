@@ -28,7 +28,7 @@ session = index.session(filters={"audience": {"not": "internal"}})
 | Exists | `{"exists": True}` |
 
 - Conditions on different fields are combined with AND.
-- A missing field does not match, except under `not`.
+- A missing field does not match, except under `not`. For access control, prefer `"audience": "public"` over `{"not": "internal"}`, so a file someone forgot to label stays hidden.
 - `tags` compare case-insensitively, and `tags: a, b` in frontmatter equals a list.
 - Unknown operators raise a `ValueError`, so a typo never silently shows everything.
 - Filters apply before ranking, so the top results always come from the allowed chunks.
