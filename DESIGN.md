@@ -291,15 +291,28 @@ docs/                          folder
 
 ### Tools
 
-| Tool | Does | Default |
-|---|---|---|
-| `search` | Finds chunks | On |
-| `outline` | Table of contents for a folder or document | On, can be switched off |
-| `read` | A whole document, or one section with or without its subsections | On |
+| Tool | Parameters | Returns | Default |
+|---|---|---|---|
+| `search` | `query` (required); `limit` (optional); filter fields the developer allows | Chunks with document, heading path, section reference and text | On |
+| `outline` | `path`: folder or document (optional, default everything); `depth` (optional) | Folders, documents and headings with section references | On |
+| `read` | `path`: document or section reference; `include_subsections` (default yes) | The text, cut to a token budget, with a note on how to read the rest | On |
 
-- Filters apply to `outline` and `read` as to `search`.
-- `outline` can be switched off for small local models, which handle many tools worse.
-- Returning a parent section when several of its children match comes later, if tests show thin chunks are a problem.
+| Setup | Tools |
+|---|---|
+| Default | `search`, `outline`, `read` |
+| Small local models | `search`, `read` (`outline_tool` off) |
+| Preload only | none |
+
+- **One search tool.** It uses hybrid search when an embedder is set. Models choose poorly between similar tools, and fused results usually beat either method alone. Splitting can be tested later with the evaluation set.
+- **Quoted phrases** in the query (`"ERR_402"`) must match exactly, for error codes and names.
+- **`limit`** defaults to `top_k` and is capped by `max_results` and the token budget.
+- **Not for the model:** score thresholds, fusion weights and chunk settings. An optional `mode` parameter (keyword, vector, hybrid) can be switched on for experiments; it is off by default.
+- **Section references** look like `cards.md#card-settings`, using GitHub-style heading anchors. Duplicate headings get a numbered suffix. They are the same in all tool results.
+- Filters apply to all tools, and the model can only narrow them.
+- Errors (unknown section, bad argument, exhausted limit) return a message the model can act on.
+- Only `search` counts towards `max_searches`. Every tool call counts towards the step limit and the timeout.
+- With the `Assistant`, developers can add their own tools.
+- Returning a parent section when several of its children match comes later, if tests show thin chunks are a problem. `follow_link` comes in 0.2.
 
 ## Configuration
 
@@ -314,6 +327,8 @@ Defaults are starting values, to be tuned with the test set. The model and embed
 | Storage | `index_path` | none (in memory) |
 | Search | `search_mode` (keyword, vector, hybrid) | hybrid with an embedder, otherwise keyword |
 | | `top_k` | 5 |
+| | `max_results` (cap on the model's `limit`) | 10 |
+| | `search_mode_tool` (model may choose the mode) | off |
 | Preload | `preload_k` | same as `top_k` |
 | | `max_context_tokens` | 3000 |
 | | `min_score` | off |
