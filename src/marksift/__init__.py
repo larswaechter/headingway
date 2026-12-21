@@ -19,6 +19,7 @@ from .models import (
     SkippedDocument,
     Step,
 )
+from .search_log import LoggedSearch, SearchLog
 from .sources import FileSource, FolderSource, Source, TextSource
 from .sqlite_store import SQLiteStore
 from .stores import MemoryStore, Store
@@ -41,11 +42,13 @@ __all__ = [
     "FolderSource",
     "Index",
     "IndexInfo",
+    "LoggedSearch",
     "MarkdownChunker",
     "MemoryStore",
     "OpenAICompatibleEmbedder",
     "RefreshReport",
     "RetrievalSession",
+    "SearchLog",
     "SearchResult",
     "SentenceTransformerEmbedder",
     "SQLiteStore",

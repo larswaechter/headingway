@@ -1,0 +1,83 @@
+import json
+
+import pytest
+
+from marksift import Index, LoggedSearch, SearchLog, TextSource
+
+DOCS = {
+    "warranty.md": "# Warranty\n\nThe hub has a warranty of 30 months.\n",
+    "refunds.md": "# Refunds\n\nRefunds are paid within 9 days.\n",
+}
+
+
+def logged_index(log, **kwargs):
+    index = Index(TextSource(DOCS), capture_content=True, **kwargs)
+    index.on_event(log)
+    return index
+
+
+def test_logs_searches_and_finds_the_weakest():
+    log = SearchLog()
+    index = logged_index(log)
+    index.search("warranty months")
+    index.search("warranty")
+    index.search("mascot")
+    index.search("Mascot")
+    assert len(log) == 4
+    weakest = log.weakest()
+    assert weakest[0].query == "mascot" and weakest[0].top_score is None
+    assert [e.query for e in weakest] == ["mascot", "warranty", "warranty months"]
+    report = log.report()
+    assert "4 searches, 3 different queries" in report
+    assert "no results  'mascot' (2x)" in report
+
+
+def test_tool_searches_are_logged():
+    log = SearchLog()
+    session = logged_index(log).session()
+    session.execute("search", {"query": "refunds"})
+    assert log.entries[0].query == "refunds"
+    assert log.entries[0].results[0].startswith("refunds.md")
+
+
+def test_needs_captured_content():
+    log = SearchLog()
+    index = Index(TextSource(DOCS))
+    index.on_event(log)
+    with pytest.warns(UserWarning, match="capture_content=True"):
+        index.search("warranty")
+    index.search("refunds")  # warns only once
+    assert len(log) == 0
+
+
+def test_scores_of_different_modes_are_not_mixed():
+    log = SearchLog()
+    log.add(LoggedSearch("a", "keyword", 0.0, ("x",), (2.0,)))
+    log.add(LoggedSearch("b", "hybrid", 0.0, ("x",), (0.4,)))
+    with pytest.raises(ValueError, match="several modes"):
+        log.weakest()
+    assert [e.query for e in log.weakest(mode="hybrid")] == ["b"]
+
+
+def test_file_round_trip(tmp_path):
+    path = tmp_path / "searches.jsonl"
+    log = SearchLog(path)
+    logged_index(log).search("warranty")
+    line = json.loads(path.read_text().splitlines()[0])
+    assert line["query"] == "warranty" and line["mode"] == "keyword"
+
+    loaded = SearchLog.load(path)
+    assert loaded.entries == log.entries
+    loaded.add(LoggedSearch("more", "keyword", 1.0, (), ()))
+    assert len(path.read_text().splitlines()) == 2
+
+    path.write_text("not json\n")
+    with pytest.raises(ValueError, match="Line 1"):
+        SearchLog.load(path)
+
+
+def test_keeps_only_the_newest_entries():
+    log = SearchLog(max_entries=2)
+    for query in "abc":
+        log.add(LoggedSearch(query, "keyword", 0.0, (), ()))
+    assert [e.query for e in log.entries] == ["b", "c"]

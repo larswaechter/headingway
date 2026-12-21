@@ -3,7 +3,7 @@
 # 🔎 marksift
 
 **Agentic RAG over your markdown files.**<br>
-A Python library that lets a chatbot search, browse and read your docs, and cite where every answer came from.
+A Python library that lets AI apps and agents search, browse and read your docs, and cite their sources.
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
@@ -116,6 +116,18 @@ python examples/ollama_chat.py benchmarks/kalvesta/docs --embedder bge-m3
 | Needle test, same wording as the docs | **1.00** | 0.89 | **1.00** |
 
 Check retrieval on your own docs with `marksift.evaluation`: write questions with the text a good result must contain, and get recall@k, hit rate and MRR. See [benchmarks/](benchmarks/).
+
+### 🕳️ Find gaps in your docs
+
+`SearchLog` records every search, including the model's, and shows which queries found nothing or only weak matches, and how often each was asked:
+
+```python
+log = SearchLog("searches.jsonl")
+index = Index("path/to/docs", embedder=embedder, capture_content=True)
+index.on_event(log)
+...
+print(log.report())
+```
 
 ## 🗺️ Roadmap
 

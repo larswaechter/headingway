@@ -184,7 +184,7 @@ Compared on the Kalvesta dev split (65 questions) and a needle set with seed 1, 
 | Min-max normalized scores, keyword 0.3 | 0.94 / 0.93 | 0.64 / 0.53 |
 | **Normalized keyword score, keyword 0.3** | 0.94 / 0.89 | 0.68 / 0.59 |
 
-Min-max normalization always gives the best keyword match a full score, however weak; dividing by the query's own reference score does not. The weight was chosen on the dev sets; 0.2 and 0.3 were within noise of each other.
+Min-max normalization always gives the best keyword match a full score, however weak; dividing by the query's own reference score does not. The weight was chosen on the dev sets; 0.2 and 0.3 were within noise of each other. Embabel's `score / (score + k)` saturation was also tried (k from 1 to 10): on the dev sets it stayed below this method at every k (Kalvesta 0.91–0.94, needle 0.65–0.69), because it rewards many matches on common words just like raw BM25.
 
 ### Measured (bge-m3 through Ollama, recall@5 / MRR)
 
@@ -469,6 +469,13 @@ We build on OpenTelemetry, not on one vendor. Langfuse users point it at their o
 - **Privacy:** by default only counts, timings and section names are recorded. Capturing questions, queries and document text must be switched on.
 - **Developer's own loop:** we see only the searches and tool calls. Their spans attach to the trace that is already running.
 - **Evaluation** runs without Langfuse. Uploading scores to it can be added later.
+
+
+### Search log
+
+`SearchLog` is a hook that records each search (query, mode, results, scores), also the model's tool searches, optionally to a JSON Lines file. It needs `capture_content=True`, since queries are user content. `weakest()` and `report()` list searches with no results or the weakest top scores, and how often each query was asked. Idea taken from Embabel, which suggests logging queries to find weak documentation.
+
+Measured on Kalvesta (99 questions, bge-m3): the top score finds wording mismatches ("How heavy is the controller?" when the docs say "Weight") and filtered-out answers, but not unanswerable questions. Those ranked 44th to 82nd of 97 in hybrid mode, because they are close to related sections (a CFO question matches the leadership list). Retrieval scores measure similarity, not whether the answer is there. With the `Assistant`, answers with outcome `not_found` will be logged as well; that is the reliable signal.
 
 ## Quality
 
