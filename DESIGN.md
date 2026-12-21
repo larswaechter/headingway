@@ -1,0 +1,376 @@
+# marksift: design (draft)
+
+The package name is not yet checked for availability.
+
+## Goal
+
+An open-source Python library that lets developers add agentic RAG over markdown files to their own projects. Installing it and pointing it at a folder should be enough to start. A small CLI ships for demos and convenience.
+
+## Main use case
+
+A developer is building a chatbot and needs it to answer from markdown files. The library is called from their own backend; it is not tied to coding agents.
+
+## Two levels of use
+
+| Level | For | What they get |
+|---|---|---|
+| Retrieval only | A chatbot or agent that already exists | Markdown search, also usable as a tool in any framework. No model adapter needed |
+| Full answer | A question in, a cited answer out | The retriever plus a model adapter and our agent loop |
+
+Retrieval only is built first.
+
+## Using retrieval with your own model calls
+
+The primary way is to give the model search as a tool (agentic RAG). The developer keeps their own model call and loop.
+
+The library provides:
+
+- **Tool definitions** in OpenAI Chat Completions format and in Anthropic format.
+- **One function that executes a tool call** and returns the result text to send back. Unknown tools and bad arguments return an error message the model can act on.
+
+The developer's loop:
+
+1. Pass the tool definitions with the request.
+2. When the model asks for a tool, execute it through the library.
+3. Append the result and call the model again.
+4. Stop when the model answers in text or a step limit is reached.
+
+Neither helper depends on a provider SDK. To add results to the prompt without tools, use the context helper (see Retrieval modes).
+
+## Retrieval modes
+
+| Mode | How it works | Best for |
+|---|---|---|
+| Preload | Search once, add the top k sections to the prompt, call the model once | Simple questions where speed and cost matter |
+| Agentic | The model searches with tools | Multi-step questions and follow-ups |
+| Preload + tools | Start with the top k, let the model search again if needed | Suggested default for chatbots |
+
+Preload is what the single-search mode does at the full answer level. For developers with their own model calls, a **context helper** takes a question and returns the top k sections, formatted with their sources.
+
+- **Size:** limited by k and by a token budget.
+- **Weak matches:** an optional relevance cutoff, off by default. BM25 and fused scores are not comparable across queries.
+- **Follow-ups:** recent messages can be included in the search query.
+- **Placement:** next to the latest question, not in the system prompt, so prompt caching still works.
+- **Safety:** sections are marked as reference material, not instructions. This reduces the risk of injected instructions but does not remove it.
+- **Filters:** the same access rules apply as for tool calls.
+
+## Chatbot requirements
+
+| Need | Design |
+|---|---|
+| Follow-up questions | Accept conversation history and search with the context in mind |
+| Fast replies | Stream answers |
+| Predictable cost and delay | A single-search mode next to the agentic one, plus step limits |
+| Many users at once | Async API and safe concurrent reads of the index |
+| Own personality and tools | The application can set instructions and add tools |
+| Restricted documents | Metadata filters set by the application, which the model cannot change |
+| Questions the files do not cover | A clear "not found" result the application can handle |
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Audience | Developers |
+| License | MIT |
+| Model adapters | Our own: OpenAI-compatible and Anthropic |
+| Local models | Through the OpenAI-compatible adapter (Ollama, LM Studio, vLLM) |
+| Storage | User chooses in memory (default) or a SQLite index file |
+| Search | Keyword (BM25), vector and hybrid |
+
+## Parts
+
+| Part | Job | User can replace it |
+|---|---|---|
+| Chunker | Split markdown by headings, keeping code blocks and tables whole | Yes |
+| Store | Hold chunks and vectors, in memory or in SQLite | Yes |
+| Embedder | Turn text into vectors | Yes |
+| Retriever | Keyword, vector or hybrid search | Yes |
+| Tools | Search and read; users can add their own | Yes |
+| Model adapter | Talk to a language model | Yes |
+| Agent | Run the tool loop, enforce limits, record a trace | Configurable |
+
+## Public API (draft)
+
+Names are proposals for review. Every blocking method has an async twin with an `a` prefix (`search` / `asearch`, `ask` / `aask`).
+
+### Main objects
+
+| Object | Job | Main methods |
+|---|---|---|
+| `Index` | Holds sources, store, embedder and chunking settings | `refresh()`, `search()`, `context()`, `session()`, `chunks()`, `info()` |
+| `RetrievalSession` | One question in the developer's own loop; counts searches and applies filters and limits | `openai_tools()`, `anthropic_tools()`, `json_schema_tools()`, `execute(name, arguments)` |
+| `Assistant` | Full answer level: index plus model | `ask()`, `stream()` |
+
+### Building blocks
+
+| Kind | Built in | Custom |
+|---|---|---|
+| Sources | `FolderSource`, `FileSource`, `TextSource` | Implement `Source` |
+| Stores | `MemoryStore`, `SQLiteStore` | Implement `Store` |
+| Embedders | `OpenAICompatibleEmbedder`, `SentenceTransformerEmbedder` | Implement `Embedder` |
+| Models | `OpenAICompatibleModel`, `AnthropicModel` | Implement `Model` |
+| Hooks | `on_event(callback)` on `Index` and `Assistant` | Any function |
+
+Settings from the Configuration table are keyword arguments. `Index` takes chunking, file, storage and search settings; `Assistant` takes retrieval mode, limits and instructions. Limits and filters can be overridden on each `ask()` and `session()`.
+
+### Example (illustrative only)
+
+```python
+index = Index(FolderSource("docs"), embedder=SentenceTransformerEmbedder("intfloat/multilingual-e5-small"),
+              index_path="docs.sqlite")
+index.refresh()
+
+# Own OpenAI loop (way 2)
+session = index.session(filters={"team": "support"}, max_searches=3, timeout=20)
+tools = session.openai_tools()
+# ... for each tool call from the model:
+result = session.execute(call.function.name, call.function.arguments)
+
+# Full answer level
+assistant = Assistant(index, OpenAICompatibleModel("llama3.1", base_url="http://localhost:11434/v1"))
+answer = assistant.ask("How do I change card settings?", history=history)
+```
+
+### Data model
+
+| Type | Fields |
+|---|---|
+| `Document` | `name`, `text`, `metadata`, `content_hash` |
+| `Chunk` | `id`, `document` (name), `heading_path` (list), `text`, `start_line`, `end_line`, `metadata` |
+| `SearchResult` | `chunk`, `score`, `rank`, `mode`, scores per method (keyword, vector) |
+| `Context` | `text` (formatted for the prompt), `results`, `token_count` |
+| `ToolResult` | `content` (text to send back), `results`, `is_error` |
+| `Citation` | `document`, `heading_path`, `chunk_id` |
+| `Answer` | `text`, `citations`, `outcome`, `trace`, `usage` |
+| `Outcome` | `answered`, `not_found`, `limit_reached`, `timed_out` |
+| `Step` | `kind` (search, model call, tool call), `started_at`, `duration`, `details` |
+| `Usage` | input and output tokens, model calls, searches, total time |
+| `StreamEvent` | text delta, search started, search finished, done (carries the `Answer`) |
+| `RefreshReport` | added, changed, removed, skipped (with reasons) |
+| `IndexInfo` | documents, chunks, size, store type, embedder identifier |
+
+### Open points
+
+- One `Index` plus `Assistant`, or a single object? The split keeps retrieval usable without a model.
+- `a`-prefixed methods, or separate `AsyncIndex` and `AsyncAssistant` classes?
+- Settings as keyword arguments, or a `Config` object that can be loaded from a file?
+
+## Vector search
+
+- Without an embedder, search is keyword only, so the first run needs no extra setup.
+- With an embedder, hybrid search is the default. The two result lists are merged with reciprocal rank fusion.
+- Embedders: an OpenAI-compatible one (hosted or local) and an optional in-process local model. Anthropic has no embeddings API, so Claude users pick one of these.
+- Vectors are compared one by one, which should suffice for tens of thousands of chunks. A vector index can be added later behind the store interface.
+- The index records the embedding model. Changing it triggers a rebuild.
+- Only changed files are embedded again.
+
+## Sources
+
+All four are part of 0.1.
+
+| Source | Good for |
+|---|---|
+| A folder, searched recursively, with include and exclude patterns | Docs, wikis, notes |
+| A list of files or several folders | Docs spread across a project |
+| Text in memory: content, name, optional metadata | Content from a database, CMS or API |
+| Custom source written by the developer | S3, GitHub, Notion exports and so on |
+
+A custom source is an interface that yields documents, each with a name, text and optional metadata. The built-in sources use the same interface.
+
+- **Names** are stable and unique, and used in citations and updates: the relative path for files, or a name the developer supplies. With several folders, the folder name is prefixed.
+- **Refresh** compares content hashes, re-indexes changed documents and removes deleted ones. No automatic file watching yet.
+- **Metadata** comes from frontmatter or from the source. Access filters will use it.
+- **Safety:** links leading outside a folder are not followed, and the read tool returns only indexed documents.
+- **Bad files** that cannot be decoded are skipped and reported.
+
+## Limits
+
+The developer controls how much work one question may cause. Limits can be set as defaults and overridden per question.
+
+- **Search limit:** further searches are refused, and the model is told to answer from what it has.
+- **Step limit:** the last model call gets no tools, so it has to answer.
+- **Timeout:** work stops and the result has the outcome "timed out", with the trace so far. Each request only gets the time that is left.
+- The preload search counts towards `max_searches`.
+- With the developer's own loop, we can limit searches and time each one, but step limits and the total timeout are theirs.
+
+## Chunking and headings
+
+### Splitting rules
+
+Every heading starts a new section, and a chunk never crosses a section boundary. For `# A`, `## B`, `### C`, `## D`, each with text, the chunks are `A`, `A > B`, `A > B > C` and `A > D`.
+
+- A heading with no text of its own gets no chunk, but appears in its children's paths.
+- Long sections are split between paragraphs, keeping code blocks and tables whole where they fit.
+- An oversized table is split by rows with its header repeated, an oversized code block by lines.
+- `#` lines inside code blocks are not headings.
+- Skipped levels are allowed: `# A` then `### C` gives `A > C`.
+- Text before the first heading becomes its own chunk, labelled with the file name.
+- Headings underlined with `===` or `---` count too. Use a real markdown parser such as `markdown-it-py`.
+- Small sections are not merged in 0.1. If tests show a problem, merge only a parent with its own child.
+
+### Heading paths
+
+With `include_headings` on (the default), each chunk starts with its heading path, so a sentence like "you can change your settings" stays findable:
+
+```
+Cards > Card settings
+
+you can change your settings ...
+```
+
+- The heading path counts towards the chunk size.
+- It is repeated on every piece of a split section.
+- It is part of the indexed and embedded text, so switching the option rebuilds the index.
+
+## Configuration
+
+Defaults are starting values, to be tuned with the test set. The model and embedder are passed in as objects, not set as properties.
+
+| Group | Property | Default |
+|---|---|---|
+| Chunking | `chunk_size` (maximum, in tokens) | 500, lower if the embedder requires it |
+| | `chunk_overlap` (only when a section is split) | 50 |
+| | `include_headings` | on |
+| Files | `include` / `exclude` patterns | all `.md` files |
+| Storage | `index_path` | none (in memory) |
+| Search | `search_mode` (keyword, vector, hybrid) | hybrid with an embedder, otherwise keyword |
+| | `top_k` | 5 |
+| Preload | `preload_k` | same as `top_k` |
+| | `max_context_tokens` | 3000 |
+| | `min_score` | off |
+| Agent | `retrieval_mode` (preload, agentic, both) | both |
+| | `max_steps` (model calls per question) | 5 |
+| | `max_searches` (searches per question) | 5 |
+| Time | `timeout` (whole question, in seconds) | 60 |
+| | `request_timeout` (one model or embedding call) | 30 |
+| Tracing | `capture_content` | off |
+
+Keep this list short: every option needs documentation and tests, and removing one later breaks users' code.
+
+## Embedders
+
+The developer passes an embedder to the library, used for both indexing and search.
+
+### Interface
+
+| Provides | Why |
+|---|---|
+| Embed documents (a batch) | Indexing |
+| Embed a query | Models such as E5 and some BGE versions need different prefixes for queries and documents |
+| Identifier (model name and version) | The index knows when to rebuild |
+| Maximum input length | Chunks can be sized to fit |
+
+### Options
+
+| Option | How it works | Text leaves the machine |
+|---|---|---|
+| In process | Optional `sentence-transformers` extra, any model by name | No |
+| OpenAI-compatible | Hosted services, or local servers such as Ollama or Text Embeddings Inference | Only to that server |
+| Custom | The developer implements the interface, e.g. for Hugging Face's hosted service | Depends |
+
+### Safeguards
+
+- Split sections longer than the model's limit and warn, so nothing is truncated silently.
+- Never compare vectors from different models. Changing the model re-embeds everything.
+- Document that many small models are mainly English, and suggest a multilingual one such as `intfloat/multilingual-e5-small` for other languages.
+- Custom model code is not run unless the developer turns it on.
+
+## Dependencies
+
+The core stays small. Provider SDKs, local embeddings and numeric acceleration are optional extras.
+
+## Risks
+
+- **Weak tool calling in small local models.** Limit steps, report errors clearly, fall back to search-then-answer, and publish a list of tested models.
+- **Maintaining adapters.** Keep the adapter interface narrow and test it against recorded responses.
+- **Competition from larger frameworks.** Stay focused on markdown.
+
+## Releases
+
+| Version | Content |
+|---|---|
+| 0.1 | First retrieval (sources including custom ones, chunking, both stores, keyword, vector and hybrid search), then the full answer level (both adapters, streaming, history, preload and preload + tools modes), context helper, observability (result object, hooks, OpenTelemetry), CLI with index inspection |
+| 0.2 | Frontmatter and metadata filters, link and wikilink following |
+| 0.3 | Vector index for large folders, reranking |
+
+## Index inspection
+
+CLI commands to answer "why didn't it find that?". Part of 0.1.
+
+| Command | Shows |
+|---|---|
+| `info` | Number of files and chunks, index size, store type, embedding model |
+| `chunks` | Stored chunks with file and heading, optionally for one file |
+| `search` | The sections returned for a query, with scores and search mode |
+
+None of these needs a language model. The same information is available from the library.
+
+## Observability
+
+All three layers are part of 0.1.
+
+| Layer | Part of | What it does |
+|---|---|---|
+| Result object | Core | Each answer carries its steps, sources, token counts and timings |
+| Hooks | Core | The developer registers a function called on each search, model call and tool call |
+| OpenTelemetry | Optional extra | One span per step, for Langfuse, Arize Phoenix, Grafana, Datadog and others |
+
+We build on OpenTelemetry, not on one vendor. Langfuse users point it at their own address and keys.
+
+| Step | Recorded |
+|---|---|
+| Question | Total time, number of steps, outcome (answered, not found, limit reached, timed out) |
+| Search | Query, sections returned with scores, search mode, time |
+| Model call | Model, input and output tokens, time |
+| Tool call | Tool name, success or error |
+
+- **Privacy:** by default only counts, timings and section names are recorded. Capturing questions, queries and document text must be switched on.
+- **Developer's own loop:** we see only the searches and tool calls. Their spans attach to the trace that is already running.
+- **Evaluation** runs without Langfuse. Uploading scores to it can be added later.
+
+## Quality
+
+Tests run without an API key. Automated checks run on every change.
+
+## Evaluation
+
+Retrieval and answers are measured separately, to show which part caused a failure. Retrieval evaluation is built together with the first version of search.
+
+### Test set
+
+30-50 questions over a real markdown folder, each with the section that holds the answer and a short correct answer. Include:
+
+- Simple lookups
+- Questions worded differently from the files
+- Questions needing two or more files
+- Follow-ups that depend on earlier messages
+- Questions the files cannot answer
+
+### Metrics
+
+| Level | Metric | What it tells us |
+|---|---|---|
+| Retrieval | Recall@5 | Was the right section in the top 5? |
+| Retrieval | MRR | How high was it ranked? |
+| Answer | Correctness | Does it match the expected answer? |
+| Answer | Faithfulness | Is every claim supported by the retrieved text? |
+| Answer | Citation accuracy | Does the cited section support the claim? |
+| Answer | Refusal accuracy | Does it say "not found" when it should, and only then? |
+| Cost | Latency, tokens, model calls | What does the accuracy cost? |
+
+### Running it
+
+- Retrieval metrics need no model. Run them on every change.
+- A second model judges answers against a narrow rubric. Check about 20 verdicts by hand before trusting it.
+- Repeat answer runs, because results vary. With 50 questions one question is 2 points, so small differences are mostly noise.
+- Compare keyword, vector, hybrid, single-search and agentic on the same questions.
+- Keep a third of the questions aside and do not tune on them.
+- Write or edit questions by hand. Generated ones tend to reuse the files' wording and flatter retrieval.
+
+Public benchmarks (BEIR, HotpotQA) are not markdown, so our own set matters more. Ragas and DeepEval offer ready-made answer metrics.
+
+## Further decisions
+
+- Minimum Python version: 3.10.
+- Both synchronous and async APIs from 0.1.
+- Streaming answers are part of 0.1.
