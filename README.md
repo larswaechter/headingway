@@ -81,6 +81,9 @@ No tool loop? `index.context(question)` returns the top results, with sources, r
 
 ## 🏗️ How it works
 
+<details>
+<summary>📐 Show the architecture diagram</summary>
+
 ```mermaid
 flowchart TB
     sources["📂 <b>Sources</b><br/>folders · files · text · your own"]
@@ -106,6 +109,8 @@ flowchart TB
     session <-->|tool calls| model
 ```
 
+</details>
+
 Every section of a document becomes a chunk that starts with its heading path. This is the `## AirSense A4` section of `products/sensors.md`:
 
 ```text
@@ -119,7 +124,7 @@ Measures air temperature, relative humidity and CO2.
 
 The heading path adds the context the text itself lacks. The file's frontmatter is kept as metadata for filters, and the chunk's reference `products/sensors.md#airsense-a4` is what the model cites. Long sections are split between paragraphs, list items or table rows.
 
-## 📊 Measured, not guessed
+## 📊 Benchmarks
 
 [Kalvesta](benchmarks/kalvesta/) is a made-up company with 17 markdown files and 99 questions a model cannot answer from training. Recall@5 with `bge-m3`:
 
