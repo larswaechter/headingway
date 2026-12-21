@@ -30,6 +30,7 @@ Repository = "https://github.com/larswaechter/marksift"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
+examples = ["openai>=1"]
 
 [tool.hatch.version]
 path = "src/marksift/__init__.py"
