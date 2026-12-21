@@ -7,7 +7,7 @@ It shows the main way to use marksift: **your code keeps the model call and the 
 ## ✅ Requirements
 
 - [Ollama](https://ollama.com) running locally
-- A chat model with tool calling, for example `qwen3:8b` (about 5 GB; fine on a 16 GB Mac)
+- A chat model with tool calling, for example `qwen3:8b` (about 5 GB)
 - Optional: an embedding model for hybrid search, for example `bge-m3` (about 1.2 GB)
 
 ```sh
@@ -72,7 +72,7 @@ For each question, `ask()`:
 
 ## 💡 Tips
 
-- **Slow answers:** a local 8B model takes 20 to 60 seconds per answer on a laptop, mostly for thinking. Smaller models are faster but call tools less reliably.
+- **Slow answers:** how long a local model takes depends on the hardware; most of the time goes into thinking. Smaller models are faster but call tools less reliably.
 - **Questions with two parts** ("What does BL-307 mean, and which firmware raised the limit?") sometimes get only one search, and the model then says the second part is missing. Larger models search more thoroughly. Run with `-v` to see what the tools returned.
 - **Restarts re-embed everything:** the example keeps the index in memory. For large folders, pass `index_path="docs.sqlite"` to `Index` in the script, so restarts only embed changed files.
 - **Other servers:** set `--base-url`, for example `http://localhost:1234/v1` for LM Studio. For the OpenAI API, also change the `api_key` in the script.

@@ -57,9 +57,9 @@ FastAPI, 268 generated questions, top 5 results, `bge-m3`:
 
 | | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
-| recall@5 | 0.86 | 0.77 | **0.88** |
-| MRR | 0.71 | 0.64 | **0.75** |
-| recall@5, questions in their own words (125) | 0.73 | 0.66 | **0.80** |
+| recall@5 | 0.85 | 0.78 | **0.89** |
+| MRR | 0.70 | 0.64 | **0.77** |
+| recall@5, questions in their own words (125) | 0.70 | 0.69 | **0.79** |
 
 The Turing Way, 262 generated questions, top 5 results, `bge-m3`:
 
@@ -67,8 +67,10 @@ The Turing Way, 262 generated questions, top 5 results, `bge-m3`:
 |---|:---:|:---:|:---:|
 | recall@5 | 0.87 | 0.88 | **0.92** |
 | MRR | 0.71 | 0.73 | **0.81** |
-| recall@5, later parts of split sections (126) | 0.86 | 0.87 | **0.94** |
-| recall@5, questions in their own words (114) | 0.76 | 0.87 | **0.89** |
+| recall@5, later parts of split sections (126) | 0.85 | 0.86 | **0.94** |
+| recall@5, questions in their own words (114) | 0.75 | 0.86 | **0.89** |
+
+The reranker and embedder comparisons below were measured before a small change to how documents are split, so their `bge-m3` numbers can differ by a point or two from the tables above.
 
 With a reranker (`BAAI/bge-reranker-v2-m3`, 20 candidates; `questions.py --reranker`), on the held-back test splits, recall@5 / MRR:
 
@@ -80,7 +82,7 @@ With a reranker (`BAAI/bge-reranker-v2-m3`, 20 candidates; `questions.py --reran
 | The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
 | The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
 
-Reranking took 1–4 s per search on a MacBook Air.
+Reranking makes each search slower; how much depends on the hardware.
 
 With OpenAI's embedding models instead of `bge-m3` (`questions.py --embedder text-embedding-3-small --embedder-url https://api.openai.com/v1`), recall@5 / MRR:
 

@@ -1505,8 +1505,8 @@
   labels:
     kind: split-part
     wording: own
-    source: project-design/pd-overview/pd-overview-repro.md#participation-and-contribution-process:2
-    part: 3/3
+    source: project-design/pd-overview.md#learning-from-mistakes:1
+    part: 2/3
 - id: q200
   question: What can persona development help a project team identify?
   evidence: Persona development for a project or community is a great way for recognising who the stakeholders

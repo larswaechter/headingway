@@ -26,7 +26,7 @@ Recall@5 with `bge-m3`:
 
 | Questions | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
-| FastAPI docs (268) | 0.86 | 0.77 | **0.88** |
+| FastAPI docs (268) | 0.85 | 0.78 | **0.89** |
 | The Turing Way (262) | 0.87 | 0.88 | **0.92** |
 | Needle test, 100 files | 0.58 | 0.62 | **0.68** |
 | Kalvesta (91) | 0.71 | **0.98** | 0.95 |
@@ -123,4 +123,4 @@ index = Index(
 - `SentenceTransformerReranker` runs in your process and needs the `local` extra. `BAAI/bge-reranker-v2-m3` is multilingual and about 2.3 GB; it downloads on first use.
 - For a hosted reranker, implement the `Reranker` protocol: an `identifier` and `rerank(query, texts)`, returning one score per text.
 
-On our test sets, reranking raised recall@5 by 0.03 to 0.09 and MRR by 0.04 to 0.22 ([all numbers](../benchmarks.md#reranking)). The reranker mainly moves the right section to the top, and helps most with questions in other words than the docs. The cost is time: on a MacBook Air (Apple GPU), reranking 20 candidates took 1 s per search on short chunks and about 4 s on FastAPI's and The Turing Way's longer ones. A server GPU is much faster. Use it where answers matter more than milliseconds, and measure on your own hardware.
+On our test sets, reranking raised recall@5 by 0.03 to 0.09 and MRR by 0.04 to 0.22 ([all numbers](../benchmarks.md#reranking)). The reranker mainly moves the right section to the top, and helps most with questions in other words than the docs. The cost is time: every search also runs the reranker on all candidates. How long that takes depends on the hardware, the model and the length of the chunks; a GPU helps a lot. Use it where answers matter more than speed, and measure it on the hardware you will run it on.

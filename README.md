@@ -137,7 +137,7 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 |                                         | Keyword |  Vector  |  Hybrid  |
 | --------------------------------------- | :-----: | :------: | :------: |
 | Kalvesta, 91 answerable questions       |  0.71   | **0.98** |   0.95   |
-| FastAPI docs, 268 generated questions   |  0.86   |   0.77   | **0.88** |
+| FastAPI docs, 268 generated questions   |  0.85   |   0.78   | **0.89** |
 | The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.92** |
 | Needle test, 100 files                  |  0.58   |   0.62   | **0.68** |
 

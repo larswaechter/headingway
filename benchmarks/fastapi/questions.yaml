@@ -6,7 +6,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/response-cookies.md#use-a-response-parameter--use-a-response-parameter-:0
+    source: advanced/response-cookies.md#use-a-response-parameter:0
     part: 1/1
 - id: q002
   question: What happens when JSON object keys are numeric strings but my FastAPI endpoint expects integer
@@ -15,7 +15,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/body-nested-models.md#bodies-of-arbitrary-dicts--bodies-of-arbitrary-dicts-:0
+    source: tutorial/body-nested-models.md#bodies-of-arbitrary-dicts:0
     part: 1/1
 - id: q003
   question: How quickly could attackers guess the correct username and password by analyzing response
@@ -25,7 +25,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/security/http-basic-auth.md#a-professional-attack--a-professional-attack-:0
+    source: advanced/security/http-basic-auth.md#a-professional-attack:0
     part: 1/1
 - id: q004
   question: What value does `items_per_user` have if I don't override it with an environment variable?
@@ -33,7 +33,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/settings.md#run-the-server--run-the-server-:0
+    source: advanced/settings.md#run-the-server:0
     part: 1/1
 - id: q005
   question: How does FastAPI tell a mounted sub-application which URL prefix to use for its docs UI?
@@ -41,7 +41,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/sub-applications.md#technical-details-root_path--technical-details-root-path-:0
+    source: advanced/sub-applications.md#technical-details-root-path:0
     part: 1/1
 - id: q006
   question: What import statement should I use to import WebSocketDisconnect directly from FastAPI?
@@ -59,7 +59,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/advanced-python-types.md#using-union-or-optional--using-union-or-optional-:0
+    source: advanced/advanced-python-types.md#using-union-or-optional:0
     part: 1/1
 - id: q008
   question: What FastAPI version should I upgrade to before using Annotated?
@@ -68,7 +68,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/path-params-numeric-validations.md#import-path--import-path-:0
+    source: tutorial/path-params-numeric-validations.md#import-path:0
     part: 1/1
 - id: q009
   question: Which method does FastAPI inspect on a callable dependency instance to find additional parameters
@@ -77,7 +77,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/advanced-dependencies.md#a-callable-instance--a-callable-instance-:0
+    source: advanced/advanced-dependencies.md#a-callable-instance:0
     part: 1/1
 - id: q010
   question: What does the Uvicorn `--workers 4` option do?
@@ -85,7 +85,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: deployment/server-workers.md#multiple-workers--multiple-workers-:3
+    source: deployment/server-workers.md#multiple-workers:3
     part: 4/4
 - id: q011
   question: Which environment variable enables FastAPI's automatic OpenTelemetry exporter setup?
@@ -93,7 +93,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/opentelemetry.md#other-monitoring-services--other-monitoring-services-:0
+    source: advanced/opentelemetry.md#other-monitoring-services:0
     part: 1/1
 - id: q013
   question: How many API documentation interfaces does FastAPI include by default?
@@ -101,7 +101,7 @@
   labels:
     kind: single
     wording: own
-    source: features.md#automatic-docs--automatic-docs-:0
+    source: features.md#automatic-docs:0
     part: 1/1
 - id: q015
   question: What happens to background tasks declared at different dependency levels?
@@ -109,7 +109,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/background-tasks.md#dependency-injection--dependency-injection-:0
+    source: tutorial/background-tasks.md#dependency-injection:0
     part: 1/1
 - id: q016
   question: What does a Pydantic model's `model_dump()` method return?
@@ -117,7 +117,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/extra-models.md#pydantics-model_dump--pydantics-model-dump-:0
+    source: tutorial/extra-models.md#pydantics-model-dump:0
     part: 1/1
 - id: q018
   question: Does OAuth2PasswordRequestForm require the grant_type field to have the value "password"?
@@ -125,7 +125,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/security/simple-oauth2.md#oauth2passwordrequestform--oauth2passwordrequestform-:0
+    source: tutorial/security/simple-oauth2.md#oauth2passwordrequestform:0
     part: 1/1
 - id: q019
   question: When are FastAPI background tasks executed in relation to returning the response?
@@ -133,7 +133,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/background-tasks.md#background-tasks--background-tasks-:0
+    source: tutorial/background-tasks.md#background-tasks:0
     part: 1/1
 - id: q020
   question: What should I verify if I run multiple processes inside one FastAPI container?
@@ -141,7 +141,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/docker.md#memory--memory-:0
+    source: deployment/docker.md#memory:0
     part: 1/1
 - id: q021
   question: When does FastAPI run the database table creation function?
@@ -149,7 +149,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/sql-databases.md#create-database-tables-on-startup--create-database-tables-on-startup-:0
+    source: tutorial/sql-databases.md#create-database-tables-on-startup:0
     part: 1/1
 - id: q022
   question: How should I return a PNG image when declaring it as an additional response media type in
@@ -158,7 +158,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/additional-responses.md#additional-media-types-for-the-main-response--additional-media-types-for-the-main-response-:0
+    source: advanced/additional-responses.md#additional-media-types-for-the-main-response:0
     part: 1/1
 - id: q023
   question: Can I use an async dependency in a synchronous path operation function?
@@ -167,7 +167,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/dependencies/index.md#to-async-or-not-to-async--to-async-or-not-to-async-:0
+    source: tutorial/dependencies/index.md#to-async-or-not-to-async:0
     part: 1/1
 - id: q024
   question: How much code does FastAPI say is needed to create a plug-in for my application?
@@ -175,7 +175,7 @@
   labels:
     kind: single
     wording: docs
-    source: features.md#unlimited-plug-ins--unlimited-plug-ins-:0
+    source: features.md#unlimited-plug-ins:0
     part: 1/1
 - id: q025
   question: How can I send pre-formatted text through FastAPI SSE without JSON encoding?
@@ -183,7 +183,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/server-sent-events.md#raw-data--raw-data-:0
+    source: tutorial/server-sent-events.md#raw-data:0
     part: 1/1
 - id: q026
   question: Which authentication options are covered in FastAPI's tutorial?
@@ -192,7 +192,7 @@
   labels:
     kind: split-part
     wording: own
-    source: index.md#recap--recap-:2
+    source: index.md#recap:2
     part: 3/3
 - id: q027
   question: Which field is required when I provide `license_info` in FastAPI?
@@ -201,7 +201,7 @@
   labels:
     kind: split-part
     wording: own
-    source: tutorial/metadata.md#metadata-for-api--metadata-for-api-:1
+    source: tutorial/metadata.md#metadata-for-api:1
     part: 2/2
 - id: q028
   question: When does FastAPI clean up a lifespan dependency?
@@ -209,7 +209,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/dependencies/dependencies-with-yield.md#lifespan-dependencies--lifespan-dependencies-:0
+    source: tutorial/dependencies/dependencies-with-yield.md#lifespan-dependencies:0
     part: 1/1
 - id: q029
   question: What is one example of a CPU-bound operation?
@@ -217,7 +217,7 @@
   labels:
     kind: split-part
     wording: own
-    source: async.md#is-concurrency-better-than-parallelism--is-concurrency-better-than-parallelism-:1
+    source: async.md#is-concurrency-better-than-parallelism:1
     part: 2/2
 - id: q030
   question: What URL should I use to open the FastAPI docs through the proxy?
@@ -225,7 +225,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/behind-a-proxy.md#check-the-docs-ui--check-the-docs-ui-:0
+    source: advanced/behind-a-proxy.md#check-the-docs-ui:0
     part: 1/1
 - id: q031
   question: What member is documented for FastAPI's StreamingResponse to access its iterator?
@@ -242,7 +242,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/query-params-str-validations.md#query-parameter-list--multiple-values--query-parameter-list-multiple-values-:0
+    source: tutorial/query-params-str-validations.md#query-parameter-list-multiple-values:0
     part: 1/1
 - id: q033
   question: What FastAPI CLI option trusts forwarded headers from all incoming IP addresses?
@@ -250,7 +250,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/behind-a-proxy.md#enable-proxy-forwarded-headers--enable-proxy-forwarded-headers-:0
+    source: advanced/behind-a-proxy.md#enable-proxy-forwarded-headers:0
     part: 1/1
 - id: q034
   question: How do I import FastAPI's status module?
@@ -274,7 +274,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/concepts.md#restart-after-crash--restart-after-crash-:0
+    source: deployment/concepts.md#restart-after-crash:0
     part: 1/1
 - id: q038
   question: What class does FastAPI directly inherit from?
@@ -282,7 +282,7 @@
   labels:
     kind: split-part
     wording: own
-    source: alternatives.md#starlette--starlette-:1
+    source: alternatives.md#starlette:0
     part: 2/2
 - id: q039
   question: Where can I place my `test_main.py` file in a FastAPI project?
@@ -290,7 +290,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/testing.md#testing-file--testing-file-:0
+    source: tutorial/testing.md#testing-file:0
     part: 1/1
 - id: q041
   question: Can Docker be used to run tasks when a FastAPI application starts?
@@ -298,7 +298,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/concepts.md#example-tools-to-run-at-startup--example-tools-to-run-at-startup-:0
+    source: deployment/concepts.md#example-tools-to-run-at-startup:0
     part: 1/1
 - id: q042
   question: If a PUT request omits an item's existing tax field, what tax value will be saved?
@@ -306,7 +306,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/body-updates.md#warning-about-replacing--warning-about-replacing-:0
+    source: tutorial/body-updates.md#warning-about-replacing:0
     part: 1/1
 - id: q043
   question: Where can I learn to declare one dependencies parameter for a group of path operations?
@@ -315,7 +315,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/dependencies/global-dependencies.md#dependencies-for-groups-of-path-operations--dependencies-for-groups-of-path-operations-:0
+    source: tutorial/dependencies/global-dependencies.md#dependencies-for-groups-of-path-operations:0
     part: 1/1
 - id: q044
   question: When I return a FastAPI Response directly, where should I set the cookies?
@@ -323,7 +323,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/response-cookies.md#return-a-response-directly--return-a-response-directly-:0
+    source: advanced/response-cookies.md#return-a-response-directly:0
     part: 1/1
 - id: q045
   question: What command should I run to generate a TypeScript client from the preprocessed OpenAPI file?
@@ -331,7 +331,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/generate-clients.md#generate-a-typescript-client-with-the-preprocessed-openapi--generate-a-typescript-client-with-the-preprocessed-openapi-:0
+    source: advanced/generate-clients.md#generate-a-typescript-client-with-the-preprocessed-openapi:0
     part: 1/1
 - id: q046
   question: What happens when only one of the headers in an optional header parameter model is provided?
@@ -339,7 +339,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/header-param-models.md#optional-header-parameter-models--optional-header-parameter-models-:0
+    source: tutorial/header-param-models.md#optional-header-parameter-models:0
     part: 1/1
 - id: q048
   question: How do I add a third-party ASGI middleware to a FastAPI application?
@@ -347,7 +347,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/middleware.md#adding-asgi-middlewares--adding-asgi-middlewares-:0
+    source: advanced/middleware.md#adding-asgi-middlewares:0
     part: 1/1
 - id: q049
   question: What status codes can FastAPI's CORS middleware return when handling a preflight request?
@@ -355,7 +355,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/cors.md#cors-preflight-requests--cors-preflight-requests-:0
+    source: tutorial/cors.md#cors-preflight-requests:0
     part: 1/1
 - id: q050
   question: What entrypoint should I use if my FastAPI app object is in backend/main.py?
@@ -363,7 +363,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/first-steps.md#configure-the-app-entrypoint-in-pyprojecttoml--configure-the-app-entrypoint-in-pyproject-toml-:0
+    source: tutorial/first-steps.md#configure-the-app-entrypoint-in-pyproject-toml:0
     part: 1/1
 - id: q051
   question: Which URL should I open to view the FastAPI documentation?
@@ -371,7 +371,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/openapi-callbacks.md#check-the-docs--check-the-docs-:0
+    source: advanced/openapi-callbacks.md#check-the-docs:0
     part: 1/1
 - id: q052
   question: Does FastAPI still execute a dependency in a path operation decorator when its returned value
@@ -380,7 +380,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/dependencies/dependencies-in-path-operation-decorators.md#return-values--return-values-:0
+    source: tutorial/dependencies/dependencies-in-path-operation-decorators.md#return-values:0
     part: 1/1
 - id: q053
   question: When the same Pydantic model is used for output and the description field has a default, what
@@ -389,7 +389,7 @@
   labels:
     kind: single
     wording: own
-    source: how-to/separate-openapi-schemas.md#model-for-output--model-for-output-:0
+    source: how-to/separate-openapi-schemas.md#model-for-output:0
     part: 1/1
 - id: q054
   question: What OpenAPI specification version does FastAPI use by default when generating the schema?
@@ -398,7 +398,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/extending-openapi.md#the-normal-process--the-normal-process-:0
+    source: how-to/extending-openapi.md#the-normal-process:0
     part: 1/1
 - id: q055
   question: If I declare an uploaded file parameter as `bytes`, what will FastAPI give me?
@@ -406,7 +406,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/request-files.md#define-file-parameters--define-file-parameters-:0
+    source: tutorial/request-files.md#define-file-parameters:0
     part: 1/1
 - id: q057
   question: What does DNS tell the browser to use for `someapp.example.com`?
@@ -414,7 +414,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/https.md#dns--dns-:0
+    source: deployment/https.md#dns:0
     part: 1/1
 - id: q058
   question: Why would releasing a session's database connection be useful in FastAPI?
@@ -422,7 +422,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: advanced/advanced-dependencies.md#use-cases-with-early-exit-code--use-cases-with-early-exit-code-:1
+    source: advanced/advanced-dependencies.md#use-cases-with-early-exit-code:0
     part: 2/2
 - id: q059
   question: What URL should I open to view FastAPI's interactive API documentation locally?
@@ -430,7 +430,7 @@
   labels:
     kind: single
     wording: own
-    source: index.md#interactive-api-docs--interactive-api-docs-:0
+    source: index.md#interactive-api-docs:0
     part: 1/1
 - id: q060
   question: If I authenticate without selecting any OAuth2 scopes, which endpoint can I still access?
@@ -438,7 +438,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/security/oauth2-scopes.md#check-it--check-it-:0
+    source: advanced/security/oauth2-scopes.md#check-it:0
     part: 1/1
 - id: q061
   question: What syntax should I use to make FastAPI wrap a single Pydantic model in an `item` key in
@@ -447,7 +447,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/body-multiple-params.md#embed-a-single-body-parameter--embed-a-single-body-parameter-:0
+    source: tutorial/body-multiple-params.md#embed-a-single-body-parameter:0
     part: 1/1
 - id: q062
   question: Can I import `PlainTextResponse` directly from Starlette when customizing FastAPI error responses?
@@ -455,7 +455,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/handling-errors.md#override-the-httpexception-error-handler--override-the-httpexception-error-handler-:0
+    source: tutorial/handling-errors.md#override-the-httpexception-error-handler:0
     part: 1/1
 - id: q063
   question: What happens if an endpoint returns data that doesn't match its annotated response type?
@@ -463,7 +463,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/response-model.md#response-model---return-type--response-model-return-type-:0
+    source: tutorial/response-model.md#response-model-return-type:0
     part: 1/1
 - id: q064
   question: How deeply can FastAPI dependency relationships be nested?
@@ -471,7 +471,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/dependencies/sub-dependencies.md#recap--recap-:0
+    source: tutorial/dependencies/sub-dependencies.md#recap:0
     part: 1/1
 - id: q065
   question: Why is the application code copied near the end of the Dockerfile?
@@ -479,7 +479,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: deployment/docker.md#docker-cache--docker-cache-:1
+    source: deployment/docker.md#docker-cache:1
     part: 2/2
 - id: q067
   question: What command should I run to start the FastAPI app?
@@ -487,7 +487,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/opentelemetry.md#run-the-app--run-the-app-:0
+    source: advanced/opentelemetry.md#run-the-app:0
     part: 1/1
 - id: q068
   question: Can I define multiple body parameters in a FastAPI path operation even though an HTTP request
@@ -497,7 +497,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/body-multiple-params.md#recap--recap-:0
+    source: tutorial/body-multiple-params.md#recap:0
     part: 1/1
 - id: q069
   question: When would it make sense to use a process manager inside a FastAPI container?
@@ -506,7 +506,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/docker.md#a-simple-app--a-simple-app-:0
+    source: deployment/docker.md#a-simple-app:0
     part: 1/1
 - id: q070
   question: Will the main FastAPI application's OpenAPI schema and documentation include the routes from
@@ -515,7 +515,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/static-files.md#what-is-mounting--what-is-mounting-:0
+    source: tutorial/static-files.md#what-is-mounting:0
     part: 1/1
 - id: q071
   question: What happens if the frontend build output directory is missing while FASTAPI_ENV is set to
@@ -525,7 +525,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/frontend.md#check-directory--check-directory-:0
+    source: tutorial/frontend.md#check-directory:0
     part: 1/1
 - id: q072
   question: How do I declare a list whose elements are strings in a FastAPI model?
@@ -533,7 +533,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/body-nested-models.md#declare-a-list-with-a-type-parameter--declare-a-list-with-a-type-parameter-:0
+    source: tutorial/body-nested-models.md#declare-a-list-with-a-type-parameter:0
     part: 1/1
 - id: q074
   question: Where can I chat with other members of the FastAPI community?
@@ -541,7 +541,7 @@
   labels:
     kind: single
     wording: docs
-    source: help-fastapi.md#join-the-chat--join-the-chat-:0
+    source: help-fastapi.md#join-the-chat:0
     part: 1/1
 - id: q075
   question: What happens if I use a list or tuple instead of a set for FastAPI's response model encoding
@@ -550,7 +550,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/response-model.md#using-lists-instead-of-sets--using-lists-instead-of-sets-:0
+    source: tutorial/response-model.md#using-lists-instead-of-sets:0
     part: 1/1
 - id: q076
   question: How can I include examples in the generated JSON Schema for a Pydantic model?
@@ -559,7 +559,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/schema-extra-example.md#extra-json-schema-data-in-pydantic-models--extra-json-schema-data-in-pydantic-models-:0
+    source: tutorial/schema-extra-example.md#extra-json-schema-data-in-pydantic-models:0
     part: 1/1
 - id: q077
   question: Which open API standards is FastAPI fully compatible with?
@@ -568,7 +568,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: index.md#fastapi--fastapi-:1
+    source: index.md#fastapi:1
     part: 2/2
 - id: q078
   question: Which documentation interfaces does FastAPI use for its API docs?
@@ -576,7 +576,7 @@
   labels:
     kind: single
     wording: own
-    source: how-to/custom-docs-ui-assets.md#custom-docs-ui-static-assets-self-hosting--custom-docs-ui-static-assets-self-hosting-:0
+    source: how-to/custom-docs-ui-assets.md#custom-docs-ui-static-assets-self-hosting:0
     part: 1/1
 - id: q080
   question: When does the cleanup code after `yield` run for a dependency using the default `Depends(scope="request")`?
@@ -584,7 +584,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/advanced-dependencies.md#dependencies-with-yield-and-scope--dependencies-with-yield-and-scope-:0
+    source: advanced/advanced-dependencies.md#dependencies-with-yield-and-scope:0
     part: 1/1
 - id: q081
   question: Does OAuth2 define its own method for encrypting communications?
@@ -593,7 +593,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/security/index.md#oauth-1--oauth-1-:0
+    source: tutorial/security/index.md#oauth-1:0
     part: 1/1
 - id: q082
   question: What should I do before upgrading my FastAPI version?
@@ -601,7 +601,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/versions.md#upgrading-the-fastapi-versions--upgrading-the-fastapi-versions-:0
+    source: deployment/versions.md#upgrading-the-fastapi-versions:0
     part: 1/1
 - id: q083
   question: Where does FastAPI's StaticFiles implementation actually come from?
@@ -609,7 +609,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/static-files.md#use-staticfiles--use-staticfiles-:0
+    source: tutorial/static-files.md#use-staticfiles:0
     part: 1/1
 - id: q084
   question: What URL should the OpenAPI schema use for the API server when it is behind a proxy that strips
@@ -619,7 +619,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: advanced/behind-a-proxy.md#proxy-with-a-stripped-path-prefix--proxy-with-a-stripped-path-prefix-:1
+    source: advanced/behind-a-proxy.md#proxy-with-a-stripped-path-prefix:1
     part: 2/2
 - id: q085
   question: What version range can I use to pin FastAPI to the 0.45 release series?
@@ -627,7 +627,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/versions.md#about-versions--about-versions-:0
+    source: deployment/versions.md#about-versions:0
     part: 1/1
 - id: q088
   question: What should I read if I want to learn FastAPI in a structured way?
@@ -635,7 +635,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/index.md#how-to---recipes--how-to-recipes-:0
+    source: how-to/index.md#how-to-recipes:0
     part: 1/1
 - id: q090
   question: Are environment variable names case-sensitive when using a Pydantic Settings class in FastAPI?
@@ -643,7 +643,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/settings.md#create-the-settings-object--create-the-settings-object-:0
+    source: advanced/settings.md#create-the-settings-object:0
     part: 1/1
 - id: q091
   question: Which framework serves as the foundation that FastAPI is built on?
@@ -651,7 +651,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: alternatives.md#apistar--05--apistar-0-5-:1
+    source: alternatives.md#apistar-0-5:1
     part: 2/2
 - id: q092
   question: What is the component commonly called when it distributes incoming requests among application
@@ -660,7 +660,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/docker.md#load-balancer--load-balancer-:0
+    source: deployment/docker.md#load-balancer:0
     part: 1/1
 - id: q093
   question: What should I set as the FastAPI CLI entrypoint if my app is defined in backend/main.py?
@@ -668,7 +668,7 @@
   labels:
     kind: single
     wording: docs
-    source: fastapi-cli.md#configure-the-app-entrypoint-in-pyprojecttoml--configure-the-app-entrypoint-in-pyproject-toml-:0
+    source: fastapi-cli.md#configure-the-app-entrypoint-in-pyproject-toml:0
     part: 1/1
 - id: q094
   question: Does `SecurityScopes` include scopes declared by dependent dependencies?
@@ -677,7 +677,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/security/oauth2-scopes.md#more-details-about-securityscopes--more-details-about-securityscopes-:0
+    source: advanced/security/oauth2-scopes.md#more-details-about-securityscopes:0
     part: 1/1
 - id: q095
   question: Does FastAPI support Server-Sent Events?
@@ -685,7 +685,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/stream-json-lines.md#server-sent-events-sse--server-sent-events-sse-:0
+    source: tutorial/stream-json-lines.md#server-sent-events-sse:0
     part: 1/1
 - id: q096
   question: When overriding a dependency in FastAPI tests, what happens to the original dependency and
@@ -694,7 +694,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/testing-dependencies.md#overriding-dependencies-during-testing--overriding-dependencies-during-testing-:0
+    source: advanced/testing-dependencies.md#overriding-dependencies-during-testing:0
     part: 1/1
 - id: q097
   question: What Python construct can I use to yield every item from a file-like object without writing
@@ -703,7 +703,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/stream-data.md#yield-from--yield-from-:0
+    source: advanced/stream-data.md#yield-from:0
     part: 1/1
 - id: q099
   question: What boolean value does FastAPI assign when a checked checkbox submits its default value,
@@ -712,7 +712,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/request-forms.md#boolean-form-fields--boolean-form-fields-:0
+    source: tutorial/request-forms.md#boolean-form-fields:0
     part: 1/1
 - id: q101
   question: Which ASGI server does FastAPI CLI use internally?
@@ -720,7 +720,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: fastapi-cli.md#fastapi-cli--fastapi-cli-:2
+    source: fastapi-cli.md#fastapi-cli:2
     part: 3/3
 - id: q102
   question: What command should I run with uv to add FastAPI to my project?
@@ -728,7 +728,7 @@
   labels:
     kind: single
     wording: own
-    source: index.md#installation--installation-:0
+    source: index.md#installation:0
     part: 1/1
 - id: q103
   question: What kind of background work might be better handled by Celery than FastAPI's built-in background
@@ -738,7 +738,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/background-tasks.md#caveat--caveat-:0
+    source: tutorial/background-tasks.md#caveat:0
     part: 1/1
 - id: q104
   question: If a FastAPI dependency uses a regular `def` rather than `async def`, how is it executed?
@@ -747,7 +747,7 @@
   labels:
     kind: single
     wording: own
-    source: async.md#sub-dependencies--sub-dependencies-:0
+    source: async.md#sub-dependencies:0
     part: 1/1
 - id: q105
   question: Do I need to create plug-ins to add integrations to a FastAPI application?
@@ -755,7 +755,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/dependencies/index.md#fastapi-plug-ins--fastapi-plug-ins-:0
+    source: tutorial/dependencies/index.md#fastapi-plug-ins:0
     part: 1/1
 - id: q106
   question: Which Python module should I import `Annotated` from when using FastAPI?
@@ -763,7 +763,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/query-params-str-validations.md#import-query-and-annotated--import-query-and-annotated-:0
+    source: tutorial/query-params-str-validations.md#import-query-and-annotated:0
     part: 1/1
 - id: q107
   question: Where can I import FastAPI’s built-in exception handlers so I can reuse them?
@@ -771,7 +771,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/handling-errors.md#reuse-fastapis-exception-handlers--reuse-fastapis-exception-handlers-:0
+    source: tutorial/handling-errors.md#reuse-fastapis-exception-handlers:0
     part: 1/1
 - id: q108
   question: What does the official FastAPI extension provide for locating my API endpoints?
@@ -779,7 +779,7 @@
   labels:
     kind: single
     wording: own
-    source: editor-support.md#editor-support--editor-support-:0
+    source: editor-support.md#editor-support:0
     part: 1/1
 - id: q109
   question: How many people need to commit to maintaining a new language before I can proceed with the
@@ -798,7 +798,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/request-form-models.md#pydantic-models-for-forms--pydantic-models-for-forms-:0
+    source: tutorial/request-form-models.md#pydantic-models-for-forms:0
     part: 1/1
 - id: q111
   question: Which Python file is listed under the app directory?
@@ -806,7 +806,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/docker.md#directory-structure--directory-structure-:0
+    source: deployment/docker.md#directory-structure:0
     part: 1/1
 - id: q112
   question: If two FastAPI applications reuse the same SessionDep, under what condition do they share
@@ -815,7 +815,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/advanced-dependencies.md#share-the-limit-between-routes--share-the-limit-between-routes-:0
+    source: advanced/advanced-dependencies.md#share-the-limit-between-routes:0
     part: 1/1
 - id: q113
   question: What should I do after using the upgrade guide to update my FastAPI app?
@@ -823,7 +823,7 @@
   labels:
     kind: single
     wording: own
-    source: ai-development.md#upgrade-an-existing-app--upgrade-an-existing-app-:0
+    source: ai-development.md#upgrade-an-existing-app:0
     part: 1/1
 - id: q114
   question: Which dependency scopes can a function-scoped dependency use?
@@ -831,7 +831,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/dependencies/dependencies-with-yield.md#scope-for-sub-dependencies--scope-for-sub-dependencies-:0
+    source: tutorial/dependencies/dependencies-with-yield.md#scope-for-sub-dependencies:0
     part: 1/1
 - id: q115
   question: If I build my API with Starlette and implement validation and serialization myself, how will
@@ -840,7 +840,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: benchmarks.md#benchmarks-and-speed--benchmarks-and-speed-:2
+    source: benchmarks.md#benchmarks-and-speed:2
     part: 3/3
 - id: q117
   question: How can I avoid calling an external authentication provider in every test?
@@ -848,7 +848,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/testing-dependencies.md#use-cases-external-service--use-cases-external-service-:0
+    source: advanced/testing-dependencies.md#use-cases-external-service:0
     part: 1/1
 - id: q118
   question: When replication is handled at the cluster level, how many Uvicorn processes should each container
@@ -857,7 +857,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/docker.md#one-process-per-container--one-process-per-container-:0
+    source: deployment/docker.md#one-process-per-container:0
     part: 1/1
 - id: q119
   question: Which ASGI server comes installed by default with the FastAPI command?
@@ -865,7 +865,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/manually.md#asgi-servers--asgi-servers-:0
+    source: deployment/manually.md#asgi-servers:0
     part: 1/1
 - id: q120
   question: Which APIRouter setting lets me choose a custom APIRoute class?
@@ -873,7 +873,7 @@
   labels:
     kind: single
     wording: own
-    source: how-to/custom-request-and-route.md#custom-apiroute-class-in-a-router--custom-apiroute-class-in-a-router-:0
+    source: how-to/custom-request-and-route.md#custom-apiroute-class-in-a-router:0
     part: 1/1
 - id: q121
   question: What command can I run to deploy my FastAPI app to FastAPI Cloud?
@@ -881,7 +881,7 @@
   labels:
     kind: single
     wording: docs
-    source: index.md#deploy-your-app-optional--deploy-your-app-optional-:0
+    source: index.md#deploy-your-app-optional:0
     part: 1/1
 - id: q122
   question: What role does app/main.py play in a larger FastAPI application?
@@ -889,7 +889,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/bigger-applications.md#the-main-fastapi--the-main-fastapi-:0
+    source: tutorial/bigger-applications.md#the-main-fastapi:0
     part: 1/1
 - id: q123
   question: How can I make the generated client method names shorter and cleaner?
@@ -897,7 +897,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/generate-clients.md#preprocess-the-openapi-specification-for-the-client-generator--preprocess-the-openapi-specification-for-the-client-generator-:0
+    source: advanced/generate-clients.md#preprocess-the-openapi-specification-for-the-client-generator:0
     part: 1/1
 - id: q124
   question: How can I import FastAPI's CORS middleware directly from Starlette?
@@ -905,7 +905,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/cors.md#more-info--more-info-:0
+    source: tutorial/cors.md#more-info:0
     part: 1/1
 - id: q125
   question: What pip command should I use to install FastAPI with its standard dependencies?
@@ -913,7 +913,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: tutorial/index.md#install-fastapi--install-fastapi-:1
+    source: tutorial/index.md#install-fastapi:1
     part: 2/2
 - id: q126
   question: How can I make a FastAPI query parameter required while still using Query for validation?
@@ -922,7 +922,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/query-params-str-validations.md#required-parameters--required-parameters-:0
+    source: tutorial/query-params-str-validations.md#required-parameters:0
     part: 1/1
 - id: q127
   question: How can I prevent duplicate telemetry when another library already exports to the same OTLP
@@ -931,7 +931,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/opentelemetry.md#configure-providers-and-exporters--configure-providers-and-exporters-:0
+    source: advanced/opentelemetry.md#configure-providers-and-exporters:0
     part: 1/1
 - id: q128
   question: What happens when I create a UserInDB instance using UserInDB(**user_dict)?
@@ -939,7 +939,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/extra-models.md#unpacking-a-dict--unpacking-a-dict-:0
+    source: tutorial/extra-models.md#unpacking-a-dict:0
     part: 1/1
 - id: q130
   question: Does the order of path and query parameters in a FastAPI function signature matter to FastAPI?
@@ -947,7 +947,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/path-params-numeric-validations.md#order-the-parameters-as-you-need--order-the-parameters-as-you-need-:0
+    source: tutorial/path-params-numeric-validations.md#order-the-parameters-as-you-need:0
     part: 1/1
 - id: q131
   question: Can FastAPI be faster than Starlette?
@@ -955,7 +955,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: benchmarks.md#benchmarks-and-speed--benchmarks-and-speed-:1
+    source: benchmarks.md#benchmarks-and-speed:1
     part: 2/3
 - id: q132
   question: Do I need to declare a return type annotation when using StreamingResponse for binary data?
@@ -963,7 +963,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/stream-data.md#no-annotation--no-annotation-:0
+    source: advanced/stream-data.md#no-annotation:0
     part: 1/1
 - id: q133
   question: What does FastAPI offer to make handling security easier?
@@ -972,7 +972,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/security/index.md#security--security-:0
+    source: tutorial/security/index.md#security:0
     part: 1/1
 - id: q134
   question: If I add dependencies to both an APIRouter and an individual path operation, are the operation's
@@ -981,7 +981,7 @@
   labels:
     kind: split-part
     wording: own
-    source: tutorial/bigger-applications.md#another-module-with-apirouter--another-module-with-apirouter-:1
+    source: tutorial/bigger-applications.md#another-module-with-apirouter:1
     part: 2/2
 - id: q135
   question: How do I configure a FastAPI path operation to stream Server-Sent Events?
@@ -989,7 +989,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/server-sent-events.md#stream-sse-with-fastapi--stream-sse-with-fastapi-:0
+    source: tutorial/server-sent-events.md#stream-sse-with-fastapi:0
     part: 1/1
 - id: q136
   question: Which Python editors was FastAPI tested with during its design?
@@ -997,7 +997,7 @@
   labels:
     kind: single
     wording: docs
-    source: history-design-future.md#design--design-:0
+    source: history-design-future.md#design:0
     part: 1/1
 - id: q137
   question: What JSON response should I see when I test the FastAPI Docker container endpoint with item
@@ -1006,7 +1006,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/docker.md#check-it--check-it-:0
+    source: deployment/docker.md#check-it:0
     part: 1/1
 - id: q138
   question: Why do cookies entered in FastAPI's `/docs` UI cause an error when I click "Execute"?
@@ -1014,7 +1014,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/cookie-param-models.md#check-the-docs--check-the-docs-:0
+    source: tutorial/cookie-param-models.md#check-the-docs:0
     part: 1/1
 - id: q139
   question: Where can I learn to declare one dependencies parameter for a group of path operations?
@@ -1022,7 +1022,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/dependencies/dependencies-in-path-operation-decorators.md#dependencies-for-a-group-of-path-operations--dependencies-for-a-group-of-path-operations-:0
+    source: tutorial/dependencies/dependencies-in-path-operation-decorators.md#dependencies-for-a-group-of-path-operations:0
     part: 1/1
 - id: q140
   question: What function argument receives the value from the `item_id` path parameter?
@@ -1031,7 +1031,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/path-params.md#path-parameters--path-parameters-:0
+    source: tutorial/path-params.md#path-parameters:0
     part: 1/1
 - id: q141
   question: For a 401 response using bearer tokens, what value should the WWW-Authenticate header have?
@@ -1039,7 +1039,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/security/simple-oauth2.md#update-the-dependencies--update-the-dependencies-:0
+    source: tutorial/security/simple-oauth2.md#update-the-dependencies:0
     part: 1/1
 - id: q142
   question: How can I stop my app from loading its dotenv configuration on every request while still changing
@@ -1049,7 +1049,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/settings.md#recap--recap-:0
+    source: advanced/settings.md#recap:0
     part: 1/1
 - id: q143
   question: What client does FastAPI provide for testing applications?
@@ -1057,7 +1057,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/async-tests.md#async-tests--async-tests-:0
+    source: advanced/async-tests.md#async-tests:0
     part: 1/1
 - id: q144
   question: How do I serve the JavaScript and CSS static assets for FastAPI’s docs?
@@ -1065,7 +1065,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/custom-docs-ui-assets.md#serve-the-static-files--serve-the-static-files-:0
+    source: how-to/custom-docs-ui-assets.md#serve-the-static-files:0
     part: 1/1
 - id: q145
   question: What command should I run to start the FastAPI development server?
@@ -1073,7 +1073,7 @@
   labels:
     kind: single
     wording: docs
-    source: index.md#run-it--run-it-:0
+    source: index.md#run-it:0
     part: 1/1
 - id: q146
   question: How does FastAPI treat function parameters that aren't included in the URL path?
@@ -1081,7 +1081,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/query-params.md#query-parameters--query-parameters-:0
+    source: tutorial/query-params.md#query-parameters:0
     part: 1/1
 - id: q147
   question: Where should I specify FastAPI's `response_model` option?
@@ -1089,7 +1089,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/response-model.md#response_model-parameter--response-model-parameter-:0
+    source: tutorial/response-model.md#response-model-parameter:0
     part: 1/1
 - id: q148
   question: Can FastAPI require a float path parameter to be greater than 0 while still accepting values
@@ -1099,7 +1099,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/path-params-numeric-validations.md#number-validations-floats-greater-than-and-less-than--number-validations-floats-greater-than-and-less-than-:0
+    source: tutorial/path-params-numeric-validations.md#number-validations-floats-greater-than-and-less-than:0
     part: 1/1
 - id: q149
   question: Which URL path is handled by the Flask application?
@@ -1107,7 +1107,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/wsgi.md#check-it--check-it-:0
+    source: advanced/wsgi.md#check-it:0
     part: 1/1
 - id: q150
   question: What does FastAPI do when I declare the request data I need with types?
@@ -1115,7 +1115,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/using-request-directly.md#using-the-request-directly--using-the-request-directly-:0
+    source: advanced/using-request-directly.md#using-the-request-directly:0
     part: 1/1
 - id: q151
   question: Which FastAPI documentation explains how to deprecate a path operation and display that deprecation
@@ -1124,7 +1124,7 @@
   labels:
     kind: single
     wording: own
-    source: how-to/general.md#documentation-deprecate-a-path-operation---openapi--documentation-deprecate-a-path-operation-openapi-:0
+    source: how-to/general.md#documentation-deprecate-a-path-operation-openapi:0
     part: 1/1
 - id: q152
   question: Which VS Code debugger option should I use to run my FastAPI application from the current
@@ -1133,7 +1133,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/debugging.md#run-your-code-with-your-debugger--run-your-code-with-your-debugger-:0
+    source: tutorial/debugging.md#run-your-code-with-your-debugger:0
     part: 1/1
 - id: q153
   question: What is the default value of `allow_credentials` in FastAPI's CORS middleware?
@@ -1142,7 +1142,7 @@
   labels:
     kind: split-part
     wording: own
-    source: tutorial/cors.md#use-corsmiddleware--use-corsmiddleware-:1
+    source: tutorial/cors.md#use-corsmiddleware:1
     part: 2/2
 - id: q154
   question: What can FastAPI dependencies declare?
@@ -1150,7 +1150,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/dependencies/dependencies-in-path-operation-decorators.md#dependency-requirements--dependency-requirements-:0
+    source: tutorial/dependencies/dependencies-in-path-operation-decorators.md#dependency-requirements:0
     part: 1/1
 - id: q156
   question: Which approach does FastAPI recommend for declaring parameter metadata instead of using a
@@ -1159,7 +1159,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/query-params-str-validations.md#advantages-of-annotated--advantages-of-annotated-:0
+    source: tutorial/query-params-str-validations.md#advantages-of-annotated:0
     part: 1/1
 - id: q157
   question: Which FastAPI class can I use to render Jinja templates?
@@ -1175,7 +1175,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/body.md#request-body--request-body-:0
+    source: tutorial/body.md#request-body:0
     part: 1/1
 - id: q160
   question: If I request /items/?skip=20 without specifying limit, what value will limit have?
@@ -1183,7 +1183,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/query-params.md#defaults--defaults-:0
+    source: tutorial/query-params.md#defaults:0
     part: 1/1
 - id: q161
   question: Are request validations and requirements from FastAPI dependencies included in the generated
@@ -1193,7 +1193,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/dependencies/index.md#integrated-with-openapi--integrated-with-openapi-:0
+    source: tutorial/dependencies/index.md#integrated-with-openapi:0
     part: 1/1
 - id: q162
   question: What happens to a Docker container when its main process stops?
@@ -1201,7 +1201,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/docker.md#containers-and-processes--containers-and-processes-:0
+    source: deployment/docker.md#containers-and-processes:0
     part: 1/1
 - id: q163
   question: Which FastAPI module provides tools that simplify using security schemes?
@@ -1210,7 +1210,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/security/index.md#fastapi-utilities--fastapi-utilities-:0
+    source: tutorial/security/index.md#fastapi-utilities:0
     part: 1/1
 - id: q164
   question: Starting with which FastAPI release can header parameter models be used?
@@ -1218,7 +1218,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/header-param-models.md#header-parameter-models--header-parameter-models-:0
+    source: tutorial/header-param-models.md#header-parameter-models:0
     part: 1/1
 - id: q165
   question: How can I configure my FastAPI response model so that bytes are returned as base64 in JSON?
@@ -1226,7 +1226,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/json-base64-bytes.md#pydantic-bytes-for-output-data--pydantic-bytes-for-output-data-:0
+    source: advanced/json-base64-bytes.md#pydantic-bytes-for-output-data:0
     part: 1/1
 - id: q166
   question: What base image should I use when building a FastAPI Docker image from scratch?
@@ -1234,7 +1234,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/docker.md#build-a-docker-image-for-fastapi--build-a-docker-image-for-fastapi-:0
+    source: deployment/docker.md#build-a-docker-image-for-fastapi:0
     part: 1/1
 - id: q168
   question: Can FastAPI handle a path parameter that contains another path?
@@ -1242,7 +1242,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/path-params.md#openapi-support--openapi-support-:0
+    source: tutorial/path-params.md#openapi-support:0
     part: 1/1
 - id: q169
   question: Does `jsonable_encoder` return a JSON-formatted string or a Python data structure?
@@ -1251,7 +1251,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/encoder.md#using-the-jsonable_encoder--using-the-jsonable-encoder-:0
+    source: tutorial/encoder.md#using-the-jsonable-encoder:0
     part: 1/1
 - id: q170
   question: What do you call the server that handles HTTPS encryption and forwards requests to a FastAPI
@@ -1260,7 +1260,7 @@
   labels:
     kind: split-part
     wording: own
-    source: deployment/https.md#about-https--about-https-:2
+    source: deployment/https.md#about-https:2
     part: 3/3
 - id: q171
   question: For the URL https://example.com/items/foo, which portion is considered the path?
@@ -1275,7 +1275,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/first-steps.md#path--path-:0
+    source: tutorial/first-steps.md#path:0
     part: 1/1
 - id: q172
   question: How can I copy an existing Pydantic model while applying data from an update dictionary?
@@ -1283,7 +1283,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/body-updates.md#using-pydantics-update-parameter--using-pydantics-update-parameter-:0
+    source: tutorial/body-updates.md#using-pydantics-update-parameter:0
     part: 1/1
 - id: q173
   question: If my proxy does not strip a path prefix and the browser requests `/api/v1/app`, what path
@@ -1292,7 +1292,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/behind-a-proxy.md#about-proxies-with-a-stripped-path-prefix--about-proxies-with-a-stripped-path-prefix-:0
+    source: advanced/behind-a-proxy.md#about-proxies-with-a-stripped-path-prefix:0
     part: 1/1
 - id: q175
   question: Once an HTTPS connection is secured, does FastAPI still communicate using HTTP?
@@ -1300,7 +1300,7 @@
   labels:
     kind: split-part
     wording: own
-    source: deployment/https.md#about-https--about-https-:1
+    source: deployment/https.md#about-https:1
     part: 2/3
 - id: q176
   question: What happens to fields with default values when the returned data explicitly provides values
@@ -1309,7 +1309,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/response-model.md#data-with-values-for-fields-with-defaults--data-with-values-for-fields-with-defaults-:0
+    source: tutorial/response-model.md#data-with-values-for-fields-with-defaults:0
     part: 1/1
 - id: q178
   question: What is an environment variable?
@@ -1317,7 +1317,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/settings.md#settings-and-environment-variables--settings-and-environment-variables-:0
+    source: advanced/settings.md#settings-and-environment-variables:0
     part: 1/1
 - id: q179
   question: What is each HTTP method called in OpenAPI?
@@ -1325,7 +1325,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/first-steps.md#operation--operation-:0
+    source: tutorial/first-steps.md#operation:0
     part: 1/1
 - id: q180
   question: Do multiple worker processes share the same dependency concurrency limit?
@@ -1333,7 +1333,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/advanced-dependencies.md#choose-a-limit-for-your-application--choose-a-limit-for-your-application-:0
+    source: advanced/advanced-dependencies.md#choose-a-limit-for-your-application:0
     part: 1/1
 - id: q181
   question: What origin relationship between a frontend and backend is associated with CORS?
@@ -1341,7 +1341,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/cors.md#cors-cross-origin-resource-sharing--cors-cross-origin-resource-sharing-:0
+    source: tutorial/cors.md#cors-cross-origin-resource-sharing:0
     part: 1/1
 - id: q182
   question: When my FastAPI path parameter is declared as an integer, what Python type does the function
@@ -1351,7 +1351,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/path-params.md#data-conversion--data-conversion-:0
+    source: tutorial/path-params.md#data-conversion:0
     part: 1/1
 - id: q183
   question: Does FastAPI use the same OAuth2 scopes for `get_current_user` on every endpoint?
@@ -1359,7 +1359,7 @@
   labels:
     kind: split-part
     wording: own
-    source: advanced/security/oauth2-scopes.md#dependency-tree-and-scopes--dependency-tree-and-scopes-:1
+    source: advanced/security/oauth2-scopes.md#dependency-tree-and-scopes:1
     part: 2/2
 - id: q184
   question: How do I make the `q` query parameter optional in a FastAPI endpoint?
@@ -1367,7 +1367,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: index.md#recap--recap-:1
+    source: index.md#recap:1
     part: 2/3
 - id: q185
   question: What happens when a form model uses `extra="forbid"`?
@@ -1375,7 +1375,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/request-form-models.md#combine-form-models--combine-form-models-:0
+    source: tutorial/request-form-models.md#combine-form-models:0
     part: 1/1
 - id: q186
   question: What default value does the `q` query parameter use when no values are provided?
@@ -1383,7 +1383,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/query-params-str-validations.md#query-parameter-list--multiple-values-with-defaults--query-parameter-list-multiple-values-with-defaults-:0
+    source: tutorial/query-params-str-validations.md#query-parameter-list-multiple-values-with-defaults:0
     part: 1/1
 - id: q187
   question: Who created FastAPI Cloud?
@@ -1391,7 +1391,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/index.md#deployment-strategies--deployment-strategies-:0
+    source: deployment/index.md#deployment-strategies:0
     part: 1/1
 - id: q188
   question: What type of value does the `media_type` parameter accept?
@@ -1399,7 +1399,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/custom-response.md#response--response-:0
+    source: advanced/custom-response.md#response:0
     part: 1/1
 - id: q189
   question: What does Deon Pillsbury say about FastAPI’s ability to scale?
@@ -1407,7 +1407,7 @@
   labels:
     kind: split-part
     wording: own
-    source: index.md#opinions--opinions-:3
+    source: index.md#opinions:3
     part: 4/4
 - id: q190
   question: What command can I use to start the FastAPI app?
@@ -1415,7 +1415,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/sql-databases.md#run-the-app--run-the-app-:0
+    source: tutorial/sql-databases.md#run-the-app:0
     part: 1/1
 - id: q191
   question: What value does `contact` have when a request contains no form fields?
@@ -1423,7 +1423,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/request-form-models.md#optional-unions-of-form-models--optional-unions-of-form-models-:0
+    source: tutorial/request-form-models.md#optional-unions-of-form-models:0
     part: 1/1
 - id: q192
   question: How do I provide an existing lifespan handler to a FastAPI application?
@@ -1431,7 +1431,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/lifespan.md#use-a-lifespan-context-manager--use-a-lifespan-context-manager-:0
+    source: advanced/lifespan.md#use-a-lifespan-context-manager:0
     part: 1/1
 - id: q193
   question: Why is it easy to integrate an ASGI-compatible GraphQL library with FastAPI?
@@ -1440,7 +1440,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/graphql.md#graphql--graphql-:0
+    source: how-to/graphql.md#graphql:0
     part: 1/1
 - id: q194
   question: How should the `images` field be represented in the JSON request when it contains image submodels?
@@ -1448,7 +1448,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/body-nested-models.md#attributes-with-lists-of-submodels--attributes-with-lists-of-submodels-:0
+    source: tutorial/body-nested-models.md#attributes-with-lists-of-submodels:0
     part: 1/1
 - id: q195
   question: Can a FastAPI background task function be asynchronous, or must it be synchronous?
@@ -1457,7 +1457,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/background-tasks.md#create-a-task-function--create-a-task-function-:0
+    source: tutorial/background-tasks.md#create-a-task-function:0
     part: 1/1
 - id: q196
   question: How can I return an additional HTTP status code for a particular response in FastAPI?
@@ -1466,7 +1466,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/additional-status-codes.md#additional-status-codes--additional-status-codes_1-:0
+    source: advanced/additional-status-codes.md#additional-status-codes_1:0
     part: 1/1
 - id: q197
   question: If I add MiddlewareA first and MiddlewareB second, which middleware handles the request first?
@@ -1474,7 +1474,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/middleware.md#multiple-middleware-execution-order--multiple-middleware-execution-order-:0
+    source: tutorial/middleware.md#multiple-middleware-execution-order:0
     part: 1/1
 - id: q198
   question: Can a FastAPI path parameter declared with `Path` have a default value?
@@ -1482,7 +1482,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/path-params-numeric-validations.md#declare-metadata--declare-metadata-:0
+    source: tutorial/path-params-numeric-validations.md#declare-metadata:0
     part: 1/1
 - id: q199
   question: Why should I use a separate HTTPS system instead of configuring TLS certificates directly
@@ -1491,7 +1491,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: deployment/https.md#certificate-renewal--certificate-renewal-:1
+    source: deployment/https.md#certificate-renewal:0
     part: 2/2
 - id: q200
   question: How should the frontend send the token when making an authenticated API request?
@@ -1500,7 +1500,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/security/first-steps.md#the-password-flow--the-password-flow-:0
+    source: tutorial/security/first-steps.md#the-password-flow:0
     part: 1/1
 - id: q201
   question: Can I use a Pydantic version newer than 1.0.0 with FastAPI?
@@ -1508,7 +1508,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/versions.md#about-pydantic--about-pydantic-:0
+    source: deployment/versions.md#about-pydantic:0
     part: 1/1
 - id: q202
   question: Which module should I import FastAPI's security tools from?
@@ -1524,7 +1524,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/security/oauth2-scopes.md#verify-the-scopes--verify-the-scopes-:0
+    source: advanced/security/oauth2-scopes.md#verify-the-scopes:0
     part: 1/1
 - id: q204
   question: What does FastAPI do by default when a header parameter name contains underscores?
@@ -1532,7 +1532,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/header-param-models.md#disable-convert-underscores--disable-convert-underscores-:0
+    source: tutorial/header-param-models.md#disable-convert-underscores:0
     part: 1/1
 - id: q205
   question: Can I pass SwaggerUIBundle.presets.apis directly from Python code?
@@ -1540,7 +1540,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/configure-swagger-ui.md#javascript-only-settings--javascript-only-settings-:0
+    source: how-to/configure-swagger-ui.md#javascript-only-settings:0
     part: 1/1
 - id: q206
   question: Are many developers and teams already relying on FastAPI for their projects?
@@ -1549,7 +1549,7 @@
   labels:
     kind: single
     wording: docs
-    source: history-design-future.md#future--future-:0
+    source: history-design-future.md#future:0
     part: 1/1
 - id: q208
   question: What information does the X-Forwarded-Proto header contain?
@@ -1557,7 +1557,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/behind-a-proxy.md#how-proxy-forwarded-headers-work--how-proxy-forwarded-headers-work-:0
+    source: advanced/behind-a-proxy.md#how-proxy-forwarded-headers-work:0
     part: 1/1
 - id: q209
   question: Which coding agents have FastAPI Cloud plugins?
@@ -1565,7 +1565,7 @@
   labels:
     kind: single
     wording: own
-    source: ai-development.md#agent-plugins--agent-plugins-:0
+    source: ai-development.md#agent-plugins:0
     part: 1/1
 - id: q210
   question: Can I use a Pydantic v1 request model and a Pydantic v2 response model in one FastAPI endpoint?
@@ -1574,7 +1574,7 @@
   labels:
     kind: single
     wording: own
-    source: how-to/migrate-from-pydantic-v1-to-pydantic-v2.md#pydantic-v1-and-v2-on-the-same-app--pydantic-v1-and-v2-on-the-same-app-:0
+    source: how-to/migrate-from-pydantic-v1-to-pydantic-v2.md#pydantic-v1-and-v2-on-the-same-app:0
     part: 1/1
 - id: q211
   question: How do I retrieve the actual string value from an enum member named `model_name` in FastAPI?
@@ -1582,7 +1582,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/path-params.md#get-the-enumeration-value--get-the-enumeration-value-:0
+    source: tutorial/path-params.md#get-the-enumeration-value:0
     part: 1/1
 - id: q212
   question: How can I prevent FastAPI from regenerating the OpenAPI schema every time someone opens the
@@ -1592,7 +1592,7 @@
   labels:
     kind: single
     wording: own
-    source: how-to/extending-openapi.md#cache-the-openapi-schema--cache-the-openapi-schema-:0
+    source: how-to/extending-openapi.md#cache-the-openapi-schema:0
     part: 1/1
 - id: q213
   question: Where does the `@lru_cache` decorator come from?
@@ -1600,7 +1600,7 @@
   labels:
     kind: split-part
     wording: own
-    source: advanced/settings.md#lru_cache-technical-details--lru-cache-technical-details-:2
+    source: advanced/settings.md#lru-cache-technical-details:1
     part: 3/3
 - id: q214
   question: Which HTTP methods and Accept headers trigger FastAPI's frontend fallback?
@@ -1609,7 +1609,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/frontend.md#client-side-routing--client-side-routing-:0
+    source: tutorial/frontend.md#client-side-routing:0
     part: 1/1
 - id: q215
   question: Is putting the WebSocket client HTML and JavaScript in a long string a suitable approach for
@@ -1618,7 +1618,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/websockets.md#in-production--in-production-:0
+    source: advanced/websockets.md#in-production:0
     part: 1/1
 - id: q216
   question: How can I disable FastAPI's automatic documentation pages?
@@ -1626,7 +1626,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/custom-docs-ui-assets.md#disable-the-automatic-docs--disable-the-automatic-docs-:0
+    source: how-to/custom-docs-ui-assets.md#disable-the-automatic-docs:0
     part: 1/1
 - id: q217
   question: How do I import FastAPI's CORSMiddleware?
@@ -1642,7 +1642,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/extra-models.md#a-pydantic-model-from-the-contents-of-another--a-pydantic-model-from-the-contents-of-another-:0
+    source: tutorial/extra-models.md#a-pydantic-model-from-the-contents-of-another:0
     part: 1/1
 - id: q220
   question: When passing a union directly as FastAPI's response_model value in Python 3.10, what must
@@ -1651,7 +1651,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/extra-models.md#union-in-python-310--union-in-python-3-10-:0
+    source: tutorial/extra-models.md#union-in-python-3-10:0
     part: 1/1
 - id: q222
   question: What working directory should I use in the Dockerfile for my FastAPI application?
@@ -1659,7 +1659,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: deployment/docker.md#dockerfile--dockerfile-:1
+    source: deployment/docker.md#dockerfile:1
     part: 2/3
 - id: q223
   question: What should a FastAPI enum subclass inherit from so its members are treated as strings?
@@ -1667,7 +1667,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/path-params.md#create-an-enum-class--create-an-enum-class-:0
+    source: tutorial/path-params.md#create-an-enum-class:0
     part: 1/1
 - id: q224
   question: How do I declare a list whose elements are strings?
@@ -1675,7 +1675,7 @@
   labels:
     kind: single
     wording: own
-    source: python-types.md#generic-types--generic-types-:0
+    source: python-types.md#generic-types:0
     part: 1/1
 - id: q225
   question: Can I combine Python dataclasses with other type annotations to build complex nested data
@@ -1685,7 +1685,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: advanced/dataclasses.md#dataclasses-in-nested-data-structures--dataclasses-in-nested-data-structures-:1
+    source: advanced/dataclasses.md#dataclasses-in-nested-data-structures:1
     part: 2/2
 - id: q226
   question: Which type of DNS record should I use to direct my domain to my server?
@@ -1693,7 +1693,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/https.md#domain-name--domain-name-:0
+    source: deployment/https.md#domain-name:0
     part: 1/1
 - id: q227
   question: How does FastAPI handle UploadFile methods declared as async?
@@ -1701,7 +1701,7 @@
   labels:
     kind: split-part
     wording: own
-    source: tutorial/request-files.md#uploadfile--uploadfile-:1
+    source: tutorial/request-files.md#uploadfile:0
     part: 2/2
 - id: q228
   question: What resource-utilization range is suggested as a possible deployment target?
@@ -1709,7 +1709,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/concepts.md#resource-utilization--resource-utilization-:0
+    source: deployment/concepts.md#resource-utilization:0
     part: 1/1
 - id: q229
   question: How can I make FastAPI settings available without relying on one global settings object?
@@ -1718,7 +1718,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/settings.md#settings-in-a-dependency--settings-in-a-dependency-:0
+    source: advanced/settings.md#settings-in-a-dependency:0
     part: 1/1
 - id: q230
   question: Which HTTP method does `@app.get("/")` configure?
@@ -1726,7 +1726,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/first-steps.md#define-a-path-operation-decorator--define-a-path-operation-decorator-:0
+    source: tutorial/first-steps.md#define-a-path-operation-decorator:0
     part: 1/1
 - id: q231
   question: Where do I provide Swagger UI configuration parameters in FastAPI?
@@ -1735,7 +1735,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/configure-swagger-ui.md#configure-swagger-ui--configure-swagger-ui-:0
+    source: how-to/configure-swagger-ui.md#configure-swagger-ui:0
     part: 1/1
 - id: q232
   question: What FastAPI component can I use to define user-related path operations in a separate module?
@@ -1743,7 +1743,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/bigger-applications.md#apirouter--apirouter-:0
+    source: tutorial/bigger-applications.md#apirouter:0
     part: 1/1
 - id: q233
   question: How can I override FastAPI's default Swagger UI configuration values?
@@ -1751,7 +1751,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/configure-swagger-ui.md#change-default-swagger-ui-parameters--change-default-swagger-ui-parameters-:0
+    source: how-to/configure-swagger-ui.md#change-default-swagger-ui-parameters:0
     part: 1/1
 - id: q234
   question: In which FastAPI version were dependency cleanup handlers after `yield` changed to run after
@@ -1761,7 +1761,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/advanced-dependencies.md#dependencies-with-yield-and-streamingresponse-technical-details--dependencies-with-yield-and-streamingresponse-technical-details-:0
+    source: advanced/advanced-dependencies.md#dependencies-with-yield-and-streamingresponse-technical-details:0
     part: 1/1
 - id: q235
   question: Where can I follow FastAPI on LinkedIn?
@@ -1769,7 +1769,7 @@
   labels:
     kind: single
     wording: docs
-    source: help-fastapi.md#follow-fastapi-online--follow-fastapi-online-:0
+    source: help-fastapi.md#follow-fastapi-online:0
     part: 1/1
 - id: q236
   question: How often does FastAPI send an SSE keep-alive ping when no messages have been sent?
@@ -1777,7 +1777,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/server-sent-events.md#technical-details--technical-details-:0
+    source: tutorial/server-sent-events.md#technical-details:0
     part: 1/1
 - id: q237
   question: If I set max_body_size on include_router(), what limit does the included router use when it
@@ -1786,7 +1786,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/request-body-limits.md#set-a-default-for-a-router--set-a-default-for-a-router-:0
+    source: advanced/request-body-limits.md#set-a-default-for-a-router:0
     part: 1/1
 - id: q238
   question: After handling TLS, what does the proxy forward to the FastAPI process?
@@ -1794,7 +1794,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/https.md#decrypt-the-request--decrypt-the-request-:0
+    source: deployment/https.md#decrypt-the-request:0
     part: 1/1
 - id: q239
   question: What command should I run to build a Docker image named myimage from the current directory?
@@ -1802,7 +1802,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/docker.md#build-the-docker-image--build-the-docker-image-:0
+    source: deployment/docker.md#build-the-docker-image:0
     part: 1/1
 - id: q240
   question: How can I keep editor and mypy support while still having FastAPI filter extra response fields?
@@ -1810,7 +1810,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/response-model.md#return-type-and-data-filtering--return-type-and-data-filtering-:0
+    source: tutorial/response-model.md#return-type-and-data-filtering:0
     part: 1/1
 - id: q241
   question: Where does FastAPI get function parameters that match path parameters?
@@ -1818,7 +1818,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/body.md#request-body--path-parameters--request-body-path-parameters-:0
+    source: tutorial/body.md#request-body-path-parameters:0
     part: 1/1
 - id: q242
   question: Why can I use `oauth2_scheme` with `Depends` in FastAPI?
@@ -1826,7 +1826,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: tutorial/security/first-steps.md#fastapis-oauth2passwordbearer--fastapis-oauth2passwordbearer-:1
+    source: tutorial/security/first-steps.md#fastapis-oauth2passwordbearer:1
     part: 2/2
 - id: q243
   question: What do HTTP status codes in the 400 range indicate?
@@ -1834,7 +1834,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/handling-errors.md#handling-errors--handling-errors-:0
+    source: tutorial/handling-errors.md#handling-errors:0
     part: 1/1
 - id: q244
   question: When combining header parameter models, does a model’s `extra` setting affect headers declared
@@ -1844,7 +1844,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/header-param-models.md#combine-parameter-models--combine-parameter-models-:0
+    source: tutorial/header-param-models.md#combine-parameter-models:0
     part: 1/1
 - id: q245
   question: Can I add path operations directly to the FastAPI app as well as using included routers?
@@ -1852,7 +1852,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/bigger-applications.md#include-a-path-operation--include-a-path-operation-:0
+    source: tutorial/bigger-applications.md#include-a-path-operation:0
     part: 1/1
 - id: q246
   question: Which data validation library is FastAPI based on?
@@ -1860,7 +1860,7 @@
   labels:
     kind: single
     wording: docs
-    source: python-types.md#pydantic-models--pydantic-models-:0
+    source: python-types.md#pydantic-models:0
     part: 1/1
 - id: q247
   question: How do I import BackgroundTasks in FastAPI?
@@ -1877,7 +1877,7 @@
   labels:
     kind: split-part
     wording: docs
-    source: tutorial/dependencies/dependencies-with-yield.md#execution-of-dependencies-with-yield--execution-of-dependencies-with-yield-:1
+    source: tutorial/dependencies/dependencies-with-yield.md#execution-of-dependencies-with-yield:1
     part: 2/2
 - id: q249
   question: How broadly does FastAPI's editor autocompletion work?
@@ -1885,7 +1885,7 @@
   labels:
     kind: single
     wording: own
-    source: features.md#editor-support--editor-support-:0
+    source: features.md#editor-support:0
     part: 1/1
 - id: q251
   question: What does the `tracing` telemetry setting record by default?
@@ -1893,7 +1893,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/opentelemetry.md#choose-what-to-record--choose-what-to-record-:0
+    source: advanced/opentelemetry.md#choose-what-to-record:0
     part: 1/1
 - id: q252
   question: What SDK generator is tailored to the TypeScript ecosystem?
@@ -1901,7 +1901,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/generate-clients.md#open-source-sdk-generators--open-source-sdk-generators-:0
+    source: advanced/generate-clients.md#open-source-sdk-generators:0
     part: 1/1
 - id: q254
   question: Where can I open FastAPI's interactive documentation?
@@ -1909,7 +1909,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/security/first-steps.md#check-it--check-it-:0
+    source: tutorial/security/first-steps.md#check-it:0
     part: 1/1
 - id: q255
   question: What happens when I define a FastAPI path operation with regular `def` instead of `async def`?
@@ -1917,7 +1917,7 @@
   labels:
     kind: single
     wording: docs
-    source: async.md#path-operation-functions--path-operation-functions-:0
+    source: async.md#path-operation-functions:0
     part: 1/1
 - id: q256
   question: Which FastAPI parameter helpers let me declare a group of request examples?
@@ -1940,7 +1940,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/schema-extra-example.md#examples-in-json-schema---openapi--examples-in-json-schema-openapi-:0
+    source: tutorial/schema-extra-example.md#examples-in-json-schema-openapi:0
     part: 1/1
 - id: q258
   question: What protocol carries SSE updates from a backend to a client?
@@ -1948,7 +1948,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/server-sent-events.md#what-are-server-sent-events--what-are-server-sent-events-:0
+    source: tutorial/server-sent-events.md#what-are-server-sent-events:0
     part: 1/1
 - id: q259
   question: Should a FastAPI config.py file instantiate a default `settings` object?
@@ -1956,7 +1956,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/settings.md#the-config-file--the-config-file-:0
+    source: advanced/settings.md#the-config-file:0
     part: 1/1
 - id: q260
   question: What function does FastAPI provide for converting data types into JSON-compatible values?
@@ -1964,7 +1964,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/encoder.md#json-compatible-encoder--json-compatible-encoder-:0
+    source: tutorial/encoder.md#json-compatible-encoder:0
     part: 1/1
 - id: q261
   question: When does FastAPI parse an incoming request body as JSON by default?
@@ -1973,7 +1973,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/strict-content-type.md#strict-content-type-checking--strict-content-type-checking-:0
+    source: advanced/strict-content-type.md#strict-content-type-checking:0
     part: 1/1
 - id: q262
   question: What type of object is `app.webhooks` in FastAPI?
@@ -1981,7 +1981,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/openapi-webhooks.md#an-app-with-webhooks--an-app-with-webhooks-:0
+    source: advanced/openapi-webhooks.md#an-app-with-webhooks:0
     part: 1/1
 - id: q263
   question: Where should I declare the header parameters I need in FastAPI?
@@ -1989,7 +1989,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/header-param-models.md#header-parameters-with-a-pydantic-model--header-parameters-with-a-pydantic-model-:0
+    source: tutorial/header-param-models.md#header-parameters-with-a-pydantic-model:0
     part: 1/1
 - id: q264
   question: What should I pass to the `callbacks` parameter in a FastAPI path operation decorator?
@@ -1998,7 +1998,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/openapi-callbacks.md#add-the-callback-router--add-the-callback-router-:0
+    source: advanced/openapi-callbacks.md#add-the-callback-router:0
     part: 1/1
 - id: q265
   question: What happens when I use a dataclass as FastAPI’s response model?
@@ -2006,7 +2006,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/dataclasses.md#dataclasses-in-response_model--dataclasses-in-response-model-:0
+    source: advanced/dataclasses.md#dataclasses-in-response-model:0
     part: 1/1
 - id: q266
   question: Where does a custom OpenAPI extension appear in the generated OpenAPI schema?
@@ -2014,7 +2014,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/path-operation-advanced-configuration.md#openapi-extensions--openapi-extensions-:0
+    source: advanced/path-operation-advanced-configuration.md#openapi-extensions:0
     part: 1/1
 - id: q267
   question: What should I put in `Depends` when FastAPI should instantiate the class specified by the
@@ -2023,7 +2023,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/dependencies/classes-as-dependencies.md#shortcut--shortcut-:0
+    source: tutorial/dependencies/classes-as-dependencies.md#shortcut:0
     part: 1/1
 - id: q268
   question: What import statement should I use to access FastAPI's Request class?
@@ -2041,7 +2041,7 @@
   labels:
     kind: single
     wording: own
-    source: deployment/concepts.md#examples-of-replication-tools-and-strategies--examples-of-replication-tools-and-strategies-:0
+    source: deployment/concepts.md#examples-of-replication-tools-and-strategies:0
     part: 1/1
 - id: q270
   question: What value does `__name__` have inside `myapp.py` when another file imports it?
@@ -2050,7 +2050,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/debugging.md#more-details--more-details-:0
+    source: tutorial/debugging.md#more-details:0
     part: 1/1
 - id: q271
   question: What exception should I raise instead of an HTTPException in a WebSocket endpoint?
@@ -2059,7 +2059,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/websockets.md#using-depends-and-others--using-depends-and-others-:0
+    source: advanced/websockets.md#using-depends-and-others:0
     part: 1/1
 - id: q273
   question: How can I reject unrecognized query parameters in FastAPI?
@@ -2067,7 +2067,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/query-param-models.md#forbid-extra-query-parameters--forbid-extra-query-parameters-:0
+    source: tutorial/query-param-models.md#forbid-extra-query-parameters:0
     part: 1/1
 - id: q274
   question: How do I add cleanup logic that runs after a FastAPI dependency completes?
@@ -2075,7 +2075,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/dependencies/dependencies-with-yield.md#dependencies-with-yield--dependencies-with-yield-:0
+    source: tutorial/dependencies/dependencies-with-yield.md#dependencies-with-yield:0
     part: 1/1
 - id: q275
   question: Should I return an HTTPException from a FastAPI path operation or raise it?
@@ -2083,7 +2083,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/handling-errors.md#raise-an-httpexception-in-your-code--raise-an-httpexception-in-your-code-:0
+    source: tutorial/handling-errors.md#raise-an-httpexception-in-your-code:0
     part: 1/1
 - id: q276
   question: How can I use a different settings object when testing my FastAPI application?
@@ -2091,7 +2091,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/settings.md#settings-and-testing--settings-and-testing-:0
+    source: advanced/settings.md#settings-and-testing:0
     part: 1/1
 - id: q277
   question: What does it mean to mount a FastAPI sub-application?
@@ -2099,7 +2099,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/sub-applications.md#mounting-a-fastapi-application--mounting-a-fastapi-application-:0
+    source: advanced/sub-applications.md#mounting-a-fastapi-application:0
     part: 1/1
 - id: q278
   question: What command installs the FastAPI skill without interactive prompts?
@@ -2107,7 +2107,7 @@
   labels:
     kind: single
     wording: docs
-    source: ai-development.md#install-without-prompts--install-without-prompts-:0
+    source: ai-development.md#install-without-prompts:0
     part: 1/1
 - id: q279
   question: What local address does Uvicorn use when the FastAPI app starts?
@@ -2115,7 +2115,7 @@
   labels:
     kind: split-part
     wording: own
-    source: tutorial/index.md#run-the-code--run-the-code-:2
+    source: tutorial/index.md#run-the-code:2
     part: 3/3
 - id: q281
   question: Why did Flask seem like a good choice for building APIs?
@@ -2123,7 +2123,7 @@
   labels:
     kind: single
     wording: docs
-    source: alternatives.md#flask--flask-:0
+    source: alternatives.md#flask:0
     part: 1/1
 - id: q282
   question: How do I provide an example of the request data expected by a FastAPI `Body()` parameter?
@@ -2131,7 +2131,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/schema-extra-example.md#body-with-examples--body-with-examples-:0
+    source: tutorial/schema-extra-example.md#body-with-examples:0
     part: 1/1
 - id: q283
   question: Which FastAPI command-line option sets the ASGI `root_path` when running behind a proxy?
@@ -2139,7 +2139,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/behind-a-proxy.md#providing-the-root_path--providing-the-root-path-:0
+    source: advanced/behind-a-proxy.md#providing-the-root-path:0
     part: 1/1
 - id: q284
   question: How can I prevent FastAPI from adding an automatic server based on the root path to the OpenAPI
@@ -2148,7 +2148,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/behind-a-proxy.md#disable-automatic-server-from-root_path--disable-automatic-server-from-root-path-:0
+    source: advanced/behind-a-proxy.md#disable-automatic-server-from-root-path:0
     part: 1/1
 - id: q285
   question: What is the term for the process in which a FastAPI application sends a request to an external
@@ -2157,7 +2157,7 @@
   labels:
     kind: single
     wording: own
-    source: advanced/openapi-callbacks.md#openapi-callbacks--openapi-callbacks-:0
+    source: advanced/openapi-callbacks.md#openapi-callbacks:0
     part: 1/1
 - id: q286
   question: What happens when I declare a path operation parameter with the type `BackgroundTasks`?
@@ -2166,7 +2166,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/background-tasks.md#using-backgroundtasks--using-backgroundtasks-:0
+    source: tutorial/background-tasks.md#using-backgroundtasks:0
     part: 1/1
 - id: q287
   question: What does the get_current_user dependency receive from oauth2_scheme?
@@ -2175,7 +2175,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/security/get-current-user.md#create-a-get_current_user-dependency--create-a-get-current-user-dependency-:0
+    source: tutorial/security/get-current-user.md#create-a-get-current-user-dependency:0
     part: 1/1
 - id: q288
   question: Which algorithm should I assign to `ALGORITHM` when signing JWTs in this FastAPI example?
@@ -2184,7 +2184,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/security/oauth2-jwt.md#handle-jwt-tokens--handle-jwt-tokens-:0
+    source: tutorial/security/oauth2-jwt.md#handle-jwt-tokens:0
     part: 1/1
 - id: q289
   question: What is the default value of the `skip` query parameter in the dependency?
@@ -2192,7 +2192,7 @@
   labels:
     kind: single
     wording: docs
-    source: tutorial/dependencies/index.md#create-a-dependency-or-dependable--create-a-dependency-or-dependable-:0
+    source: tutorial/dependencies/index.md#create-a-dependency-or-dependable:0
     part: 1/1
 - id: q290
   question: Will FastAPI document a Response returned directly by my path operation in the generated OpenAPI
@@ -2201,7 +2201,7 @@
   labels:
     kind: single
     wording: docs
-    source: advanced/custom-response.md#return-a-response--return-a-response-:0
+    source: advanced/custom-response.md#return-a-response:0
     part: 1/1
 - id: q291
   question: Who created FastAPI Cloud?
@@ -2209,7 +2209,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/cloud.md#fastapi-cloud--fastapi-cloud-:0
+    source: deployment/cloud.md#fastapi-cloud:0
     part: 1/1
 - id: q292
   question: What is the purpose of using PUT when updating an item?
@@ -2217,7 +2217,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/body-updates.md#update-replacing-with-put--update-replacing-with-put-:0
+    source: tutorial/body-updates.md#update-replacing-with-put:0
     part: 1/1
 - id: q293
   question: When focusing only on a FastAPI container image, where is HTTPS normally handled?
@@ -2225,7 +2225,7 @@
   labels:
     kind: single
     wording: docs
-    source: deployment/docker.md#https--https-:0
+    source: deployment/docker.md#https:0
     part: 1/1
 - id: q294
   question: Where can I import FastAPI parameter helpers like Body or Query when working with Pydantic
@@ -2234,7 +2234,7 @@
   labels:
     kind: single
     wording: docs
-    source: how-to/migrate-from-pydantic-v1-to-pydantic-v2.md#pydantic-v1-parameters--pydantic-v1-parameters-:0
+    source: how-to/migrate-from-pydantic-v1-to-pydantic-v2.md#pydantic-v1-parameters:0
     part: 1/1
 - id: q295
   question: What URL should I visit to open FastAPI's alternative API documentation?
@@ -2242,7 +2242,7 @@
   labels:
     kind: single
     wording: own
-    source: index.md#alternative-api-docs-upgrade--alternative-api-docs-upgrade-:0
+    source: index.md#alternative-api-docs-upgrade:0
     part: 1/1
 - id: q296
   question: What requirements should the JWT `sub` claim meet?
@@ -2251,7 +2251,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/security/oauth2-jwt.md#technical-details-about-the-jwt-subject-sub--technical-details-about-the-jwt-subject-sub-:0
+    source: tutorial/security/oauth2-jwt.md#technical-details-about-the-jwt-subject-sub:0
     part: 1/1
 - id: q299
   question: Where should the code for the items router be located?
@@ -2259,7 +2259,7 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/bigger-applications.md#import-the-dependencies--import-the-dependencies-:0
+    source: tutorial/bigger-applications.md#import-the-dependencies:0
     part: 1/1
 - id: q300
   question: How can I get only the fields the client sent when updating a hero?
@@ -2267,5 +2267,5 @@
   labels:
     kind: single
     wording: own
-    source: tutorial/sql-databases.md#update-a-hero-with-heroupdate--update-a-hero-with-heroupdate-:0
+    source: tutorial/sql-databases.md#update-a-hero-with-heroupdate:0
     part: 1/1

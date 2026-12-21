@@ -196,9 +196,13 @@ Min-max normalization always gives the best keyword match a full score, however 
 | Kalvesta, paraphrase (24) | 0.46 | 0.96 | 0.88 |
 | Kalvesta, cross-language (9) | 0.11 | 1.00 | 0.89 |
 | Kalvesta, exact codes (7) | 1.00 / 1.00 | 1.00 / 0.83 | 1.00 / 0.93 |
+| FastAPI, 268 questions | 0.85 / 0.70 | 0.78 / 0.64 | 0.89 / 0.77 |
+| The Turing Way, 262 questions | 0.87 / 0.71 | 0.88 / 0.73 | 0.92 / 0.81 |
 | Needle, 100 files, all | 0.58 / 0.44 | 0.62 / 0.50 | 0.68 / 0.59 |
 | Needle, same wording | 1.00 | 0.89 | 1.00 |
 | Needle, different wording | 0.39 | 0.61 | 0.61 |
+
+Using author heading IDs and leaving out HTML comments kept hybrid search as good: FastAPI went from 0.88 / 0.75 to 0.89 / 0.77, The Turing Way stayed at 0.92 / 0.81.
 
 Hybrid stays the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow. In the small Kalvesta folder, vector search alone is slightly ahead (5 vs. 2 misses); the extra misses are paraphrases where the question shares a word like "controller" or "hub" with many chunks.
 

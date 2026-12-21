@@ -30,14 +30,14 @@ The questions were filtered by a small model and read by sample, not one by one.
 
 ## Results
 
-recall@5 / MRR with `bge-m3`, 4,127 chunks:
+recall@5 / MRR with `bge-m3`, 4,120 chunks:
 
 | Questions | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
 | All (262) | 0.87 / 0.71 | 0.88 / 0.73 | **0.92 / 0.81** |
-| Later part of a split section (126) | 0.86 / 0.69 | 0.87 / 0.69 | **0.94 / 0.81** |
+| Later part of a split section (126) | 0.85 / 0.68 | 0.86 / 0.69 | **0.94 / 0.80** |
 | In the docs' words (148) | **0.95** / 0.84 | 0.89 / 0.74 | **0.95 / 0.88** |
-| In their own words (114) | 0.76 / 0.54 | 0.87 / 0.71 | **0.89 / 0.73** |
+| In their own words (114) | 0.75 / 0.53 | 0.86 / 0.70 | **0.89 / 0.72** |
 
 Hybrid search is best in every group. On prose, vector search alone does well on questions in their own words, unlike on FastAPI's code-heavy docs, and hybrid keeps the exact matches keyword search finds.
 
