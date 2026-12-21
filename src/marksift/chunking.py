@@ -65,6 +65,15 @@ class MarkdownChunker:
         self.count_tokens = count_tokens
         self._parser = MarkdownIt("commonmark").enable("table")
 
+    @property
+    def fingerprint(self) -> str:
+        """Identifies settings that change chunk contents. A change rebuilds the index."""
+        counter = getattr(self.count_tokens, "__qualname__", repr(self.count_tokens))
+        return (
+            f"markdown:v1:size={self.chunk_size}:overlap={self.chunk_overlap}"
+            f":headings={self.include_headings}:counter={counter}"
+        )
+
     def chunk(self, document: Document) -> ChunkResult:
         lines = split_lines(document.text)
         body_start = split_frontmatter(lines).body_start

@@ -93,3 +93,41 @@ def _canonical(value: Any) -> Any:
         items = [_canonical(v) for v in value]
         return sorted(items, key=repr) if isinstance(value, (set, frozenset)) else items
     return value
+
+
+@dataclass(frozen=True, slots=True)
+class SearchResult:
+    """A chunk found by a search, with its rank (1 = best) and scores."""
+
+    chunk: Chunk
+    score: float
+    rank: int
+    mode: str
+    keyword_score: float | None = None
+    vector_score: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RefreshReport:
+    """What a refresh changed in the index."""
+
+    added: tuple[str, ...] = ()
+    changed: tuple[str, ...] = ()
+    removed: tuple[str, ...] = ()
+    unchanged: int = 0
+    skipped: tuple[SkippedDocument, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class IndexInfo:
+    """Statistics about an index."""
+
+    documents: int
+    sections: int
+    chunks: int
+    tokens: int
+    store: str
+    embedder: str | None
+    size_bytes: int | None
+    metadata: dict[str, dict[str, int]] = field(default_factory=dict, hash=False)
+    skipped: tuple[SkippedDocument, ...] = ()
