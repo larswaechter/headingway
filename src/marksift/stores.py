@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any, Protocol, runtime_checkable
 
 from .chunking import ChunkResult
-from .models import Chunk, Section
+from .models import Chunk, Document, Section
 from .search import Query, normalize_phrase, tokenize
 
 ChunkPredicate = Callable[[Chunk], bool]
@@ -33,6 +33,8 @@ class Store(Protocol):
     def get_meta(self, key: str) -> Any: ...
 
     def set_meta(self, key: str, value: Any) -> None: ...
+
+    def document(self, name: str) -> Document | None: ...
 
     def sections(self, document: str | None = None) -> list[Section]: ...
 
@@ -102,6 +104,10 @@ class MemoryStore:
 
     def set_meta(self, key: str, value: Any) -> None:
         self._meta[key] = value
+
+    def document(self, name: str) -> Document | None:
+        result = self._results.get(name)
+        return result.document if result else None
 
     def sections(self, document: str | None = None) -> list[Section]:
         return [s for r in self._selected(document) for s in r.sections]

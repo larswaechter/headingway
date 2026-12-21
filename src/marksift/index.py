@@ -5,9 +5,12 @@ from __future__ import annotations
 import asyncio
 import os
 import threading
+import time
+import warnings
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker
 from .filters import Filter, FilterSpec
@@ -19,13 +22,18 @@ from .models import (
     SearchResult,
     Section,
     SkippedDocument,
+    Step,
 )
 from .search import Query
 from .sources import FileSource, FolderSource, Source
 from .stores import MemoryStore, Store
 from .tokens import TokenCounter, estimate_tokens
 
+if TYPE_CHECKING:
+    from .tools import RetrievalSession
+
 SourceLike = Source | str | os.PathLike[str]
+Hook = Callable[[Step], None]
 
 _CHUNKER_KEY = "chunker"
 
@@ -39,6 +47,9 @@ class Index:
 
     The index refreshes itself on first use. Call ``refresh()`` after files change.
     Chunking settings are ignored when a custom ``chunker`` is given.
+
+    Register hooks with ``on_event`` to receive a ``Step`` for every search and tool
+    call. Steps hold queries, arguments and text only with ``capture_content=True``.
     """
 
     def __init__(
@@ -51,6 +62,7 @@ class Index:
         count_tokens: TokenCounter = estimate_tokens,
         store: Store | None = None,
         top_k: int = 5,
+        capture_content: bool = False,
     ) -> None:
         if not sources:
             raise ValueError("Index needs at least one source")
@@ -65,6 +77,9 @@ class Index:
         )
         self.store: Store = store if store is not None else MemoryStore()
         self.top_k = top_k
+        self.count_tokens = count_tokens
+        self.capture_content = capture_content
+        self._hooks: list[Hook] = []
         self._lock = threading.RLock()
         self._refreshed = False
         self._skipped: tuple[SkippedDocument, ...] = ()
@@ -130,14 +145,26 @@ class Index:
         compiled = Filter.of(filters)
         parsed = Query.parse(query)
         self._ensure_refreshed()
+        started, clock = time.time(), time.perf_counter()
         with self._lock:
             hits = self.store.keyword_search(
                 parsed, limit, compiled.matches_chunk if compiled else None
             )
-        return [
+        results = [
             SearchResult(chunk=chunk, score=score, rank=i, mode="keyword", keyword_score=score)
             for i, (chunk, score) in enumerate(hits, start=1)
         ]
+        details: dict[str, object] = {
+            "mode": "keyword",
+            "limit": limit,
+            "filtered": bool(compiled),
+            "results": [r.chunk.id for r in results],
+            "scores": [round(r.score, 4) for r in results],
+        }
+        if self.capture_content:
+            details["query"] = query
+        self.emit(Step("search", "search", started, time.perf_counter() - clock, details))
+        return results
 
     async def asearch(
         self,
@@ -148,7 +175,56 @@ class Index:
     ) -> list[SearchResult]:
         return await asyncio.to_thread(self.search, query, limit=limit, filters=filters)
 
+    def session(
+        self,
+        *,
+        filters: Filter | FilterSpec | None = None,
+        model_filters: Mapping[str, Sequence[str] | None] | None = None,
+        max_searches: int = 5,
+        max_results: int = 10,
+        timeout: float | None = None,
+        outline_tool: bool = True,
+        max_read_tokens: int = 2000,
+    ) -> RetrievalSession:
+        """Start a session for one question in your own model loop.
+
+        ``filters`` are set by your application and cannot be changed by the model.
+        ``model_filters`` lists metadata fields the model may filter on, each with its
+        allowed values or ``None`` for any value. The model can only narrow results.
+        """
+        from .tools import RetrievalSession
+
+        return RetrievalSession(
+            self,
+            filters=filters,
+            model_filters=model_filters,
+            max_searches=max_searches,
+            max_results=max_results,
+            timeout=timeout,
+            outline_tool=outline_tool,
+            max_read_tokens=max_read_tokens,
+        )
+
+    # Hooks
+
+    def on_event(self, hook: Hook) -> Hook:
+        """Call ``hook`` with a ``Step`` for every search and tool call. Usable as a decorator."""
+        self._hooks.append(hook)
+        return hook
+
+    def emit(self, step: Step) -> None:
+        for hook in list(self._hooks):
+            try:
+                hook(step)
+            except Exception as exc:  # a broken hook must not break a search
+                warnings.warn(f"marksift hook {hook!r} failed: {exc!r}", stacklevel=2)
+
     # Inspection
+
+    def document(self, name: str) -> Document | None:
+        self._ensure_refreshed()
+        with self._lock:
+            return self.store.document(name)
 
     def chunks(self, document: str | None = None) -> list[Chunk]:
         self._ensure_refreshed()

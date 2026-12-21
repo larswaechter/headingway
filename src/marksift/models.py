@@ -131,3 +131,18 @@ class IndexInfo:
     size_bytes: int | None
     metadata: dict[str, dict[str, int]] = field(default_factory=dict, hash=False)
     skipped: tuple[SkippedDocument, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    """One recorded step: a search or a tool call.
+
+    ``details`` holds counts, timings and section references. Queries, arguments and
+    text are included only when the index was created with ``capture_content=True``.
+    """
+
+    kind: str
+    name: str
+    started_at: float
+    duration: float
+    details: dict[str, Any] = field(default_factory=dict, hash=False)

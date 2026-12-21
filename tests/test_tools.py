@@ -1,0 +1,204 @@
+import json
+import time
+
+import pytest
+
+from marksift import DEFAULT_INSTRUCTIONS, Index, TextSource
+
+DOCS = {
+    "cards.md": "---\ntags: [cards]\n---\n# Cards\n\nIntro to cards.\n\n## Card settings\n\n"
+    "You can change your settings in the app.\n\n### Limits\n\n"
+    "Error ERR_402 means the daily limit was reached.\n",
+    "billing/refunds.md": "---\ntags: [billing]\n---\n# Refunds\n\n"
+    "Refund settings are under billing.\n",
+    "internal/ops.md": "---\naudience: internal\n---\n# Ops\n\nInternal settings for operators.\n",
+}
+
+PUBLIC = {"audience": {"not": "internal"}}
+
+
+@pytest.fixture
+def index():
+    return Index(TextSource(DOCS))
+
+
+def test_tool_definitions_in_three_formats(index):
+    session = index.session(model_filters={"tags": ["cards", "billing"]})
+    openai = session.openai_tools()
+    assert [t["function"]["name"] for t in openai] == ["search", "outline", "read"]
+    search = openai[0]["function"]["parameters"]
+    assert search["required"] == ["query"]
+    assert search["properties"]["limit"]["maximum"] == 10
+    assert search["properties"]["tags"]["items"]["enum"] == ["cards", "billing"]
+    anthropic = session.anthropic_tools()
+    assert anthropic[0]["input_schema"] == search
+    assert session.json_schema_tools()[2]["name"] == "read"
+    json.dumps(openai)  # serializable
+
+
+def test_outline_tool_can_be_switched_off(index):
+    assert index.session(outline_tool=False).tool_names == ["search", "read"]
+    result = index.session(outline_tool=False).execute("outline", {})
+    assert result.is_error and "search, read" in result.content
+
+
+def test_search_returns_sources_with_references(index):
+    result = index.session().execute("search", '{"query": "daily limit"}')
+    assert not result.is_error
+    assert '<source ref="cards.md#limits" heading="Cards > Card settings > Limits" lines="14">' in (
+        result.content
+    )
+    assert "ERR_402" in result.content
+    assert result.results[0].chunk.section_id == "cards.md#limits"
+
+
+def test_application_filters_cannot_be_widened(index):
+    session = index.session(filters=PUBLIC, model_filters={"audience": None})
+    result = session.execute("search", {"query": "settings", "audience": ["internal"]})
+    assert "internal/ops.md" not in result.content
+    result = session.execute("search", {"query": "operators"})
+    assert result.content.startswith("No sections matched")
+
+
+def test_model_filters_narrow_and_are_validated(index):
+    session = index.session(model_filters={"tags": ["cards", "billing"]})
+    result = session.execute("search", {"query": "settings", "tags": ["billing"]})
+    assert {r.chunk.document for r in result.results} == {"billing/refunds.md"}
+    result = session.execute("search", {"query": "settings", "tags": "cards"})  # lenient
+    assert {r.chunk.document for r in result.results} == {"cards.md"}
+    error = session.execute("search", {"query": "settings", "tags": ["nope"]})
+    assert error.is_error and "Allowed: cards, billing" in error.content
+
+
+def test_unlisted_filter_fields_are_ignored(index):
+    result = index.session().execute("search", {"query": "settings", "audience": "internal"})
+    assert "internal/ops.md" in {r.chunk.document for r in result.results}
+
+
+def test_limit_is_capped(index):
+    session = index.session(max_results=2)
+    assert len(session.execute("search", {"query": "settings", "limit": 50}).results) == 2
+    assert len(session.execute("search", {"query": "settings", "limit": "1"}).results) == 1
+
+
+def test_search_limit(index):
+    session = index.session(max_searches=2)
+    session.execute("search", {"query": "settings"})
+    session.execute("search", {"query": "limit"})
+    result = session.execute("search", {"query": "refund"})
+    assert result.is_error and "Search limit reached" in result.content
+    assert session.searches == 2 and session.remaining_searches == 0
+    assert not session.execute("read", {"path": "cards.md"}).is_error
+
+
+def test_timeout(index):
+    session = index.session(timeout=0.01)
+    time.sleep(0.02)
+    result = session.execute("search", {"query": "settings"})
+    assert result.is_error and "Time limit" in result.content
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "message"),
+    [
+        ("lookup", {}, "Unknown tool"),
+        ("search", "{not json", "not valid JSON"),
+        ("search", "[1, 2]", "JSON object"),
+        ("search", {}, "needs a 'query'"),
+        ("search", {"query": "x", "limit": "many"}, "whole number"),
+        ("read", {}, "needs a 'path'"),
+        ("read", {"path": "missing.md"}, "No document"),
+        ("read", {"path": "cards.md#nope"}, "No section"),
+        ("outline", {"path": "nowhere"}, "Nothing found"),
+    ],
+)
+def test_errors_are_messages(index, name, arguments, message):
+    result = index.session().execute(name, arguments)
+    assert result.is_error
+    assert message in result.content
+
+
+def test_outline_respects_filters_and_paths(index):
+    session = index.session(filters=PUBLIC)
+    content = session.execute("outline").content
+    assert "cards.md" in content and "billing/refunds.md" in content
+    assert "internal" not in content
+    assert "      Limits [cards.md#limits]" in content
+    shallow = session.execute("outline", {"depth": 1}).content
+    assert "Card settings" not in shallow
+    folder = session.execute("outline", {"path": "billing"}).content
+    assert folder.splitlines()[0] == "billing/refunds.md"
+    section = session.execute("outline", {"path": "cards.md#card-settings"}).content
+    assert section.splitlines() == [
+        "cards.md > Cards > Card settings",
+        "  Limits [cards.md#limits]",
+    ]
+
+
+def test_read_section_with_and_without_subsections(index):
+    session = index.session()
+    full = session.execute("read", {"path": "cards.md#card-settings"}).content
+    assert "## Card settings" in full and "ERR_402" in full
+    own = session.execute(
+        "read", {"path": "cards.md#card-settings", "include_subsections": False}
+    ).content
+    assert "change your settings" in own and "ERR_402" not in own
+
+
+def test_read_whole_document_skips_frontmatter(index):
+    content = index.session().execute("read", {"path": "cards.md"}).content
+    assert content.startswith('<document ref="cards.md" heading="cards.md" part="1/1">')
+    assert "tags:" not in content and "# Cards" in content
+
+
+def test_read_hides_filtered_documents(index):
+    result = index.session(filters=PUBLIC).execute("read", {"path": "internal/ops.md"})
+    assert result.is_error and "No document" in result.content
+
+
+def test_read_long_text_in_parts():
+    text = "# Long\n\n" + "\n\n".join(f"Paragraph {i} " + "word " * 40 for i in range(30))
+    session = Index(TextSource({"long.md": text})).session(max_read_tokens=200)
+    first = session.execute("read", {"path": "long.md"}).content
+    assert 'part="1/' in first and "Call read with part=2" in first
+    second = session.execute("read", {"path": "long.md", "part": 2}).content
+    assert 'part="2/' in second
+    assert session.execute("read", {"path": "long.md", "part": 99}).is_error
+
+
+def test_trace_and_hooks_record_without_content(index):
+    steps = []
+    index.on_event(steps.append)
+    session = index.session()
+    session.execute("search", {"query": "daily limit"})
+    session.execute("read", {"path": "missing.md"})
+    kinds = [(s.kind, s.name) for s in steps]
+    assert kinds == [("search", "search"), ("tool_call", "search"), ("tool_call", "read")]
+    assert "query" not in steps[0].details and "arguments" not in steps[1].details
+    assert (
+        steps[0].details["results"]
+        == ["cards.md#limits:0", "cards.md#card-settings:0"][: len(steps[0].details["results"])]
+    )
+    assert [s.details["ok"] for s in session.trace] == [True, False]
+
+
+def test_capture_content(index):
+    index = Index(TextSource(DOCS), capture_content=True)
+    steps = []
+    index.on_event(steps.append)
+    index.session().execute("search", {"query": "daily limit"})
+    assert steps[0].details["query"] == "daily limit"
+    assert steps[1].details["arguments"] == {"query": "daily limit"}
+
+
+def test_broken_hook_warns_but_search_works(index):
+    @index.on_event
+    def broken(step):
+        raise RuntimeError("boom")
+
+    with pytest.warns(UserWarning, match="boom"):
+        assert index.search("settings")
+
+
+def test_default_instructions_mention_citations():
+    assert "[guide.md#setup]" in DEFAULT_INSTRUCTIONS

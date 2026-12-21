@@ -11,14 +11,17 @@ from .models import (
     SearchResult,
     Section,
     SkippedDocument,
+    Step,
 )
 from .sources import FileSource, FolderSource, Source, TextSource
 from .stores import MemoryStore, Store
 from .tokens import TokenCounter, estimate_tokens
+from .tools import DEFAULT_INSTRUCTIONS, RetrievalSession, ToolResult, ToolSpec
 
 __version__ = "0.1.0.dev0"
 
 __all__ = [
+    "DEFAULT_INSTRUCTIONS",
     "Chunk",
     "ChunkResult",
     "Chunker",
@@ -32,13 +35,17 @@ __all__ = [
     "MarkdownChunker",
     "MemoryStore",
     "RefreshReport",
+    "RetrievalSession",
     "SearchResult",
     "Section",
     "SkippedDocument",
+    "Step",
     "Source",
     "Store",
     "TextSource",
     "TokenCounter",
+    "ToolResult",
+    "ToolSpec",
     "estimate_tokens",
     "github_slug",
 ]
