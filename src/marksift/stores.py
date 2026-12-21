@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import operator
+from array import array
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from typing import Any, Protocol, runtime_checkable
@@ -31,10 +32,11 @@ class Store(Protocol):
         """Content hash of every stored document, by name. Refresh compares them."""
         ...
 
-    def add(self, result: ChunkResult, vectors: Sequence[Vector] | None = None) -> None:
+    def add(self, result: ChunkResult, vectors: Sequence[Sequence[float]] | None = None) -> None:
         """Add a document's sections and chunks, replacing any earlier version.
 
-        ``vectors`` has one vector per chunk, in order, when an embedder is used.
+        ``vectors`` has one vector per chunk, in order, when an embedder is used. They may
+        be compact arrays instead of lists.
         """
         ...
 
@@ -132,7 +134,8 @@ class MemoryStore:
         self._chunk_terms: dict[str, tuple[str, ...]] = {}  # to find postings on removal
         self._postings: dict[str, dict[str, int]] = defaultdict(dict)
         self._total_length = 0
-        self._vectors: dict[str, Vector] = {}
+        # Normalized, 4 bytes per number. With numpy, rows of the matrix once it is built.
+        self._vectors: dict[str, Any] = {}
         self._matrix: Any = None
         self._matrix_ids: list[str] = []
 
@@ -144,18 +147,18 @@ class MemoryStore:
     def document_hashes(self) -> dict[str, str]:
         return {name: r.document.content_hash for name, r in self._results.items()}
 
-    def add(self, result: ChunkResult, vectors: Sequence[Vector] | None = None) -> None:
+    def add(self, result: ChunkResult, vectors: Sequence[Sequence[float]] | None = None) -> None:
         if vectors is not None and len(vectors) != len(result.chunks):
             raise ValueError(
                 f"{result.document.name}: got {len(vectors)} vectors for "
                 f"{len(result.chunks)} chunks"
             )
         # Before any change: a bad vector must not leave half a document behind.
-        normalized = None if vectors is None else [normalize(v) for v in vectors]
+        normalized = None if vectors is None else [array("f", normalize(v)) for v in vectors]
         self.remove(result.document.name)
         self._insert(result, normalized)
 
-    def _insert(self, result: ChunkResult, vectors: Sequence[Vector] | None) -> None:
+    def _insert(self, result: ChunkResult, vectors: Sequence[Any] | None) -> None:
         self._results[result.document.name] = result
         if vectors is not None:
             for chunk, vector in zip(result.chunks, vectors, strict=True):
@@ -268,8 +271,12 @@ class MemoryStore:
         if _np is not None:
             if self._matrix is None:
                 self._matrix_ids = sorted(self._vectors, key=self._order.__getitem__)
-                self._matrix = _np.asarray([self._vectors[i] for i in self._matrix_ids])
-            scores = self._matrix @ _np.asarray(query)
+                self._matrix = _np.empty((len(self._matrix_ids), dimensions), dtype=_np.float32)
+                for row, chunk_id in enumerate(self._matrix_ids):
+                    self._matrix[row] = self._vectors[chunk_id]
+                # Rows are views of the matrix, so the vectors are not kept twice.
+                self._vectors = dict(zip(self._matrix_ids, self._matrix, strict=True))
+            scores = self._matrix @ _np.asarray(query, dtype=_np.float32)
             order = _np.argsort(-scores, kind="stable")
             ranked = ((self._matrix_ids[i], float(scores[i])) for i in order)
         else:
@@ -294,7 +301,7 @@ class MemoryStore:
 
     def commit(self) -> None:
         # Documents changed since the last commit, as they were before (None: not there).
-        self._undo: dict[str, tuple[ChunkResult, list[Vector] | None] | None] = {}
+        self._undo: dict[str, tuple[ChunkResult, list[Any] | None] | None] = {}
         self._old_meta: dict[str, Any] | None = None
 
     def rollback(self) -> None:

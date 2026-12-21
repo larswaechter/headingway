@@ -76,4 +76,4 @@ Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Pyt
 | Kubernetes docs | 1,792 | 18,541 | 1.9 s | 1.0 s | 222 MB | 3 ms |
 | MDN (en-US) | 14,824 | 124,775 | 10 s | 6 s | 0.8 GB | 9 ms |
 
-Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files.
+Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files. These runs used keyword search only; an embedder adds 4 bytes per dimension for each chunk. The Turing Way (4,127 chunks) peaks at 95 MB without an embedder, about 150 MB with `bge-m3` (1,024 dimensions) and 270 MB with `text-embedding-3-large` (3,072).

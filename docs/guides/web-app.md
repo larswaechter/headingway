@@ -107,7 +107,7 @@ Searches keep answering from the current index while a refresh embeds new chunks
 ## Index files and several processes
 
 - **One process should write to an index file at a time.** With several worker processes (for example `uvicorn --workers 4`), give each worker its own index file, or build the file once in your deploy step and give each worker a copy.
-- **Each process holds its own copy of the index in memory**, about 50 bytes per token of docs. See [Benchmarks](../benchmarks.md#real-documentation).
+- **Each process holds its own copy of the index in memory**, about 50 bytes per token of docs, plus 4 bytes per embedding dimension for each chunk. See [Benchmarks](../benchmarks.md#real-documentation).
 - `with Index(...) as index:` or `index.close()` releases the index file when you are done, for example in tests.
 
 ## Watching it in production

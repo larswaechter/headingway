@@ -1,9 +1,11 @@
+import random
 import sqlite3
+import tracemalloc
 from datetime import date
 
 import pytest
 
-from marksift import Document, Index, SQLiteStore, TextSource
+from marksift import Document, Index, SQLiteStore, TextSource, stores
 
 
 class ToyEmbedder:
@@ -174,3 +176,59 @@ def test_files_that_are_not_databases_are_refused(tmp_path):
     with pytest.raises(ValueError, match="not a marksift index"):
         SQLiteStore(path)
     assert path.read_text().startswith("# Notes")
+
+
+class RandomEmbedder:
+    identifier = "random"
+    max_input_tokens = None
+
+    def __init__(self, dimensions):
+        self.dimensions = dimensions
+
+    def embed_query(self, text):
+        source = random.Random(text)
+        return [source.gauss(0, 1) for _ in range(self.dimensions)]
+
+    def embed_documents(self, texts):
+        return [self.embed_query(t) for t in texts]
+
+
+@pytest.fixture(params=["numpy", "python"])
+def vector_math(request, monkeypatch):
+    if request.param == "numpy":
+        pytest.importorskip("numpy")
+    else:
+        monkeypatch.setattr(stores, "_np", None)
+
+
+def test_reopened_file_gives_exactly_the_same_scores(tmp_path, vector_math):
+    docs = {f"d{n}.md": f"# D{n}\n\ntext {n}\n" for n in range(60)}
+    embedder = RandomEmbedder(50)
+
+    def search(index):
+        return [
+            [(r.chunk.id, r.score) for r in index.search(q, limit=60, mode="vector")] for q in "abc"
+        ]
+
+    expected = search(Index(TextSource(docs), embedder=embedder))
+    for _ in range(2):  # built, then loaded
+        with Index(TextSource(docs), embedder=embedder, index_path=tmp_path / "i.sqlite") as index:
+            assert search(index) == expected
+
+
+@pytest.mark.parametrize("stored", ["memory", "sqlite"])
+def test_vectors_take_about_four_bytes_per_number(tmp_path, vector_math, stored):
+    docs = {f"d{n}.md": f"# D{n}\n\ntext {n}\n" for n in range(300)}
+    path = tmp_path / "i.sqlite" if stored == "sqlite" else None
+    embedder = RandomEmbedder(1000)
+    if path:
+        Index(TextSource(docs), embedder=embedder, index_path=path).refresh()
+    tracemalloc.start()
+    try:
+        index = Index(TextSource(docs), embedder=embedder, index_path=path)
+        index.search("text", mode="vector")
+        used = tracemalloc.get_traced_memory()[0]
+    finally:
+        tracemalloc.stop()
+    vectors = 300 * 1000 * 4
+    assert vectors < used < 2 * vectors

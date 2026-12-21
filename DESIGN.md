@@ -534,6 +534,14 @@ Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Pyt
 
 - Speed-ups from these runs: frontmatter is parsed once instead of twice, with PyYAML's C loader when available; markdown inline syntax is parsed only for headings; the index file no longer runs `MAX(position)` per document, which had made the MDN index file take 101 s.
 - **Memory** is the limit for very large folders: everything, including document text, stays in memory, about 50 bytes per token. Fine up to tens of thousands of files.
+- **Vectors** are kept as float32, 4 bytes per dimension and chunk, and with numpy only once, as rows of the search matrix. Before, they were Python lists plus a float64 matrix. Peak memory for The Turing Way (4,127 chunks), before and after:
+
+  | | 1,024 dimensions | 3,072 dimensions |
+  |---|---|---|
+  | First build | 458 → 153 MB | 1,148 → 271 MB |
+  | Opening an index file, then searching | 490 → 148 MB | 1,238 → 228 MB |
+
+  Scores change by about 1e-7. The Kalvesta and FastAPI benchmarks (bge-m3) give identical results. Opening the file is 2 to 4 times faster and search with numpy about 1.6 times; without numpy, search is about 20 % slower (61 instead of 51 ms for `bge-m3`).
 - **Boilerplate sections:** 22 % of MDN chunks are under 10 tokens, mostly template macros such as "Browser compatibility: {{Compat}}". They are not wrong, but they crowd keyword results for words in those headings. Not handled yet.
 
 ## Evaluation

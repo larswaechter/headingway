@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .chunking import ChunkResult
-from .embeddings import Vector, normalize
+from .embeddings import Vector
 from .models import Chunk, Document, Section
 from .search import Query
 from .stores import ChunkPredicate, MemoryStore
@@ -146,7 +146,7 @@ class SQLiteStore:
                     end_line=row[8],
                 )
             )
-        chunks: dict[str, list[tuple[Chunk, Vector | None]]] = {}
+        chunks: dict[str, list[tuple[Chunk, array[float] | None]]] = {}
         for row in self._db.execute("SELECT * FROM chunks ORDER BY document, position"):
             chunk = Chunk(
                 id=row[0],
@@ -159,7 +159,7 @@ class SQLiteStore:
                 token_count=row[7],
                 metadata=_load_json(row[8]),
             )
-            vector = list(array("f", row[10])) if row[10] is not None else None
+            vector = array("f", row[10]) if row[10] is not None else None
             chunks.setdefault(row[1], []).append((chunk, vector))
         for name, text, metadata, content_hash in self._db.execute(
             "SELECT name, text, metadata, content_hash FROM documents ORDER BY position"
@@ -173,14 +173,15 @@ class SQLiteStore:
                 document, tuple(sections.get(name, [])), tuple(c for c, _ in pairs)
             )
             has_vectors = bool(vectors) and all(v is not None for v in vectors)
-            self._memory.add(result, vectors if has_vectors else None)  # type: ignore[arg-type]
+            # As stored: normalizing again could change the last digit.
+            self._memory._insert(result, vectors if has_vectors else None)
         for key, value in self._db.execute("SELECT key, value FROM meta WHERE key != 'schema'"):
             self._memory.set_meta(key, _load_json(value))
         self._memory.commit()
 
     # Writing
 
-    def add(self, result: ChunkResult, vectors: Sequence[Vector] | None = None) -> None:
+    def add(self, result: ChunkResult, vectors: Sequence[Sequence[float]] | None = None) -> None:
         self._memory.add(result, vectors)
         document = result.document
         self._db.execute("DELETE FROM documents WHERE name = ?", (document.name,))
@@ -216,7 +217,7 @@ class SQLiteStore:
             ],
         )
         blobs = (
-            [array("f", normalize(v)).tobytes() for v in vectors]
+            [self._memory._vectors[c.id].tobytes() for c in result.chunks]
             if vectors is not None
             else [None] * len(result.chunks)
         )

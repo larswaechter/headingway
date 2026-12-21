@@ -8,13 +8,14 @@ import os
 import threading
 import time
 import warnings
+from array import array
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker
-from .embeddings import Embedder, Vector
+from .embeddings import Embedder
 from .filters import Filter, FilterSpec
 from .models import (
     Chunk,
@@ -125,7 +126,7 @@ class Index:
         self._hooks: list[Hook] = []
         self._lock = threading.RLock()  # guards the store
         self._refresh_lock = threading.RLock()  # one refresh at a time; searches go on
-        self._embedded: dict[tuple[str, str], Vector] = {}  # left over from a failed refresh
+        self._embedded: dict[tuple[str, str], array[float]] = {}  # left over from a failed refresh
         self._refreshed = False
         self._skipped: tuple[SkippedDocument, ...] = ()
 
@@ -316,7 +317,7 @@ class Index:
             )
         return results
 
-    def _embed(self, results: list[ChunkResult]) -> list[list[Vector] | None]:
+    def _embed(self, results: list[ChunkResult]) -> list[list[array[float]] | None]:
         """Embed the chunks of changed documents in batches across documents."""
         if self.embedder is None:
             return [None] * len(results)
@@ -341,10 +342,13 @@ class Index:
                 raise ValueError(
                     f"Embedder returned {len(embedded)} vectors for {len(batch)} texts"
                 )
-            self._embedded.update(((model, t), v) for t, v in zip(batch, embedded, strict=True))
+            # Compact arrays: Python lists would need 8 times the memory.
+            self._embedded.update(
+                ((model, t), array("f", v)) for t, v in zip(batch, embedded, strict=True)
+            )
         vectors = [self._embedded[model, t] for t in texts]
         self._embedded = {}
-        grouped: list[list[Vector] | None] = []
+        grouped: list[list[array[float]] | None] = []
         position = 0
         for result in results:
             grouped.append(vectors[position : position + len(result.chunks)])
