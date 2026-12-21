@@ -88,15 +88,7 @@ An embedder is any object with:
 
 ### Choosing a model
 
-Measured on marksift's test sets, recall@5 / MRR:
-
-| Hybrid search, all questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
-|---|:---:|:---:|:---:|
-| Kalvesta (91) | 0.95 / 0.87 | 0.98 / 0.86 | **0.99 / 0.89** |
-| FastAPI (268) | 0.88 / 0.75 | 0.92 / 0.80 | **0.95 / 0.84** |
-| FastAPI, in their own words (125) | 0.80 / 0.64 | 0.89 / 0.76 | **0.92 / 0.79** |
-| The Turing Way (262) | 0.92 / 0.81 | 0.91 / 0.81 | **0.94 / 0.83** |
-| The Turing Way, in their own words (114) | 0.89 / 0.73 | 0.88 / 0.74 | **0.91 / 0.76** |
+In short, from tests on three sets of docs ([all numbers](../benchmarks.md#other-embedders)):
 
 - **OpenAI's `text-embedding-3-large` was the best on every set in hybrid search**; `-small` beat `bge-m3` on FastAPI's code-heavy docs and tied on the others.
 - **Hosted embedding is fast and cheap:** all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices), and took under two minutes per model.
@@ -131,14 +123,4 @@ index = Index(
 - `SentenceTransformerReranker` runs in your process and needs the `local` extra. `BAAI/bge-reranker-v2-m3` is multilingual and about 2.3 GB; it downloads on first use.
 - For a hosted reranker, implement the `Reranker` protocol: an `identifier` and `rerank(query, texts)`, returning one score per text.
 
-Measured with `bge-m3` and `BAAI/bge-reranker-v2-m3`, 20 candidates, on the third of each question set that was not used to choose settings (recall@5 / MRR):
-
-| Held-back questions | Hybrid | Hybrid + reranker |
-|---|:---:|:---:|
-| Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
-| FastAPI (91) | 0.89 / 0.75 | **0.92 / 0.81** |
-| FastAPI, in their own words (43) | 0.84 / 0.66 | **0.88 / 0.77** |
-| The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
-| The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
-
-The reranker mainly moves the right section to the top, and helps most with questions in other words than the docs. The cost is time: on a MacBook Air (Apple GPU), reranking 20 candidates took 1 s per search on short chunks and about 4 s on FastAPI's and The Turing Way's longer ones. A server GPU is much faster. Use it where answers matter more than milliseconds, and measure on your own hardware.
+On our test sets, reranking raised recall@5 by 0.03 to 0.09 and MRR by 0.04 to 0.22 ([all numbers](../benchmarks.md#reranking)). The reranker mainly moves the right section to the top, and helps most with questions in other words than the docs. The cost is time: on a MacBook Air (Apple GPU), reranking 20 candidates took 1 s per search on short chunks and about 4 s on FastAPI's and The Turing Way's longer ones. A server GPU is much faster. Use it where answers matter more than milliseconds, and measure on your own hardware.

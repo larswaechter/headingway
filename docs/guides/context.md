@@ -3,6 +3,10 @@
 Not every app needs a tool loop. `context()` searches once and formats the top results, with their sources, ready to add to a prompt. This is classic RAG: one search, one model call.
 
 ```python
+from marksift import Index
+
+index = Index("docs")
+question = "How long is the warranty on the hub?"
 context = index.context(question, filters={"audience": "public"})
 
 messages = [
@@ -37,7 +41,7 @@ With no results, the text tells the model to say it could not find the answer.
 | `filters` | none | [Application filters](filters.md) |
 | `mode` | index default | `keyword`, `vector` or `hybrid` |
 
-Results are added in rank order while they fit `max_tokens`. One that does not fit is skipped, so a shorter one further down can still be included.
+Results are added in rank order while they fit `max_tokens`. One that does not fit is skipped, so a shorter one further down can still be included. If none fits, the text tells the model that the documentation was too long to include, and marksift warns you: raise `max_tokens` or use a smaller `chunk_size`.
 
 The returned `Context` holds `text`, the `results`, their `refs`, the `tokens` used and how many results were `left_out`. `str(context)` gives the text.
 

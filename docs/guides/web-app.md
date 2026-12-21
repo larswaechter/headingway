@@ -110,7 +110,12 @@ Searches keep answering from the current index while a refresh embeds new chunks
 - **Each process holds its own copy of the index in memory**, about 50 bytes per token of docs, plus 4 bytes per embedding dimension for each chunk. See [Benchmarks](../benchmarks.md#real-documentation).
 - `with Index(...) as index:` or `index.close()` releases the index file when you are done, for example in tests.
 
+## Upgrading marksift
+
+A new version may split documents differently. The index file is then rebuilt on the first refresh, which embeds all your docs again. With a hosted embedder that costs money, and with large docs it takes time, so build the file in your deploy step rather than when the app starts. The same happens when you change the embedder or the chunk settings.
+
 ## Watching it in production
 
+- **Watch for `fallback`** in the tool call steps: it means the embedder failed and the search used keywords only. See [Spotting an embedder outage](observability.md#spotting-an-embedder-outage).
 - Register hooks with `index.on_event()` to log every search and tool call, or send them to OpenTelemetry. See [Observability](observability.md).
 - A [search log](observability.md#search-log) collects the questions your docs answer badly, so you know which pages to improve.

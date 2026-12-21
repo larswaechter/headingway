@@ -44,7 +44,7 @@ marksift search path/to/docs "card settings"
 
 ## Search by meaning
 
-Keyword search only finds the words you type. "How long is the guarantee?" does not find a section called "Warranty". Add an embedder for **hybrid search**, which combines meaning and exact words:
+Keyword search only finds the words you type, in the form you type them: "refund" does not find "Refunds". Nor does it know synonyms: "How long is the guarantee?" does not find a section called "Warranty". Add an embedder for **hybrid search**, which combines meaning and exact words:
 
 ```python
 from marksift import Index, OpenAICompatibleEmbedder

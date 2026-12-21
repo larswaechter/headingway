@@ -29,6 +29,16 @@ Most clients take a JSON configuration like this:
 }
 ```
 
+### If the client cannot find `marksift`
+
+If you installed marksift in a virtual environment, clients started outside it don't know the command. Print its full path with the environment active, and use that path as the command:
+
+```sh
+which marksift  # on Windows: where marksift
+```
+
+Use full paths for the docs folder and the index file too, because clients may start the server in another folder.
+
 ## Options
 
 | Option | Default | Meaning |

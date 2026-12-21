@@ -10,8 +10,9 @@ This is the main way to use marksift. Your app keeps its model call and its loop
 ## Sessions
 
 ```python
-from marksift import DEFAULT_INSTRUCTIONS, Index
+from marksift import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
 
+embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("docs", embedder=embedder, index_path="docs.sqlite")
 
 session = index.session(
@@ -132,7 +133,7 @@ The same loop for the three common APIs. Each stops when the model answers in te
 
 === "Anthropic"
 
-    `anthropic_tools()` returns definitions in the Anthropic Messages API format. On the last step, `tool_choice` turns tool calls off; the tools themselves stay the same on every request, because changing them mid-conversation can invalidate Claude's earlier thinking:
+    `anthropic_tools()` returns definitions in the Anthropic Messages API format. On the last step, `tool_choice` turns tool calls off; the tools themselves stay the same on every request, because the API can reject a request when they change mid-conversation:
 
     ```python
     import anthropic
@@ -147,7 +148,7 @@ The same loop for the three common APIs. Each stops when the model answers in te
         for step in range(max_steps):
             last = step == max_steps - 1
             response = client.messages.create(
-                model="claude-opus-5-5",
+                model="claude-opus-5-6",
                 max_tokens=16000,
                 system=DEFAULT_INSTRUCTIONS,
                 tools=tools,  # keep the same tools on every step

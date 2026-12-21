@@ -10,7 +10,7 @@
 Building a chatbot, in-app help or an internal assistant on your own docs? Instead of building your own RAG, add marksift to your backend and plug its tools into the model call your app already makes.
 
 - **Your app decides what each user may see**, and the model cannot widen it.
-- **Every answer comes with sources** your app can link to.
+- **Every result comes with its source**, so answers can cite it and your app can link to it.
 - **Any model and embedder**, including local ones.
 
 marksift is a library, not a framework: your app keeps the model, the prompt and the loop. marksift indexes the docs, provides the tools and runs the tool calls.

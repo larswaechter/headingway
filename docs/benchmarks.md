@@ -43,7 +43,7 @@ Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `
 
 ## Reranking
 
-With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the held-back third of each question set (recall@5 / MRR):
+With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the third of each question set that was not used to choose settings (recall@5 / MRR):
 
 | Held-back questions | Hybrid | Hybrid + reranker |
 |---|:---:|:---:|

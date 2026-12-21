@@ -17,12 +17,14 @@ For more control, use the source classes:
 from marksift import FileSource, FolderSource, Index
 
 index = Index(
-    FolderSource("docs", include=["**/*.md", "**/*.markdown"], exclude=["drafts/**"]),
+    FolderSource(
+        "docs", include=["**/*.md", "**/*.markdown"], exclude=["drafts/**"], prefix="docs"
+    ),
     FileSource(["README.md", "CHANGELOG.md"]),
 )
 ```
 
-- `FolderSource(path, include=..., exclude=..., prefix=None)`. Hidden files and folders and `node_modules` are excluded by default; passing `exclude` replaces those defaults. Links that lead outside the folder are skipped.
+- `FolderSource(path, include=..., exclude=..., prefix=None)`. With `prefix`, names start with it (`docs/setup.md`). Use one when you combine sources: two documents with the same name, such as `README.md` in both, raise a `ValueError`. Hidden files and folders and `node_modules` are excluded by default; passing `exclude` replaces those defaults. Links that lead outside the folder are skipped.
 - `FileSource(paths, root=None)`. Names are relative to `root`, or by default to the closest folder that contains all the files.
 
 Document names are used in references and citations, so keep them stable.
@@ -144,6 +146,6 @@ class SkipBoilerplate:
 index = Index("docs", chunker=SkipBoilerplate())
 ```
 
-- Dropped chunks disappear from `search` and `read`; their sections stay in the outline.
+- Dropped chunks disappear from `search` and `read`; a section without any chunks left also disappears from the outline.
 - `fingerprint` tells the index when the chunking changed, so it rebuilds. Without one, the class name is used, and changes to your rules are not noticed.
 - Every chunk must belong to the document being chunked; the index checks this.

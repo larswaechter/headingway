@@ -5,6 +5,7 @@
 - **Markdown only.** HTML, PDF or Word documents need converting to markdown first; pass the result through a [`TextSource` or your own source](guides/sources.md#text-from-a-database-cms-or-api).
 - **Everything stays in memory**, also with an index file: about 50 bytes per token of docs, plus the vectors if you use an embedder. Those take 4 bytes per dimension for each chunk, so 10,000 chunks with 1,536 dimensions need about 60 MB. That is fine up to tens of thousands of files. See [Benchmarks](benchmarks.md#real-documentation).
 - **One writer per index file.** Several processes must not refresh the same file. See [Running it in a web app](guides/web-app.md#index-files-and-several-processes).
+- **Keyword search does not know word forms.** "refund" does not find "Refunds". With an [embedder](guides/search.md#embedders), hybrid search finds both.
 - **No file watcher.** Call `refresh()` when your content changes; the [MCP server](guides/mcp.md) refreshes by itself.
 - **Small local models search less thoroughly.** On our test set, `qwen3:8b` found the evidence for 85% of questions, Claude Sonnet for 100%. See [Small local models](guides/model-loop.md#small-local-models).
 - **Early development.** marksift is not on PyPI yet, and names may change before 0.1, the `Store` interface in particular.

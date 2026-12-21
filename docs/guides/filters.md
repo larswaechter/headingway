@@ -3,8 +3,11 @@
 Filters restrict which chunks a search, `context()` or a tool call can see. They are plain dictionaries:
 
 ```python
+from marksift import Index
+
+index = Index("docs")
 index.search("refunds", filters={"tags": {"any": ["billing", "cards"]}, "lang": "de"})
-session = index.session(filters={"audience": {"not": "internal"}})
+session = index.session(filters={"audience": "public"})
 ```
 
 ## Fields

@@ -5,6 +5,11 @@
 Register a function to receive a `Step` for every search, context build and tool call:
 
 ```python
+from marksift import Index
+
+index = Index("docs")
+
+
 @index.on_event
 def log_step(step):
     print(step.kind, step.name, f"{step.duration * 1000:.0f} ms", step.details)
@@ -12,13 +17,29 @@ def log_step(step):
 
 `step.kind` is `search`, `context` or `tool_call`. `details` holds counts, timings, scores and section references; with a [reranker](search.md#reranking), searches also report how many candidates were `reranked` and the `rerank_seconds`. Queries, tool arguments and text are included only with `Index(capture_content=True)`, because they are user content.
 
+### Spotting an embedder outage
+
+When the embedder fails, the search tool keeps answering with keyword search. The step of the tool call then has `fallback`, so you can raise an alarm:
+
+```python
+@index.on_event
+def alert(step):
+    if step.details.get("fallback"):
+        print("embedder failed, searched by keywords only")
+    if step.details.get("error"):
+        print(f"{step.name} failed: {step.details['error']}")
+```
+
+`ok` is `False` when a tool call returned an error message to the model. `error` is set only for unexpected errors, which `execute()` also raises, and holds the name of the exception.
+
 ## Search log
 
 `SearchLog` records every search, including the model's tool searches, to find questions your docs answer badly. It needs `capture_content=True`:
 
 ```python
-from marksift import Index, SearchLog
+from marksift import Index, OpenAICompatibleEmbedder, SearchLog
 
+embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("docs", embedder=embedder, capture_content=True)
 log = SearchLog("searches.jsonl")  # optional file, in JSON Lines
 index.on_event(log)

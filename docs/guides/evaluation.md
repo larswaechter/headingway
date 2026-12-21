@@ -31,9 +31,10 @@ Write questions in YAML. Each has **evidence**: a short piece of text a good res
 ## Running it
 
 ```python
-from marksift import Index
+from marksift import Index, OpenAICompatibleEmbedder
 from marksift.evaluation import evaluate_retrieval, load_cases
 
+embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("docs", embedder=embedder, index_path="docs.sqlite")
 cases = load_cases("questions.yaml")
 

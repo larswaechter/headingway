@@ -20,7 +20,7 @@ A Python library that lets AI apps and agents search, browse and read your docs,
 Building a chatbot, in-app help or an internal assistant on your own docs? Instead of building your own RAG, add marksift to your backend and plug its tools into the model call your app already makes.
 
 - 🔒 Your app decides what each user may see, and the model cannot widen it
-- 📎 Every answer comes with sources your app can link to
+- 📎 Every result comes with its source, so answers can cite it and your app can link to it
 - 🏠 Any model and embedder, including local ones
 
 ## 💡 What is agentic RAG?
@@ -69,7 +69,7 @@ Or from the command line: `marksift search path/to/docs "card settings"`.
 You keep your model call and loop; marksift provides the tools and runs the tool calls:
 
 ```python
-session = index.session(filters={"audience": {"not": "internal"}})
+session = index.session(filters={"audience": "public"})  # what this user may see
 tools = session.openai_tools()  # or anthropic_tools(), openai_responses_tools()
 
 # for each tool call the model makes:
@@ -83,7 +83,7 @@ No tool loop? `index.context(question)` returns the top results, with sources, r
 
 - 🦙 **Local model:** [examples/ollama_chat](examples/ollama_chat/) is a complete chat with Ollama.
 - 🤖 **OpenAI:** [examples/openai_responses](examples/openai_responses/) is a complete chat with the Responses API.
-- 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- marksift mcp ./docs --embedder bge-m3` (`pip install "marksift[mcp]"`).
+- 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- marksift mcp ./docs --embedder bge-m3` (after `pip install -e ".[mcp]"`).
 
 ## 🏗️ How it works
 
@@ -147,7 +147,7 @@ Measure your own docs with `marksift.evaluation`, find unanswered questions with
 
 ```sh
 pip install -e . --group dev
-pytest && ruff check . && ruff format --check .
+pytest && ruff check . && ruff format --check . && mypy
 ```
 
 Preview the documentation site with `pip install -e . --group docs && zensical serve`.
