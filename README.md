@@ -3,7 +3,7 @@
 # marksift
 
 **Agentic RAG over your markdown files.**<br>
-A Python library that lets AI apps and agents search, browse and read your docs, and cite their sources,<br>so you don't have to build your own RAG.
+A Python library that gives your AI app tools to search, browse and read your docs, and cite their sources.<br>It works with the model and loop you already have, and needs no vector database.
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
@@ -17,7 +17,7 @@ A Python library that lets AI apps and agents search, browse and read your docs,
 
 ## 🎯 Who is it for?
 
-Building a chatbot, in-app help or an internal assistant on your own docs? Instead of building your own RAG, add marksift to your backend and plug its tools into the model call your app already makes.
+Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
 
 - 🔒 Your app decides what each user may see, and the model cannot widen it
 - 📎 Every result comes with its source, so answers can cite it and your app can link to it
