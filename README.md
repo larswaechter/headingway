@@ -23,6 +23,10 @@ for result in index.search("card settings", filters={"lang": "en"}):
     print(result.rank, result.chunk.id, result.chunk.heading_path)
 ```
 
+## Measuring retrieval
+
+`marksift.evaluation` scores retrieval by evidence text (recall@k, hit rate, MRR) for your own questions, loaded from YAML, and includes a markdown needle test with planted facts. See [benchmarks/](benchmarks/).
+
 ## Development
 
 ```sh
