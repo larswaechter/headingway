@@ -22,3 +22,10 @@ site/
 # FastAPI docs, fetched by benchmarks/fastapi/fetch.sh
 benchmarks/fastapi/.source/
 benchmarks/fastapi/docs
+
+# The Turing Way, fetched by benchmarks/turing-way/fetch.sh
+benchmarks/turing-way/.source/
+benchmarks/turing-way/docs
+
+# Resume files of benchmarks/generate_questions.py
+*.progress.jsonl

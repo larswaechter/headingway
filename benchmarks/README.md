@@ -61,6 +61,15 @@ FastAPI, 268 generated questions, top 5 results, `bge-m3`:
 | MRR | 0.71 | 0.64 | **0.75** |
 | recall@5, questions in their own words (125) | 0.73 | 0.66 | **0.80** |
 
+The Turing Way, 262 generated questions, top 5 results, `bge-m3`:
+
+| | Keyword | Vector | Hybrid |
+|---|:---:|:---:|:---:|
+| recall@5 | 0.87 | 0.88 | **0.92** |
+| MRR | 0.71 | 0.73 | **0.81** |
+| recall@5, later parts of split sections (126) | 0.86 | 0.87 | **0.94** |
+| recall@5, questions in their own words (114) | 0.76 | 0.87 | **0.89** |
+
 Needle test, 100 files (recall@5): keyword 0.58, vector 0.62, hybrid **0.68**; with the same wording as the docs, keyword and hybrid reach 1.00.
 
 Agent, 70 Kalvesta dev questions, hybrid search:
@@ -76,6 +85,7 @@ Small models search once, with short keyword queries, and rarely search again; s
 
 - [kalvesta/](kalvesta/): 17 markdown files about an invented company, so a model cannot answer from training data. 99 hand-written questions in 11 kinds: lookup, table, code, deep (heading level 4), paraphrase, two-files, conflict (an archived page disagrees), cross-language (German questions on English pages and back), internal, filtered and unanswerable.
 - [fastapi/](fastapi/): 268 generated questions about FastAPI's real, code-heavy docs, fetched at a pinned commit by `fetch.sh`. Half the questions are in their own words.
+- [turing-way/](turing-way/): 262 generated questions about The Turing Way, a prose handbook on research practice, under CC BY 4.0. Half the questions come from later parts of split sections.
 - **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
 - **Your own docs:** generate questions, below.
 
