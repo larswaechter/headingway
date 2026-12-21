@@ -80,6 +80,8 @@ class SQLiteStore:
         self._memory = MemoryStore()
         self._prepare()
         self._load()
+        row = self._db.execute("SELECT COALESCE(MAX(position), 0) FROM documents").fetchone()
+        self._next_position: int = row[0]
 
     # Setup
 
@@ -152,7 +154,9 @@ class SQLiteStore:
         self._memory.add(result, vectors)
         document = result.document
         self._db.execute("DELETE FROM documents WHERE name = ?", (document.name,))
-        position = self._db.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM documents")
+        # Counted here: MAX(position) per document scanned the whole table, which made
+        # indexing 15,000 files take minutes instead of seconds.
+        self._next_position += 1
         self._db.execute(
             "INSERT INTO documents (name, text, metadata, content_hash, position) "
             "VALUES (?, ?, ?, ?, ?)",
@@ -161,7 +165,7 @@ class SQLiteStore:
                 document.text,
                 _json(document.metadata),
                 document.content_hash,
-                position.fetchone()[0],
+                self._next_position,
             ),
         )
         self._db.executemany(

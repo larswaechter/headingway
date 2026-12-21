@@ -10,7 +10,7 @@ from typing import Protocol, runtime_checkable
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
-from ._frontmatter import split_frontmatter
+from ._frontmatter import body_start as frontmatter_end
 from ._text import split_lines
 from .models import Chunk, Document, Section
 from .tokens import TokenCounter, estimate_tokens
@@ -63,7 +63,9 @@ class MarkdownChunker:
         self.chunk_overlap = chunk_overlap
         self.include_headings = include_headings
         self.count_tokens = count_tokens
-        self._parser = MarkdownIt("commonmark").enable("table")
+        # Only block structure is needed; inline markup is parsed for headings alone.
+        self._parser = MarkdownIt("commonmark").enable("table").disable("inline")
+        self._inline_parser = MarkdownIt("commonmark")
 
     @property
     def fingerprint(self) -> str:
@@ -76,7 +78,7 @@ class MarkdownChunker:
 
     def chunk(self, document: Document) -> ChunkResult:
         lines = split_lines(document.text)
-        body_start = split_frontmatter(lines).body_start
+        body_start = frontmatter_end(lines)
         blocks = self._blocks(lines, body_start)
         builders = _build_sections(document, lines, body_start, blocks)
 
@@ -97,11 +99,15 @@ class MarkdownChunker:
             start, end = token.map[0] + body_start, token.map[1] + body_start
             while end > start and not lines[end - 1].strip():
                 end -= 1
+            if end <= start:  # only characters Python counts as whitespace, e.g. \x1f
+                continue
             kind = token.type.removesuffix("_open")
             block = _Block(kind, start, end, token.markup)
             if kind == "heading":
                 block.level = int(token.tag[1:])
-                block.title = _inline_text(tokens[i + 1])
+                block.title = _inline_text(
+                    self._inline_parser.parseInline(tokens[i + 1].content)[0]
+                )
             blocks.append(block)
         return blocks
 
@@ -117,7 +123,12 @@ class MarkdownChunker:
             prefix = " > ".join(section.heading_path or (document.name,)) + _CHUNK_SEPARATOR
         budget = max(self.chunk_size - self.count_tokens(prefix), max(1, self.chunk_size // 4))
 
-        units = [unit for block in blocks for unit in self._units(block, lines, budget)]
+        units = [
+            unit
+            for block in blocks
+            for unit in self._units(block, lines, budget)
+            if unit.text.strip()  # a split block can leave a piece of blank lines
+        ]
         groups: list[list[_Unit]] = []
         current: list[_Unit] = []
         for unit in units:
@@ -170,15 +181,22 @@ class MarkdownChunker:
         numbered = [(line, block.start + 1 + i) for i, line in enumerate(block_lines)]
         if block.kind == "table" and len(block_lines) >= 3:
             header = block_lines[:2]
-            return self._group(numbered[2:], budget, lambda rows: [*header, *rows])
+            if self._fits_repeated(header, budget):
+                return self._group(numbered[2:], budget, lambda rows: [*header, *rows])
         if block.kind == "fence" and len(block_lines) >= 2:
             opening, closing = block_lines[0], block_lines[-1]
             if _is_closing_fence(closing, block.markup):
                 inner = numbered[1:-1]
             else:  # unclosed fence: close each piece anyway
                 closing, inner = block.markup, numbered[1:]
-            return self._group(inner, budget, lambda rows: [opening, *rows, closing])
+            if self._fits_repeated([opening, closing], budget):
+                return self._group(inner, budget, lambda rows: [opening, *rows, closing])
+        # Plain lines; also tables and code blocks whose repeated lines would not fit.
         return self._group(numbered, budget, lambda rows: list(rows))
+
+    def _fits_repeated(self, repeated: list[str], budget: int) -> bool:
+        """Whether lines repeated in every piece leave at least half the budget for content."""
+        return self.count_tokens("\n".join([*repeated, ""])) <= budget // 2
 
     def _group(
         self,

@@ -135,3 +135,30 @@ def test_custom_source():
 
     assert isinstance(Notes(), Source)
     assert isinstance(FolderSource("."), Source)
+
+
+def test_byte_order_mark_does_not_hide_frontmatter():
+    from marksift import TextSource
+
+    (document,) = TextSource({"a.md": "\ufeff---\ntitle: T\n---\n# A\n\ntext\n"}).documents()
+    assert document.metadata == {"title": "T"}
+    assert not document.text.startswith("\ufeff")
+
+
+def test_yaml_alias_bomb_is_rejected_quickly():
+    import time
+    import warnings
+
+    from marksift import TextSource
+
+    levels = ["a: &a [x,x,x,x,x,x,x,x,x]"]
+    for prev, name in zip("abcdefghi", "bcdefghij", strict=True):
+        levels.append(f"{name}: &{name} [" + ",".join([f"*{prev}"] * 9) + "]")
+    text = "---\n" + "\n".join(levels) + "\n---\n# A\n\ntext\n"
+    started = time.perf_counter()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        (document,) = TextSource({"bomb.md": text}).documents()
+    assert time.perf_counter() - started < 2
+    assert document.metadata == {}
+    assert "more than 10,000 values" in str(caught[0].message)

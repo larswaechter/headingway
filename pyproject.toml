@@ -34,7 +34,7 @@ marksift = "marksift.cli:main"
 Repository = "https://github.com/larswaechter/marksift"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "opentelemetry-sdk>=1.20"]
+dev = ["pytest>=8", "ruff>=0.8", "opentelemetry-sdk>=1.20", "hypothesis>=6.100"]
 examples = ["openai>=1"]
 
 [tool.hatch.version]

@@ -21,21 +21,58 @@ def split_frontmatter(lines: list[str]) -> Frontmatter:
     Invalid YAML still counts as frontmatter, so it is not indexed as text, but its
     metadata is ignored and ``error`` says why.
     """
-    if not lines or lines[0].rstrip() != "---":
+    end = body_start(lines)
+    if not end:
         return Frontmatter()
+    try:
+        data = yaml.load("\n".join(lines[1 : end - 1]), Loader=_LOADER)
+    except yaml.YAMLError as exc:
+        first = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+        return Frontmatter(body_start=end, error=f"invalid YAML frontmatter ({first})")
+    if data is None:
+        data = {}
+    if not isinstance(data, dict):
+        return Frontmatter(body_start=end, error="frontmatter is not a mapping")
+    if _too_large(data):  # YAML aliases can expand a few lines into millions of values
+        return Frontmatter(body_start=end, error=f"frontmatter has more than {MAX_VALUES:,} values")
+    return Frontmatter(normalize_metadata(data), body_start=end)
+
+
+def body_start(lines: list[str]) -> int:
+    """Index of the first line after the frontmatter, or 0 if there is none.
+
+    Only finds the delimiters, without parsing YAML, so the chunker can skip
+    frontmatter cheaply.
+    """
+    if not lines or lines[0].rstrip() != "---":
+        return 0
     for i in range(1, len(lines)):
         if lines[i].rstrip() in ("---", "..."):
-            try:
-                data = yaml.safe_load("\n".join(lines[1:i]))
-            except yaml.YAMLError as exc:
-                first = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
-                return Frontmatter(body_start=i + 1, error=f"invalid YAML frontmatter ({first})")
-            if data is None:
-                data = {}
-            if not isinstance(data, dict):
-                return Frontmatter(body_start=i + 1, error="frontmatter is not a mapping")
-            return Frontmatter(normalize_metadata(data), body_start=i + 1)
-    return Frontmatter()
+            return i + 1
+    return 0
+
+
+# The C loader, when PyYAML was built with libyaml, is many times faster.
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+MAX_VALUES = 10_000
+
+
+def _too_large(data: Any) -> bool:
+    """Count values, following shared references again each time, up to ``MAX_VALUES``."""
+    stack, seen = [data], 0
+    while stack:
+        value = stack.pop()
+        seen += 1
+        if seen > MAX_VALUES:
+            return True
+        if isinstance(value, dict):
+            stack.extend(value.keys())
+            stack.extend(value.values())
+        elif isinstance(value, (list, tuple, set, frozenset)):
+            stack.extend(value)
+    return False
 
 
 def normalize_metadata(data: dict[Any, Any]) -> dict[str, Any]:

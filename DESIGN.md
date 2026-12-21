@@ -483,6 +483,26 @@ Measured on Kalvesta (99 questions, bge-m3): the top score finds wording mismatc
 
 Tests run without an API key. Automated checks run on every change.
 
+### Robustness checks
+
+- **Property tests** (Hypothesis) generate malformed markdown: unclosed fences, setext headings, ragged tables, HTML, tabs, control characters, very long lines, broken frontmatter, all three line endings. Checked: no errors, unique ids, valid line numbers, chunks within the size limit, no short line lost, same output every time. Further properties: an incrementally refreshed index equals a fresh one, an index file reopened equals the in-memory index, tools never raise whatever the model sends, filters reject bad specs with `ValueError`/`TypeError` only. `HYPOTHESIS_EXAMPLES=30000 pytest` searches deeper than the default run.
+- **Found and fixed so far:** chunks over the size limit when a table header or code fence alone filled the budget; empty chunks from blank pieces and from lines Python treats as whitespace (`\x1f`); a byte order mark hiding frontmatter in `TextSource`; YAML alias bombs (now limited to 10,000 values); result order depending on the order documents were added (ties now break by document name and position).
+- **Ordering is deterministic:** documents are listed by name, and equal scores are ordered by document name, then chunk position, whatever order documents were added or loaded.
+
+### Real documentation folders
+
+Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Python 3.14):
+
+| Folder | Files | Chunks | Tokens | Index in memory | Index file: first / later start | Peak memory | Search |
+|---|---|---|---|---|---|---|---|
+| FastAPI docs | 159 | 2,229 | 0.4 M | 0.2 s | 0.3 s / 0.1 s | 76 MB | 0.1 ms |
+| Kubernetes docs | 1,792 | 18,541 | 4.3 M | 1.9 s | 2.0 s / 1.0 s | 222 MB | 3 ms |
+| MDN (en-US) | 14,824 | 124,775 | 15.3 M | 10 s | 12 s / 6 s | 0.8 GB | 9 ms |
+
+- Speed-ups from these runs: frontmatter is parsed once instead of twice, with PyYAML's C loader when available; markdown inline syntax is parsed only for headings; the index file no longer runs `MAX(position)` per document, which had made the MDN index file take 101 s.
+- **Memory** is the limit for very large folders: everything, including document text, stays in memory, about 50 bytes per token. Fine up to tens of thousands of files.
+- **Boilerplate sections:** 22 % of MDN chunks are under 10 tokens, mostly template macros such as "Browser compatibility: {{Compat}}". They are not wrong, but they crowd keyword results for words in those headings. Not handled yet.
+
 ## Evaluation
 
 Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality and comparisons with other libraries follow once the `Assistant` exists.

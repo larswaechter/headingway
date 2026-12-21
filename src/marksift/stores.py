@@ -93,12 +93,13 @@ class MemoryStore:
     def clear(self) -> None:
         self._results: dict[str, ChunkResult] = {}
         self._chunks: dict[str, Chunk] = {}
-        self._order: dict[str, int] = {}
+        # Ties are broken by document name, then position: the same documents always
+        # give the same order, however they were added.
+        self._order: dict[str, tuple[str, int]] = {}
         self._lengths: dict[str, int] = {}
-        self._term_counts: dict[str, Counter[str]] = {}
+        self._chunk_terms: dict[str, tuple[str, ...]] = {}  # to find postings on removal
         self._postings: dict[str, dict[str, int]] = defaultdict(dict)
         self._total_length = 0
-        self._next_order = 0
         self._vectors: dict[str, Vector] = {}
         self._matrix: Any = None
         self._matrix_ids: list[str] = []
@@ -118,12 +119,11 @@ class MemoryStore:
             for chunk, vector in zip(result.chunks, vectors, strict=True):
                 self._vectors[chunk.id] = normalize(vector)
             self._matrix = None
-        for chunk in result.chunks:
+        for position, chunk in enumerate(result.chunks):
             counts = Counter(tokenize(chunk.text))
             self._chunks[chunk.id] = chunk
-            self._order[chunk.id] = self._next_order
-            self._next_order += 1
-            self._term_counts[chunk.id] = counts
+            self._order[chunk.id] = (chunk.document, position)
+            self._chunk_terms[chunk.id] = tuple(counts)
             length = sum(counts.values())
             self._lengths[chunk.id] = length
             self._total_length += length
@@ -140,7 +140,7 @@ class MemoryStore:
             self._vectors.pop(chunk.id, None)
             del self._chunks[chunk.id], self._order[chunk.id]
             self._total_length -= self._lengths.pop(chunk.id)
-            for term in self._term_counts.pop(chunk.id):
+            for term in self._chunk_terms.pop(chunk.id):
                 postings = self._postings[term]
                 del postings[chunk.id]
                 if not postings:
@@ -170,7 +170,7 @@ class MemoryStore:
             return []
         average = self._total_length / total or 1.0
         scores: dict[str, float] = defaultdict(float)
-        for term in set(query.terms):
+        for term in sorted(set(query.terms)):  # fixed order: float sums stay identical
             postings = self._postings.get(term)
             if not postings:
                 continue
@@ -202,7 +202,7 @@ class MemoryStore:
         # something the keyword index cannot find.
         return sum(
             math.log(1 + (total - df + 0.5) / (df + 0.5))
-            for df in (len(self._postings.get(term, ())) for term in set(query.terms))
+            for df in (len(self._postings.get(term, ())) for term in sorted(set(query.terms)))
         )
 
     def vector_search(
@@ -219,7 +219,7 @@ class MemoryStore:
             )
         if _np is not None:
             if self._matrix is None:
-                self._matrix_ids = list(self._vectors)
+                self._matrix_ids = sorted(self._vectors, key=self._order.__getitem__)
                 self._matrix = _np.asarray([self._vectors[i] for i in self._matrix_ids])
             scores = self._matrix @ _np.asarray(query)
             order = _np.argsort(-scores, kind="stable")
@@ -255,7 +255,7 @@ class MemoryStore:
 
     def _selected(self, document: str | None) -> list[ChunkResult]:
         if document is None:
-            return list(self._results.values())
+            return [self._results[name] for name in sorted(self._results)]
         result = self._results.get(document)
         return [result] if result else []
 

@@ -184,6 +184,7 @@ def _read_file(path: Path, name: str) -> Document | SkippedDocument:
 
 
 def _make_document(name: str, text: str, metadata: Mapping[str, Any]) -> Document:
+    text = text.removeprefix("\ufeff")  # a byte order mark would hide the frontmatter
     frontmatter = split_frontmatter(split_lines(text))
     if frontmatter.error:
         warnings.warn(f"{name}: {frontmatter.error}; metadata ignored", stacklevel=3)
