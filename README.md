@@ -104,12 +104,12 @@ Search and time limits stop runaway loops. Each result carries a source the mode
 
 ### 🦙 Try it with a local model
 
-[examples/ollama_chat.py](examples/ollama_chat.py) is a complete chat in under 130 lines:
+[examples/ollama_chat](examples/ollama_chat/) is a complete chat in under 130 lines:
 
 ```sh
 ollama pull qwen3:8b && ollama pull bge-m3
 pip install -e . --group examples
-python examples/ollama_chat.py benchmarks/kalvesta/docs --embedder bge-m3
+python examples/ollama_chat/ollama_chat.py benchmarks/kalvesta/docs --embedder bge-m3
 ```
 
 ## 📊 Measured, not guessed

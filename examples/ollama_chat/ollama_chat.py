@@ -6,7 +6,7 @@ this uses the ``openai`` package; any OpenAI-compatible server works the same wa
 
     ollama pull qwen3:8b
     pip install -e . --group examples
-    python examples/ollama_chat.py path/to/docs
+    python examples/ollama_chat/ollama_chat.py path/to/docs
 """
 
 from __future__ import annotations
