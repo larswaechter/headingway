@@ -35,6 +35,12 @@ def main() -> None:
     )
     parser.add_argument("--index", metavar="FILE", help="cache the index in a SQLite file")
     parser.add_argument(
+        "--by",
+        action="append",
+        metavar="LABEL",
+        help="group results by this label (repeatable; default: kind)",
+    )
+    parser.add_argument(
         "--split",
         choices=["all", "dev", "test"],
         default="all",
@@ -65,7 +71,8 @@ def main() -> None:
     unscored = len(first.results) - len(first.scored)
     print(f"{len(index.chunks())} chunks, {len(cases)} questions ({unscored} without evidence)")
     print(f"embedder: {embedder.identifier if embedder else 'none'}, indexed in {indexed:.1f}s\n")
-    print(compare(reports, args.k))
+    for label in args.by or ["kind"]:
+        print(compare(reports, args.k, label) + "\n")
     if args.failures:
         for mode, report in reports.items():
             print(f"\nMissed ({mode}):")
@@ -83,15 +90,15 @@ def in_split(case_id: str, split: str) -> bool:
     return test == (split == "test")
 
 
-def compare(reports: dict[str, RetrievalReport], k: int) -> str:
-    """recall@k / MRR per question kind, one column per search mode."""
+def compare(reports: dict[str, RetrievalReport], k: int, label: str = "kind") -> str:
+    """recall@k / MRR per value of a label, one column per search mode."""
     first = next(iter(reports.values()))
-    kinds = ["all", *(key for key, r in first.by("kind").items() if key and r.scored)]
+    kinds = ["all", *(key for key, r in first.by(label).items() if key and r.scored)]
     width = max(len(kind) for kind in kinds)
     header = f"{'':<{width}}  {'cases':>5}" + "".join(f"  {mode:>13}" for mode in reports)
-    lines = [f"recall@{k} / MRR", header]
+    lines = [f"recall@{k} / MRR by {label}", header]
     for kind in kinds:
-        row = [r if kind == "all" else r.by("kind")[kind] for r in reports.values()]
+        row = [r if kind == "all" else r.by(label)[kind] for r in reports.values()]
         cells = "".join(f"  {r.recall_at_k:>6.2f} / {r.mrr:.2f}" for r in row)
         lines.append(f"{kind:<{width}}  {len(row[0].scored):>5}{cells}")
     return "\n".join(lines)

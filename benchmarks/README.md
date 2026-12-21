@@ -5,13 +5,83 @@ Scripts that measure retrieval and answer quality. They pin their settings, so r
 | Script | Measures | Needs a model |
 |---|---|---|
 | `needle.py` | Finding planted facts by heading depth, position, question wording, and across two files | No |
-| `questions.py` | Hand-written questions over a corpus, by kind of question | No |
+| `questions.py` | Questions over a corpus, by kind of question: recall@k, hit rate, MRR | No |
+| `generate_questions.py` | Writes a question set for any markdown folder, for `questions.py` | Chat model |
+| `agent.py` | A model answering through the full tool loop: evidence found, citations, searches | Chat model (Ollama) |
+| `claude_code.py` | The same, with Claude Code as the agent through `marksift mcp` | Claude Code |
 
 ```sh
 python benchmarks/needle.py --sizes 10 100 1000
 python benchmarks/questions.py benchmarks/kalvesta --failures
+python benchmarks/agent.py benchmarks/kalvesta --embedder bge-m3 --output runs/dev.jsonl
 ```
 
-[kalvesta/](kalvesta/) is a synthetic corpus about an invented company, so a model cannot answer from training data.
+## 📏 Metrics
 
-The needle test uses invented facts in generated markdown, so results show blind spots and regressions, not real-world quality.
+Every question comes with **evidence**: a short piece of text that a good result must contain, such as `port 8883`. A result counts as a hit when it contains the evidence, ignoring case, whitespace, `*`, backticks and link targets. No judge model is needed, so the numbers are cheap, fast and repeatable. Questions without evidence (unanswerable, or only answerable from hidden documents) are listed but not scored.
+
+**Retrieval** (`questions.py`, `needle.py`): one search per question, the top k results (default 5).
+
+| Metric | Meaning | Why it matters |
+|---|---|---|
+| **recall@k** | Share of a question's evidence pieces found in the top k, averaged over questions | The main number: did search bring the facts within reach? A question needing two facts that finds one scores 0.5 |
+| **hit rate** | Share of questions where *all* evidence was found in the top k | Stricter than recall for questions spanning two files |
+| **MRR** | Mean of 1 / rank of the first result with evidence (0 if none) | Ranking quality: 1.0 means always first, 0.5 means second on average. Matters when only the top results fit the prompt |
+
+**Agent** (`agent.py`, `claude_code.py`): a model answers each question with the tools, as in a real app.
+
+| Metric | Meaning |
+|---|---|
+| **found** | Share of questions where every evidence piece appeared in some tool result during the loop |
+| **cited** | Share of questions where the sections the answer cites contain every evidence piece |
+| **searches** | Searches per question, and how many questions got 0, 1, 2… searches |
+| **sec** | Seconds per question, model included |
+| **cost** | What Claude Code reports per run (`claude_code.py` only) |
+
+Unanswerable and filtered questions are not scored, but their answers are saved, so you can check that the model declined instead of guessing.
+
+## 🧪 Splitting dev and test
+
+`--split dev` and `--split test` pick a fixed third of the questions by a hash of their id as the test split. Tune settings on dev; look at test once at the end. Otherwise the settings fit the questions rather than the docs, and the numbers look better than they are.
+
+## 📊 Results so far
+
+Kalvesta, 91 answerable questions, top 5 results, `bge-m3`:
+
+| | Keyword | Vector | Hybrid |
+|---|:---:|:---:|:---:|
+| recall@5 | 0.71 | **0.98** | 0.95 |
+| MRR | 0.63 | **0.88** | 0.87 |
+
+Needle test, 100 files (recall@5): keyword 0.58, vector 0.62, hybrid **0.68**; with the same wording as the docs, keyword and hybrid reach 1.00.
+
+Agent, 70 Kalvesta dev questions, hybrid search:
+
+| Model | found | cited | searches per question | sec |
+|---|:---:|:---:|:---:|:---:|
+| qwen3:8b (Ollama) | 0.85 | 0.80 | 1.0 | 39 |
+| Claude Sonnet (Claude Code) | **1.00** | **1.00** | 1.2 | 4.8 |
+
+Small models search once, with short keyword queries, and rarely search again; strong models reword and follow up. Kalvesta no longer separates strong setups, which is why `generate_questions.py` exists.
+
+## 🗂️ Corpora
+
+- [kalvesta/](kalvesta/): 17 markdown files about an invented company, so a model cannot answer from training data. 99 hand-written questions in 11 kinds: lookup, table, code, deep (heading level 4), paraphrase, two-files, conflict (an archived page disagrees), cross-language (German questions on English pages and back), internal, filtered and unanswerable.
+- **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
+- **Your own docs:** generate questions, below.
+
+## ✍️ Questions for your own docs
+
+`generate_questions.py` follows the [Hugging Face RAG evaluation cookbook](https://huggingface.co/learn/cookbook/rag_evaluation): a model writes a question for each sampled chunk, a critic rates it for groundedness, relevance and whether it stands on its own, and only questions rated 4 or higher on all three are kept. The model also copies the evidence word for word, and the script checks it, so results are scored without a judge model. Half the chunks come from later parts of split sections, where the answer is far from its heading.
+
+```sh
+mkdir -p runs/mydocs && ln -s "$PWD/path/to/docs" runs/mydocs/docs
+python benchmarks/generate_questions.py path/to/docs --project "My product" -n 200 \
+    --backend claude-code --workers 4 \
+    --out runs/mydocs/questions.yaml --rejected runs/mydocs/rejected.jsonl
+python benchmarks/questions.py runs/mydocs --split all --by kind --by wording --failures
+```
+
+- `--backend claude-code` uses Claude Code (no API key, counts towards your plan's usage limits); the default uses a local model through Ollama. Claude writes better questions much faster: in a trial on FastAPI's docs it kept 6 of 6 candidates, all in its own words, where qwen3:8b kept 4, three of them reusing the docs' wording.
+- Each question is labelled `kind` (`split-part` or `single`), `wording` (`docs` if most of its words appear in the chunk, otherwise `own`), `source` and `part`. `--by` groups results by any label.
+- Every rejected candidate goes to `--rejected` with its reason. Read a sample of kept and rejected questions before trusting the numbers.

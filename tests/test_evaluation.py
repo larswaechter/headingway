@@ -129,3 +129,12 @@ def test_keyword_search_finds_needles_asked_in_the_same_words():
     planted = plant_needles(synthetic_haystack(200), repeat=2)
     report = evaluate_retrieval(Index(TextSource(planted.documents)), planted.cases)
     assert report.by("wording")["exact"].hit_rate == 1.0
+
+
+def test_evidence_ignores_link_targets():
+    from marksift.evaluation.metrics import contains_evidence
+
+    text = "You get better performance with a [Response Model](../tutorial/response-model.md)."
+    assert contains_evidence(text, "with a Response Model.")
+    assert contains_evidence(text, "with a [Response Model](../tutorial/response-model.md)")
+    assert not contains_evidence(text, "with a Response Type")

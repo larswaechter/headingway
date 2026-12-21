@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from ..index import Index
 
 _MARKUP = re.compile(r"[*`]")
+_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")  # [text](target) -> text
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +123,8 @@ class RetrievalReport:
 
 
 def contains_evidence(text: str, evidence: str) -> bool:
-    """Whether text contains the evidence, ignoring case, whitespace and ``*``/backticks."""
+    """Whether text contains the evidence, ignoring case, whitespace, ``*``, backticks
+    and link targets, so evidence quoted from rendered text matches the markdown."""
     return _normalize(evidence) in _normalize(text)
 
 
@@ -178,7 +180,7 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
 
 
 def _normalize(text: str) -> str:
-    return " ".join(_MARKUP.sub("", text).casefold().split())
+    return " ".join(_MARKUP.sub("", _LINK.sub(r"\1", text)).casefold().split())
 
 
 def _mean(values: Iterable[float]) -> float:
