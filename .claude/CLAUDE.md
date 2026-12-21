@@ -1,3 +1,31 @@
+# marksift
+
+Agentic RAG over markdown files, as a Python library for developers building chatbots. `DESIGN.md` is the spec: read the relevant section before changing behaviour, and update it when a decision changes.
+
+## Commands
+
+```sh
+source .venv/bin/activate
+pip install -e . --group dev        # add --group examples for the Ollama example
+pytest
+ruff check . && ruff format --check .
+```
+
+CI runs the same checks on Python 3.10 to 3.14, so don't use syntax newer than 3.10.
+
+## Benchmarks
+
+- `benchmarks/questions.py benchmarks/kalvesta` and `benchmarks/needle.py` measure retrieval. Vector and hybrid runs need a local Ollama with `bge-m3` (`--embedder bge-m3`).
+- Tune settings with `--split dev`; run `--split test` once to confirm, never to choose.
+- Record results that drive a decision in `DESIGN.md`.
+
+## Rules
+
+- Never download models (`ollama pull`, Hugging Face): ask the user to run it.
+- Stage only the files you changed; never `git add -A` or `git add .`.
+- No new runtime dependencies without discussing them first. Optional extras (`local`, `fast`) are the place for heavy ones.
+- API conventions: async methods have an `a` prefix (`search` / `asearch`), settings are keyword arguments, `Index` and `Assistant` stay separate.
+
 # Karpathy Guidelines
 
 Behavioral guidelines to reduce common LLM coding mistakes, derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876) on LLM coding pitfalls.
