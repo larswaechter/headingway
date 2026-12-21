@@ -9,6 +9,9 @@ Python 3.11 or newer).
 
 from __future__ import annotations
 
+import functools
+import sys
+import time
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
@@ -35,10 +38,17 @@ def serve(
     outline_tool: bool = True,
     max_read_tokens: int = 2000,
     instructions: str | None = MCP_INSTRUCTIONS,
+    refresh_interval: float | None = 30.0,
 ) -> None:
     """Serve the index over stdio until the client disconnects.
 
-    The index is refreshed once at start. MCP has no notion of a question, so every tool
+    The index is refreshed at start, and again before a tool call when the last refresh
+    is at least ``refresh_interval`` seconds old, so edits to the docs show up while the
+    client is running. Only changed files are processed. ``0`` checks before every call,
+    ``None`` never. If a refresh fails, for example because the embedder is down, the
+    server keeps answering from the previous index and reports the error on stderr.
+
+    MCP has no notion of a question, so every tool
     call gets its own session: limits per question (``max_searches``, ``timeout``) are
     left to the client, while ``filters`` and ``max_results`` apply to every call.
     ``instructions`` are sent to the client, which usually adds them to the model's
@@ -53,21 +63,27 @@ def serve(
             "(Python 3.11 or newer)."
         ) from exc
 
+    if refresh_interval is not None and refresh_interval < 0:
+        raise ValueError("refresh_interval must be at least 0, or None")
     anyio.run(
-        _serve,
-        index,
-        name,
-        filters,
-        model_filters,
-        max_results,
-        outline_tool,
-        max_read_tokens,
-        instructions,
+        functools.partial(
+            _serve,
+            index,
+            name=name,
+            filters=filters,
+            model_filters=model_filters,
+            max_results=max_results,
+            outline_tool=outline_tool,
+            max_read_tokens=max_read_tokens,
+            instructions=instructions,
+            refresh_interval=refresh_interval,
+        )
     )
 
 
 async def _serve(
     index: Index,
+    *,
     name: str,
     filters: Filter | FilterSpec | None,
     model_filters: Mapping[str, Sequence[str] | None] | None,
@@ -75,12 +91,30 @@ async def _serve(
     outline_tool: bool,
     max_read_tokens: int,
     instructions: str | None,
+    refresh_interval: float | None,
 ) -> None:
+    import anyio
     import mcp_types as types
     from mcp.server.lowlevel import Server
     from mcp.server.stdio import stdio_server
 
     index.refresh()
+    last_refresh = time.monotonic()
+    refresh_lock = anyio.Lock()
+
+    async def refresh_if_due() -> None:
+        nonlocal last_refresh
+        if refresh_interval is None:
+            return
+        async with refresh_lock:
+            if time.monotonic() - last_refresh < refresh_interval:
+                return
+            try:
+                await anyio.to_thread.run_sync(index.refresh)
+            except Exception as exc:  # keep serving the previous index
+                print(f"marksift: refresh failed, using the previous index: {exc}", file=sys.stderr)
+            finally:
+                last_refresh = time.monotonic()
 
     def new_session() -> Any:
         return index.session(
@@ -101,6 +135,7 @@ async def _serve(
         return types.ListToolsResult(tools=tools)
 
     async def call_tool(ctx: Any, params: Any) -> Any:
+        await refresh_if_due()
         result = await new_session().aexecute(params.name, dict(params.arguments or {}))
         return types.CallToolResult(
             content=[types.TextContent(type="text", text=result.content)],

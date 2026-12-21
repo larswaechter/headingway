@@ -120,6 +120,14 @@ def _parser() -> argparse.ArgumentParser:
     )
     mcp.add_argument("--no-outline", action="store_true", help="leave out the outline tool")
     mcp.add_argument(
+        "--refresh-interval",
+        type=float,
+        default=30.0,
+        metavar="SECONDS",
+        help="pick up changed files before a tool call at most this often "
+        "(default 30; 0 checks before every call)",
+    )
+    mcp.add_argument(
         "--no-instructions",
         action="store_true",
         help="send no usage instructions to the client",
@@ -221,6 +229,7 @@ def _mcp(args: argparse.Namespace, out: TextIO) -> int:
         max_results=args.max_results,
         outline_tool=not args.no_outline,
         instructions=None if args.no_instructions else MCP_INSTRUCTIONS,
+        refresh_interval=args.refresh_interval,
     )
     return 0
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -63,3 +64,41 @@ def test_mcp_server_applies_filters(tmp_path):
     )
     text = found.content[0].text
     assert "public.md" in text and "internal.md" not in text
+
+
+async def _edit_between_searches(folder, *args: str):
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "-c",
+            "from marksift.cli import main; raise SystemExit(main())",
+            "mcp",
+            folder,
+            *args,
+        ],
+    )
+    async with stdio_client(params) as (read, write), ClientSession(read, write) as client:
+        await client.initialize()
+        before = await client.call_tool("search", {"query": "valve pressure"})
+        (Path(folder) / "guide.md").write_text(
+            "# Guide\n\n## Valves\n\nKeep the valve pressure between 4 and 5 bar.\n"
+        )
+        after = await client.call_tool("search", {"query": "valve pressure"})
+        return before.content[0].text, after.content[0].text
+
+
+def test_mcp_server_picks_up_edits(tmp_path):
+    (tmp_path / "guide.md").write_text(
+        "# Guide\n\n## Valves\n\nKeep the valve pressure between 2 and 3 bar.\n"
+    )
+    before, after = anyio.run(_edit_between_searches, str(tmp_path), "--refresh-interval", "0")
+    assert "between 2 and 3 bar" in before
+    assert "between 4 and 5 bar" in after
+
+
+def test_mcp_server_without_refresh_keeps_the_start_state(tmp_path):
+    (tmp_path / "guide.md").write_text(
+        "# Guide\n\n## Valves\n\nKeep the valve pressure between 2 and 3 bar.\n"
+    )
+    _, after = anyio.run(_edit_between_searches, str(tmp_path), "--refresh-interval", "3600")
+    assert "between 2 and 3 bar" in after

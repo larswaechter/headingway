@@ -224,3 +224,26 @@ def test_split_sections_say_which_part_they_are():
     context = index.context("Step 0 valve", limit=1).text
     assert f'part="1/{len(parts)}"' in context
     assert "Read " not in context  # no tools in a single model call
+
+
+def test_unknown_references_suggest_close_visible_ones():
+    from marksift import Index, TextSource
+
+    docs = {
+        "products/sensors.md": "# Sensors\n\n## AirSense A4\n\nMeasures CO2.\n",
+        "internal/sensors-plan.md": "---\naudience: internal\n---\n# Plan\n\nSecret.\n",
+    }
+    session = Index(TextSource(docs)).session(filters={"audience": {"not": "internal"}})
+
+    missing_folder = session.execute("read", {"path": "sensors.md"})
+    assert missing_folder.is_error
+    assert "Did you mean: products/sensors.md?" in missing_folder.content
+
+    typo = session.execute("read", {"path": "products/sensors.md#airsense"}).content
+    assert "Did you mean: products/sensors.md#airsense-a4?" in typo
+
+    unrelated = session.execute("read", {"path": "products/sensors.md#battery-life"}).content
+    assert "Did you mean" not in unrelated
+
+    hidden = session.execute("read", {"path": "sensors-plan.md"}).content
+    assert "internal/" not in hidden  # hidden documents are never suggested

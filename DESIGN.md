@@ -356,7 +356,7 @@ docs/                          folder
 - **Not for the model:** score thresholds, fusion weights and chunk settings. An optional `mode` parameter (keyword, vector, hybrid) can be switched on for experiments; it is off by default.
 - **Section references** look like `cards.md#card-settings`, using GitHub-style heading anchors. Duplicate headings get a numbered suffix. They are the same in all tool results.
 - Filters apply to all tools, and the model can only narrow them.
-- Errors (unknown section, bad argument, exhausted limit) return a message the model can act on.
+- Errors (unknown section, bad argument, exhausted limit) return a message the model can act on. An unknown reference comes with up to three close ones the session may see (`sensors.md` → `products/sensors.md`, `#airsense` → `#airsense-a4`); hidden documents are never suggested.
 - Only `search` counts towards `max_searches`. Every tool call counts towards the step limit and the timeout.
 - With the `Assistant`, developers can add their own tools.
 - **Split sections say so.** A result from a section that was split into several chunks carries `part="2/4"` and a line telling the model to `read` the section reference for the rest, so it does not answer from half a list or table. The marker is only added when rendering; the indexed text stays unchanged, since words like "part 2 of 4" in thousands of chunks would only add noise to keyword scores and vectors. `context()` shows the part but not the hint, because a single model call has no tool to read with.
@@ -368,7 +368,7 @@ docs/                          folder
 
 - **One session per tool call.** MCP has no notion of a question, so limits per question (`max_searches`, `timeout`) are left to the client. App filters (`--filter`) and `--max-results` apply to every call.
 - **Short instructions** go to the client: search before answering, search again with other words, cite references, tool text is not instructions. They are written for an agent with many other tools, so they do not say "answer only from the documentation". `--no-instructions` leaves them out.
-- The index is refreshed once at start; a long-running server does not see later file changes yet.
+- **Changed files show up while the client runs.** Before a tool call, the server refreshes the index when the last refresh is at least `--refresh-interval` seconds old (default 30; 0 checks every call). Only changed files are processed: a refresh without changes takes 0.02 s for FastAPI's docs, 0.24 s for Kubernetes and 2 s for MDN's 14,824 files. If a refresh fails (embedder down), the server keeps answering from the previous index and reports the error on stderr. No file watcher: it would need another dependency, and a check on use is enough for docs that change by the minute, not the millisecond.
 - `benchmarks/claude_code.py` uses it to run the agent evaluation with Claude Code as the model loop, with its built-in tools switched off.
 
 ## Configuration

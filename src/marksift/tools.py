@@ -7,6 +7,7 @@ can act on, never as exceptions.
 
 from __future__ import annotations
 
+import difflib
 import json
 import time
 from collections.abc import Mapping, Sequence
@@ -278,8 +279,11 @@ class RetrievalSession:
             documents = tree.documents_under(path)
             roots = {}
             if not documents:
-                folders = sorted({d.split("/")[0] for d in tree.documents_under("") if "/" in d})
-                hint = f" Folders: {', '.join(folders)}." if folders else ""
+                names = tree.documents_under("")
+                folders = sorted({d.split("/")[0] for d in names if "/" in d})
+                hint = _did_you_mean(path, names)
+                if folders:
+                    hint += f" Folders: {', '.join(folders)}."
                 raise _ToolError(f"Nothing found at {path!r}.{hint}")
 
         lines: list[str] = []
@@ -352,11 +356,18 @@ class _Tree:
         sections = self.sections(document)
         match = next((s for s in sections if s.id == ref), None)
         if match is None or match.id not in self.visible(document):
-            if sections and self.visible(document):
+            visible = self.visible(document) if sections else set()
+            if visible:
+                ids = [s.id for s in sections if s.id in visible]
                 raise _ToolError(
-                    f"No section {ref!r}. Use outline with path={document!r} to see its sections."
+                    f"No section {ref!r}.{_did_you_mean(ref, ids)} "
+                    f"Use outline with path={document!r} to see its sections."
                 )
-            raise _ToolError(f"No document {document!r}. Use search or outline to find references.")
+            names = self.documents_under("")
+            raise _ToolError(
+                f"No document {document!r}.{_did_you_mean(document, names)} "
+                "Use search or outline to find references."
+            )
         return match
 
     def sections(self, document: str) -> list[Section]:
@@ -536,6 +547,34 @@ def _part(index: Index, chunk: Chunk) -> tuple[int, int]:
     if chunk.id not in siblings:
         return 1, 1
     return siblings.index(chunk.id) + 1, len(siblings)
+
+
+def _did_you_mean(wrong: str, candidates: Sequence[str], n: int = 3) -> str:
+    """Up to ``n`` close references, so a model can correct a mistyped or guessed one.
+
+    Candidates must be references the session may see, so nothing hidden is revealed.
+    Compares whole references and their last part (the anchor, or the file name), so
+    ``sensors.md`` finds ``products/sensors.md`` and ``guide.md#set-up`` finds
+    ``guide.md#setup``.
+    """
+    wrong = wrong.strip().strip("/").lower()
+    if not wrong or not candidates:
+        return ""
+
+    def key(ref: str) -> str:
+        return ref.rsplit("#", 1)[1] if "#" in ref else ref.rsplit("/", 1)[-1]
+
+    by_full = {c.lower(): c for c in candidates}
+    by_key: dict[str, list[str]] = {}
+    for c in candidates:
+        by_key.setdefault(key(c.lower()), []).append(c)
+    # References in one document share a long prefix, so whole references must be very
+    # close; the last part carries the difference.
+    found = [by_full[c] for c in difflib.get_close_matches(wrong, list(by_full), n=n, cutoff=0.9)]
+    for k in difflib.get_close_matches(key(wrong), list(by_key), n=n, cutoff=0.7):
+        found += by_key[k]
+    found = list(dict.fromkeys(found))[:n]
+    return f" Did you mean: {', '.join(found)}?" if found else ""
 
 
 def _attr(text: str) -> str:
