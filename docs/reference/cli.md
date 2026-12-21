@@ -23,6 +23,7 @@ All commands accept these:
 | `--index FILE` | Keep the index in this SQLite file, so later runs only process changed files |
 | `--embedder MODEL` | Embedding model for vector and hybrid search, e.g. `bge-m3` in Ollama |
 | `--embedder-url URL` | OpenAI-compatible server for `--embedder`: a URL, or `openai` or `ollama` (default: Ollama on this machine). `openai` reads the key from `OPENAI_API_KEY`, which is not sent to any other server |
+| `--embedder-key-env NAME` | Environment variable with the API key for `--embedder-url`, for other servers that need one. Pass the variable's name, not the key |
 | `--keyword-weight W` | Weight of keyword matches in hybrid search (default 0.3) |
 | `--reranker MODEL` | Rerank results with this cross-encoder, e.g. `BAAI/bge-reranker-v2-m3` (needs the `local` extra) |
 

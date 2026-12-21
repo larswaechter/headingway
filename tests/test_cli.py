@@ -1,3 +1,7 @@
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 import pytest
 
 from marksift.cli import main
@@ -82,10 +86,52 @@ def test_embedder_url_shortcuts(docs, capsys, monkeypatch, server, url):
     seen = []
 
     class Recorder:
-        def __init__(self, model, *, base_url):
+        def __init__(self, model, *, base_url, api_key):
             seen.append(base_url)
             raise ValueError("stop here")
 
     monkeypatch.setattr(marksift.cli, "OpenAICompatibleEmbedder", Recorder)
     code, _, _ = run(capsys, "info", docs, "--embedder", "m", "--embedder-url", server)
     assert seen == [url] and code == 2
+
+
+def test_embedder_key_comes_from_the_named_variable(docs, capsys, monkeypatch):
+    seen = []
+
+    class Server(BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen.append(self.headers["Authorization"])
+            texts = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["input"]
+            data = [{"index": i, "embedding": [1.0, 0.5]} for i in range(len(texts))]
+            body = json.dumps({"data": data}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    monkeypatch.setenv("OPENAI_API_KEY", "openai-key")
+    monkeypatch.setenv("GPU_KEY", "gpu-key")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Server)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/v1"
+        args = ["search", docs, "settings", "--embedder", "m", "--embedder-url", url]
+        assert run(capsys, *args)[0] == 0
+        assert set(seen) == {None}  # the OpenAI key stays private
+        seen.clear()
+        assert run(capsys, *args, "--embedder-key-env", "GPU_KEY")[0] == 0
+        assert set(seen) == {"Bearer gpu-key"}
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_missing_embedder_key_is_an_error_without_repeating_the_value(docs, capsys):
+    code, _, err = run(
+        capsys, "info", docs, "--embedder", "m", "--embedder-key-env", "sk-given-by-mistake"
+    )
+    assert code == 2 and "--embedder-key-env" in err
+    assert "sk-given-by-mistake" not in err

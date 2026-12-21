@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -68,6 +69,11 @@ def _parser() -> argparse.ArgumentParser:
         metavar="URL",
         help="OpenAI-compatible server for --embedder: a URL, or openai or ollama "
         "(default: local Ollama; openai reads OPENAI_API_KEY)",
+    )
+    common.add_argument(
+        "--embedder-key-env",
+        metavar="NAME",
+        help="environment variable with the API key for --embedder-url, if the server needs one",
     )
     common.add_argument(
         "--reranker",
@@ -166,13 +172,28 @@ def _index(args: argparse.Namespace) -> Index:
         keyword_weight=args.keyword_weight,
         embedder=(
             OpenAICompatibleEmbedder(
-                args.embedder, base_url=SERVERS.get(args.embedder_url, args.embedder_url)
+                args.embedder,
+                base_url=SERVERS.get(args.embedder_url, args.embedder_url),
+                api_key=_embedder_key(args.embedder_key_env),
             )
             if args.embedder
             else None
         ),
         reranker=SentenceTransformerReranker(args.reranker) if args.reranker else None,
     )
+
+
+def _embedder_key(variable: str | None) -> str | None:
+    if variable is None:
+        return None
+    key = os.environ.get(variable)
+    if not key:
+        # Does not repeat the value: it may be the key itself, given by mistake.
+        raise ValueError(
+            "--embedder-key-env: no such environment variable, or it is empty. "
+            "Pass the variable's name, not the key."
+        )
+    return key
 
 
 def _info(args: argparse.Namespace, out: TextIO) -> int:

@@ -260,7 +260,7 @@ Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranki
 - **Embedding errors:** rate limits, server errors and dropped connections are retried (5 times when indexing, once for a query, because a user is waiting). For the same reason a query gives up after 10 s (`query_timeout`), indexing after 120 s. Texts are embedded 256 at a time, and finished vectors are kept in memory after a failure, so a retry in the same process does not pay for them again. They are not written to the file early: that would break the all-or-nothing refresh.
 - Measured: the 100-file needle set (1,300 chunks, bge-m3) takes 41 s to index the first time and 0.1 s on later starts; the file is 7 MB.
 - One process should write to an index file at a time.
-- **API keys:** `OPENAI_API_KEY` is sent only to `api.openai.com` and its regional hosts, over HTTPS. Other servers get a key only when it is passed as `api_key`.
+- **API keys:** `OPENAI_API_KEY` is sent only to `api.openai.com` and its regional hosts, over HTTPS. Other servers get a key only when it is passed as `api_key`. The command line takes the name of an environment variable (`--embedder-key-env`), so the key stays out of shell history and MCP arguments.
 
 ### Why SQLite and not a vector database
 

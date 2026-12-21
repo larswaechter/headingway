@@ -63,7 +63,7 @@ embedder = OpenAICompatibleEmbedder("text-embedding-3-small")
 
 Options: `api_key`, `query_prefix` and `document_prefix` for models that need them, `max_input_tokens`, `batch_size` (32), `timeout` when indexing (120 s), `query_timeout` for a search (10 s) and `max_retries` (5).
 
-- **API keys:** `OPENAI_API_KEY` is only sent to OpenAI. If another server needs a key, pass it as `api_key`.
+- **API keys:** `OPENAI_API_KEY` is only sent to OpenAI. If another server needs a key, pass it as `api_key`, or on the command line with `--embedder-key-env`.
 - **Retries:** rate limits, server errors and dropped connections are retried with growing pauses while indexing, and once for a search query. If a refresh still fails, calling `refresh()` again in the same process does not embed the finished texts again.
 
 ### In your own process
