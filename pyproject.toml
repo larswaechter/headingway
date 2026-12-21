@@ -22,6 +22,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.scripts]
+marksift = "marksift.cli:main"
+
 [project.urls]
 Repository = "https://github.com/larswaechter/marksift"
 

@@ -1,0 +1,192 @@
+"""Command line: inspect an index and try searches. Needs no language model."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import TextIO
+
+from . import __version__
+from .filters import Filter
+from .index import Index
+from .models import Chunk
+from .sources import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, FileSource, FolderSource
+
+PREVIEW_LINES = 3
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.handler(args, sys.stdout)
+    except (OSError, ValueError, TypeError) as exc:
+        print(f"marksift: error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _parser() -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("path", help="markdown folder or file")
+    common.add_argument(
+        "--include", action="append", metavar="PATTERN", help="files to index (repeatable)"
+    )
+    common.add_argument(
+        "--exclude", action="append", metavar="PATTERN", help="files to skip (repeatable)"
+    )
+    common.add_argument("--chunk-size", type=int, default=500, metavar="TOKENS")
+    common.add_argument("--chunk-overlap", type=int, default=50, metavar="TOKENS")
+    common.add_argument(
+        "--no-headings", action="store_true", help="do not start chunks with their heading path"
+    )
+
+    parser = argparse.ArgumentParser(
+        prog="marksift", description="Inspect and search markdown with marksift."
+    )
+    parser.add_argument("--version", action="version", version=f"marksift {__version__}")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    info = commands.add_parser(
+        "info", parents=[common], help="documents, chunks and metadata in the index"
+    )
+    info.set_defaults(handler=_info)
+
+    chunks = commands.add_parser("chunks", parents=[common], help="list the stored chunks")
+    chunks.add_argument("--document", metavar="NAME", help="only chunks of this document")
+    chunks.add_argument("--full", action="store_true", help="show full chunk text")
+    chunks.set_defaults(handler=_chunks)
+
+    search = commands.add_parser(
+        "search", parents=[common], help="show what a query finds, with scores"
+    )
+    search.add_argument(
+        "query", help="search query; quote phrases for exact matches: '\"ERR_402\"'"
+    )
+    search.add_argument(
+        "-k", "--limit", type=int, default=5, metavar="N", help="results (default 5)"
+    )
+    search.add_argument(
+        "--filter",
+        action="append",
+        metavar="FILTER",
+        help='KEY=VALUE or a JSON object, e.g. \'{"tags": {"any": ["a", "b"]}}\' (repeatable)',
+    )
+    search.add_argument("--full", action="store_true", help="show full chunk text")
+    search.set_defaults(handler=_search)
+    return parser
+
+
+def _index(args: argparse.Namespace) -> Index:
+    path = Path(args.path)
+    if path.is_dir():
+        source: FolderSource | FileSource = FolderSource(
+            path,
+            include=args.include or DEFAULT_INCLUDE,
+            exclude=args.exclude or DEFAULT_EXCLUDE,
+        )
+    elif path.is_file():
+        source = FileSource([path])
+    else:
+        raise FileNotFoundError(f"No such file or folder: {path}")
+    return Index(
+        source,
+        chunk_size=args.chunk_size,
+        chunk_overlap=args.chunk_overlap,
+        include_headings=not args.no_headings,
+    )
+
+
+def _info(args: argparse.Namespace, out: TextIO) -> int:
+    info = _index(args).info()
+    rows = [
+        ("Documents", f"{info.documents}"),
+        ("Sections", f"{info.sections}"),
+        ("Chunks", f"{info.chunks} (about {info.tokens:,} tokens)"),
+        ("Store", info.store),
+        ("Embedder", info.embedder or "none (keyword search only)"),
+    ]
+    if info.size_bytes is not None:
+        rows.append(("Size", f"{info.size_bytes:,} bytes"))
+    for label, value in rows:
+        print(f"{label:<10} {value}", file=out)
+    if info.metadata:
+        print("Metadata", file=out)
+        width = max(map(len, info.metadata))
+        for key, values in info.metadata.items():
+            listed = ", ".join(f"{v} ({n})" for v, n in values.items())
+            print(f"  {key:<{width}}  {listed}", file=out)
+    if info.skipped:
+        print(f"Skipped    {len(info.skipped)}", file=out)
+        for item in info.skipped:
+            print(f"  {item.name}: {item.reason}", file=out)
+    return 0
+
+
+def _chunks(args: argparse.Namespace, out: TextIO) -> int:
+    chunks = _index(args).chunks(args.document)
+    if not chunks:
+        print(
+            "No chunks." if args.document is None else f"No chunks for {args.document}.", file=out
+        )
+        return 0
+    for chunk in chunks:
+        print(f"{chunk.id}  lines {_lines(chunk)}  {chunk.token_count} tokens", file=out)
+        _print_body(chunk, out, full=args.full)
+    return 0
+
+
+def _search(args: argparse.Namespace, out: TextIO) -> int:
+    filters = Filter()
+    for raw in args.filter or []:
+        filters = filters & _parse_filter(raw)
+    results = _index(args).search(args.query, limit=args.limit, filters=filters)
+    if not results:
+        print("No matches.", file=out)
+        return 0
+    for result in results:
+        chunk = result.chunk
+        print(f"{result.rank}. {result.score:.3f}  {chunk.id}  lines {_lines(chunk)}", file=out)
+        _print_body(chunk, out, full=args.full)
+    return 0
+
+
+def _parse_filter(raw: str) -> dict[str, object]:
+    raw = raw.strip()
+    if raw.startswith("{"):
+        try:
+            value = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON filter: {exc.msg}") from exc
+        if not isinstance(value, dict):
+            raise ValueError("A JSON filter must be an object")
+        return value
+    key, sep, value = raw.partition("=")
+    if not sep or not key.strip():
+        raise ValueError(f"Filter must be KEY=VALUE or a JSON object, got {raw!r}")
+    return {key.strip(): value.strip()}
+
+
+def _lines(chunk: Chunk) -> str:
+    if chunk.start_line == chunk.end_line:
+        return str(chunk.start_line)
+    return f"{chunk.start_line}-{chunk.end_line}"
+
+
+def _print_body(chunk: Chunk, out: TextIO, *, full: bool) -> None:
+    label = " > ".join(chunk.heading_path) or chunk.document
+    print(f"   {label}", file=out)
+    body = chunk.text.removeprefix(label + "\n\n")
+    lines = body.splitlines()
+    shown = lines if full else lines[:PREVIEW_LINES]
+    for line in shown:
+        print(f"   | {line}", file=out)
+    if len(shown) < len(lines):
+        print(f"   | ... {len(lines) - len(shown)} more lines", file=out)
+    print(file=out)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
