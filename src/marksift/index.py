@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker
+from .embeddings import Embedder, Vector
 from .filters import Filter, FilterSpec
 from .models import (
     Chunk,
@@ -24,7 +25,7 @@ from .models import (
     SkippedDocument,
     Step,
 )
-from .search import Query
+from .search import Query, normalize_phrase
 from .sources import FileSource, FolderSource, Source
 from .stores import MemoryStore, Store
 from .tokens import TokenCounter, estimate_tokens
@@ -35,7 +36,9 @@ if TYPE_CHECKING:
 SourceLike = Source | str | os.PathLike[str]
 Hook = Callable[[Step], None]
 
-_CHUNKER_KEY = "chunker"
+_INDEX_KEY = "index"
+SEARCH_MODES = ("keyword", "vector", "hybrid")
+RRF_K = 60  # reciprocal rank fusion constant
 
 
 class Index:
@@ -47,6 +50,10 @@ class Index:
 
     The index refreshes itself on first use. Call ``refresh()`` after files change.
     Chunking settings are ignored when a custom ``chunker`` is given.
+
+    With an ``embedder``, search is hybrid by default: keyword and vector results merged
+    with reciprocal rank fusion. Changing the embedder or chunking settings rebuilds the
+    index on the next refresh.
 
     Register hooks with ``on_event`` to receive a ``Step`` for every search and tool
     call. Steps hold queries, arguments and text only with ``capture_content=True``.
@@ -61,6 +68,8 @@ class Index:
         include_headings: bool = True,
         count_tokens: TokenCounter = estimate_tokens,
         store: Store | None = None,
+        embedder: Embedder | None = None,
+        search_mode: str | None = None,
         top_k: int = 5,
         capture_content: bool = False,
     ) -> None:
@@ -76,6 +85,10 @@ class Index:
             count_tokens=count_tokens,
         )
         self.store: Store = store if store is not None else MemoryStore()
+        self.embedder = embedder
+        self.search_mode = _check_mode(search_mode, embedder) or (
+            "hybrid" if embedder else "keyword"
+        )
         self.top_k = top_k
         self.count_tokens = count_tokens
         self.capture_content = capture_content
@@ -89,9 +102,9 @@ class Index:
     def refresh(self) -> RefreshReport:
         """Load all sources and update changed, new and removed documents."""
         documents, skipped = self._load()
-        fingerprint = _fingerprint(self.chunker)
+        fingerprint = _fingerprint(self.chunker, self.embedder)
         with self._lock:
-            rebuild = self.store.get_meta(_CHUNKER_KEY) != fingerprint
+            rebuild = self.store.get_meta(_INDEX_KEY) != fingerprint
             previous = self.store.document_hashes()
         known = {} if rebuild else previous
         stale = set(previous) - set(documents)
@@ -104,6 +117,7 @@ class Index:
                 continue
             (changed if name in previous else added).append(name)
             results.append(self.chunker.chunk(document))
+        vectors = self._embed(results)
 
         with self._lock:
             if rebuild:
@@ -111,10 +125,10 @@ class Index:
             else:
                 for name in stale:
                     self.store.remove(name)
-            for result in results:
+            for result, result_vectors in zip(results, vectors, strict=True):
                 _check_result(result)
-                self.store.add(result)
-            self.store.set_meta(_CHUNKER_KEY, fingerprint)
+                self.store.add(result, result_vectors)
+            self.store.set_meta(_INDEX_KEY, fingerprint)
             self._refreshed = True
             self._skipped = tuple(skipped)
 
@@ -137,25 +151,28 @@ class Index:
         *,
         limit: int | None = None,
         filters: Filter | FilterSpec | None = None,
+        mode: str | None = None,
     ) -> list[SearchResult]:
-        """Keyword search. Quoted phrases must match exactly. Filters apply before ranking."""
+        """Search in ``mode`` (default: the index's ``search_mode``).
+
+        Quoted phrases must match exactly, in every mode. Filters apply before ranking.
+        """
         limit = self.top_k if limit is None else limit
         if limit < 1:
             raise ValueError("limit must be at least 1")
+        mode = _check_mode(mode, self.embedder) or self.search_mode
         compiled = Filter.of(filters)
         parsed = Query.parse(query)
         self._ensure_refreshed()
         started, clock = time.time(), time.perf_counter()
-        with self._lock:
-            hits = self.store.keyword_search(
-                parsed, limit, compiled.matches_chunk if compiled else None
-            )
-        results = [
-            SearchResult(chunk=chunk, score=score, rank=i, mode="keyword", keyword_score=score)
-            for i, (chunk, score) in enumerate(hits, start=1)
-        ]
+        if mode == "keyword":
+            results = self._keyword(parsed, limit, compiled)
+        elif mode == "vector":
+            results = self._vector(parsed, limit, compiled)
+        else:
+            results = self._hybrid(parsed, limit, compiled)
         details: dict[str, object] = {
-            "mode": "keyword",
+            "mode": mode,
             "limit": limit,
             "filtered": bool(compiled),
             "results": [r.chunk.id for r in results],
@@ -172,8 +189,92 @@ class Index:
         *,
         limit: int | None = None,
         filters: Filter | FilterSpec | None = None,
+        mode: str | None = None,
     ) -> list[SearchResult]:
-        return await asyncio.to_thread(self.search, query, limit=limit, filters=filters)
+        return await asyncio.to_thread(self.search, query, limit=limit, filters=filters, mode=mode)
+
+    def _keyword(self, query: Query, limit: int, filters: Filter) -> list[SearchResult]:
+        with self._lock:
+            hits = self.store.keyword_search(
+                query, limit, filters.matches_chunk if filters else None
+            )
+        return [
+            SearchResult(chunk=c, score=s, rank=i, mode="keyword", keyword_score=s)
+            for i, (c, s) in enumerate(hits, start=1)
+        ]
+
+    def _vector(self, query: Query, limit: int, filters: Filter) -> list[SearchResult]:
+        assert self.embedder is not None
+        vector = self.embedder.embed_query(query.text)
+        phrases = query.phrases
+
+        def allowed(chunk: Chunk) -> bool:
+            if phrases:
+                text = normalize_phrase(chunk.text)
+                if not all(p in text for p in phrases):
+                    return False
+            return filters.matches_chunk(chunk)
+
+        with self._lock:
+            hits = self.store.vector_search(
+                vector, limit, allowed if (phrases or filters) else None
+            )
+        return [
+            SearchResult(chunk=c, score=s, rank=i, mode="vector", vector_score=s)
+            for i, (c, s) in enumerate(hits, start=1)
+        ]
+
+    def _hybrid(self, query: Query, limit: int, filters: Filter) -> list[SearchResult]:
+        """Reciprocal rank fusion of keyword and vector results."""
+        candidates = max(limit * 4, 20)
+        keyword = {r.chunk.id: r for r in self._keyword(query, candidates, filters)}
+        vector = {r.chunk.id: r for r in self._vector(query, candidates, filters)}
+
+        def fused_score(chunk_id: str) -> float:
+            return sum(1 / (RRF_K + r[chunk_id].rank) for r in (keyword, vector) if chunk_id in r)
+
+        def best_rank(chunk_id: str) -> int:
+            return min(r[chunk_id].rank for r in (keyword, vector) if chunk_id in r)
+
+        ids = sorted({*keyword, *vector}, key=lambda i: (-fused_score(i), best_rank(i)))
+        results = []
+        for rank, chunk_id in enumerate(ids[:limit], start=1):
+            k, v = keyword.get(chunk_id), vector.get(chunk_id)
+            results.append(
+                SearchResult(
+                    chunk=(k or v).chunk,  # type: ignore[union-attr]
+                    score=fused_score(chunk_id),
+                    rank=rank,
+                    mode="hybrid",
+                    keyword_score=k.score if k else None,
+                    vector_score=v.score if v else None,
+                )
+            )
+        return results
+
+    def _embed(self, results: list[ChunkResult]) -> list[list[Vector] | None]:
+        """Embed the chunks of changed documents in batches across documents."""
+        if self.embedder is None:
+            return [None] * len(results)
+        texts = [c.text for r in results for c in r.chunks]
+        limit = self.embedder.max_input_tokens
+        if limit:
+            too_long = sum(1 for r in results for c in r.chunks if c.token_count > limit)
+            if too_long:
+                warnings.warn(
+                    f"{too_long} chunks are longer than the embedder reads ({limit} tokens) "
+                    "and will be cut off. Use a smaller chunk_size.",
+                    stacklevel=3,
+                )
+        vectors = self.embedder.embed_documents(texts) if texts else []
+        if len(vectors) != len(texts):
+            raise ValueError(f"Embedder returned {len(vectors)} vectors for {len(texts)} texts")
+        grouped: list[list[Vector] | None] = []
+        position = 0
+        for result in results:
+            grouped.append(vectors[position : position + len(result.chunks)])
+            position += len(result.chunks)
+        return grouped
 
     def session(
         self,
@@ -259,7 +360,7 @@ class Index:
             chunks=len(chunks),
             tokens=sum(c.token_count for c in chunks),
             store=self.store.name,
-            embedder=None,
+            embedder=self.embedder.identifier if self.embedder else None,
             size_bytes=size,
             metadata={k: dict(c.most_common(max_values)) for k, c in sorted(values.items())},
             skipped=self._skipped,
@@ -315,9 +416,22 @@ def _resolve_sources(sources: Iterable[SourceLike]) -> tuple[Source, ...]:
     return tuple(resolved)
 
 
-def _fingerprint(chunker: Chunker) -> str:
-    fingerprint = getattr(chunker, "fingerprint", None)
-    return fingerprint if isinstance(fingerprint, str) else f"{type(chunker).__qualname__}"
+def _fingerprint(chunker: Chunker, embedder: Embedder | None) -> str:
+    """Identifies settings whose change requires rebuilding the index."""
+    chunking = getattr(chunker, "fingerprint", None)
+    if not isinstance(chunking, str):
+        chunking = type(chunker).__qualname__
+    return f"{chunking}|embedder={embedder.identifier if embedder else None}"
+
+
+def _check_mode(mode: str | None, embedder: Embedder | None) -> str | None:
+    if mode is None:
+        return None
+    if mode not in SEARCH_MODES:
+        raise ValueError(f"search mode must be one of {', '.join(SEARCH_MODES)}, not {mode!r}")
+    if mode != "keyword" and embedder is None:
+        raise ValueError(f"{mode} search needs an embedder")
+    return mode
 
 
 def _check_result(result: ChunkResult) -> None:

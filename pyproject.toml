@@ -22,6 +22,10 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+local = ["sentence-transformers>=3"]
+fast = ["numpy>=1.24"]
+
 [project.scripts]
 marksift = "marksift.cli:main"
 

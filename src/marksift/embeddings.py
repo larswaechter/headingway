@@ -1,0 +1,202 @@
+"""Embedders turn text into vectors for vector and hybrid search.
+
+Any object with ``identifier``, ``max_input_tokens``, ``embed_documents`` and
+``embed_query`` works. Two are built in: one for OpenAI-compatible servers (OpenAI,
+Ollama, LM Studio, vLLM, Text Embeddings Inference) and one that runs a
+``sentence-transformers`` model in this process.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import urllib.error
+import urllib.request
+from collections.abc import Sequence
+from typing import Any, Protocol, runtime_checkable
+
+Vector = list[float]
+
+
+class EmbeddingError(RuntimeError):
+    """An embedder could not produce vectors."""
+
+
+@runtime_checkable
+class Embedder(Protocol):
+    """Turns text into vectors.
+
+    ``identifier`` names the model and anything else that changes the vectors, such as
+    prefixes. When it changes, the index embeds everything again, because vectors from
+    different models cannot be compared. ``max_input_tokens`` is the longest input the
+    model reads in full, or ``None`` if unknown.
+    """
+
+    identifier: str
+    max_input_tokens: int | None
+
+    def embed_documents(self, texts: Sequence[str]) -> list[Vector]: ...
+
+    def embed_query(self, text: str) -> Vector: ...
+
+
+class OpenAICompatibleEmbedder:
+    """Embeddings from any server with an OpenAI-style ``/embeddings`` endpoint.
+
+    For Ollama: ``OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")``.
+    The API key is read from ``OPENAI_API_KEY`` if not given; local servers need none.
+    Some models expect prefixes, e.g. ``query_prefix="query: "`` and
+    ``document_prefix="passage: "`` for E5 models.
+    """
+
+    def __init__(
+        self,
+        model: str,
+        *,
+        base_url: str = "https://api.openai.com/v1",
+        api_key: str | None = None,
+        query_prefix: str = "",
+        document_prefix: str = "",
+        max_input_tokens: int | None = None,
+        batch_size: int = 32,
+        timeout: float = 120.0,
+    ) -> None:
+        if not model:
+            raise ValueError("model must not be empty")
+        if batch_size < 1:
+            raise ValueError("batch_size must be at least 1")
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY")
+        self.query_prefix = query_prefix
+        self.document_prefix = document_prefix
+        self.max_input_tokens = max_input_tokens
+        self.batch_size = batch_size
+        self.timeout = timeout
+
+    @property
+    def identifier(self) -> str:
+        return _identifier(self.model, self.query_prefix, self.document_prefix)
+
+    def embed_documents(self, texts: Sequence[str]) -> list[Vector]:
+        vectors: list[Vector] = []
+        for start in range(0, len(texts), self.batch_size):
+            batch = [self.document_prefix + t for t in texts[start : start + self.batch_size]]
+            vectors.extend(self._request(batch))
+        return vectors
+
+    def embed_query(self, text: str) -> Vector:
+        return self._request([self.query_prefix + text])[0]
+
+    def _request(self, texts: list[str]) -> list[Vector]:
+        body = json.dumps({"model": self.model, "input": texts}).encode()
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        request = urllib.request.Request(
+            f"{self.base_url}/embeddings", data=body, headers=headers, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                payload = json.loads(response.read())
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode(errors="replace")[:300]
+            raise EmbeddingError(
+                f"{self.base_url} returned {exc.code} for model {self.model!r}: {detail}"
+            ) from exc
+        except urllib.error.URLError as exc:
+            raise EmbeddingError(
+                f"Could not reach {self.base_url} ({exc.reason}). Is the server running?"
+            ) from exc
+        except TimeoutError as exc:
+            raise EmbeddingError(f"{self.base_url} did not answer within {self.timeout}s") from exc
+        try:
+            items = sorted(payload["data"], key=lambda item: item["index"])
+            vectors = [[float(x) for x in item["embedding"]] for item in items]
+        except (KeyError, TypeError, ValueError) as exc:
+            raise EmbeddingError(f"Unexpected response from {self.base_url}") from exc
+        if len(vectors) != len(texts):
+            raise EmbeddingError(
+                f"{self.base_url} returned {len(vectors)} vectors for {len(texts)} texts"
+            )
+        return vectors
+
+    def __repr__(self) -> str:
+        return f"OpenAICompatibleEmbedder({self.model!r}, base_url={self.base_url!r})"
+
+
+class SentenceTransformerEmbedder:
+    """Runs a ``sentence-transformers`` model in this process; text never leaves the machine.
+
+    Install with ``pip install "marksift[local]"``. The model downloads on first use.
+    E5 models get their ``query: `` and ``passage: `` prefixes automatically. Models
+    that need custom code only load with ``trust_remote_code=True``.
+    """
+
+    def __init__(
+        self,
+        model: str,
+        *,
+        device: str | None = None,
+        query_prefix: str | None = None,
+        document_prefix: str | None = None,
+        batch_size: int = 32,
+        trust_remote_code: bool = False,
+    ) -> None:
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError as exc:
+            raise ImportError(
+                "SentenceTransformerEmbedder needs sentence-transformers: "
+                'pip install "marksift[local]"'
+            ) from exc
+        e5 = "e5" in model.lower()
+        self.model_name = model
+        self.query_prefix = query_prefix if query_prefix is not None else ("query: " if e5 else "")
+        self.document_prefix = (
+            document_prefix if document_prefix is not None else ("passage: " if e5 else "")
+        )
+        self.batch_size = batch_size
+        self._model: Any = SentenceTransformer(
+            model, device=device, trust_remote_code=trust_remote_code
+        )
+        length = getattr(self._model, "max_seq_length", None)
+        self.max_input_tokens: int | None = int(length) if length else None
+
+    @property
+    def identifier(self) -> str:
+        return _identifier(self.model_name, self.query_prefix, self.document_prefix)
+
+    def embed_documents(self, texts: Sequence[str]) -> list[Vector]:
+        return self._encode([self.document_prefix + t for t in texts])
+
+    def embed_query(self, text: str) -> Vector:
+        return self._encode([self.query_prefix + text])[0]
+
+    def _encode(self, texts: list[str]) -> list[Vector]:
+        if not texts:
+            return []
+        vectors = self._model.encode(
+            texts, batch_size=self.batch_size, normalize_embeddings=True, show_progress_bar=False
+        )
+        return [[float(x) for x in v] for v in vectors]
+
+    def __repr__(self) -> str:
+        return f"SentenceTransformerEmbedder({self.model_name!r})"
+
+
+def normalize(vector: Sequence[float]) -> Vector:
+    """Scale to length 1, so cosine similarity is a dot product."""
+    length = math.sqrt(sum(x * x for x in vector))
+    if length == 0:
+        raise EmbeddingError("The embedder returned a zero vector")
+    return [x / length for x in vector]
+
+
+def _identifier(model: str, query_prefix: str, document_prefix: str) -> str:
+    parts = [model]
+    if query_prefix or document_prefix:
+        parts.append(f"query_prefix={query_prefix!r}")
+        parts.append(f"document_prefix={document_prefix!r}")
+    return " ".join(parts)

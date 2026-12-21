@@ -1,6 +1,12 @@
 """Agentic RAG over markdown files."""
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker, github_slug
+from .embeddings import (
+    Embedder,
+    EmbeddingError,
+    OpenAICompatibleEmbedder,
+    SentenceTransformerEmbedder,
+)
 from .filters import Filter, FilterSpec
 from .index import Index
 from .models import (
@@ -26,6 +32,8 @@ __all__ = [
     "ChunkResult",
     "Chunker",
     "Document",
+    "Embedder",
+    "EmbeddingError",
     "FileSource",
     "Filter",
     "FilterSpec",
@@ -34,9 +42,11 @@ __all__ = [
     "IndexInfo",
     "MarkdownChunker",
     "MemoryStore",
+    "OpenAICompatibleEmbedder",
     "RefreshReport",
     "RetrievalSession",
     "SearchResult",
+    "SentenceTransformerEmbedder",
     "Section",
     "SkippedDocument",
     "Step",

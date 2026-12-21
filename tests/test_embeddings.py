@@ -1,0 +1,245 @@
+import json
+import socketserver
+import sys
+import threading
+import types
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+from marksift import (
+    Document,
+    EmbeddingError,
+    Index,
+    OpenAICompatibleEmbedder,
+    TextSource,
+)
+from marksift.embeddings import Embedder, normalize
+
+# A toy embedder: each dimension is a concept, and synonyms share a dimension.
+CONCEPTS = [
+    {"warranty", "guarantee", "covered"},
+    {"refund", "money", "back"},
+    {"price", "cost", "costs", "euros"},
+    {"phone", "call", "ring", "number"},
+    {"error", "code", "fault"},
+]
+
+
+class ToyEmbedder:
+    def __init__(self, identifier="toy-v1", max_input_tokens=None):
+        self.identifier = identifier
+        self.max_input_tokens = max_input_tokens
+        self.embedded: list[str] = []
+
+    def _vector(self, text):
+        words = {w.strip(".,?!:|").lower() for w in text.split()}
+        return [float(len(words & group)) for group in CONCEPTS] + [0.01]
+
+    def embed_documents(self, texts):
+        self.embedded.extend(texts)
+        return [self._vector(t) for t in texts]
+
+    def embed_query(self, text):
+        return self._vector(text)
+
+
+DOCS = {
+    "warranty.md": "---\nlang: en\n---\n# Warranty\n\nThe hub has a warranty of 30 months.\n",
+    "refunds.md": "---\nlang: en\n---\n# Refunds\n\nRefunds are paid within 9 days.\n",
+    "preise.md": "---\nlang: de\n---\n# Preise\n\nGrower price 19 euros.\n",
+    "errors.md": "---\nlang: en\n---\n# Errors\n\nError BL-307 means too many sensors.\n",
+}
+
+
+def make_index(embedder=None, **kwargs):
+    return Index(TextSource(DOCS), embedder=embedder or ToyEmbedder(), **kwargs)
+
+
+def top(results):
+    return results[0].chunk.document if results else None
+
+
+def test_toy_embedder_satisfies_protocol():
+    assert isinstance(ToyEmbedder(), Embedder)
+
+
+def test_vector_search_finds_synonyms_keyword_misses():
+    index = make_index()
+    assert index.search("covered by guarantee", mode="keyword") == []
+    assert top(index.search("covered by guarantee", mode="vector")) == "warranty.md"
+
+
+def test_hybrid_is_default_with_embedder():
+    index = make_index()
+    assert index.search_mode == "hybrid"
+    results = index.search("guarantee")
+    assert results[0].mode == "hybrid"
+    assert top(results) == "warranty.md"
+    assert results[0].vector_score is not None
+
+
+def test_hybrid_combines_scores_from_both():
+    results = make_index().search("error BL-307")
+    first = results[0]
+    assert first.chunk.document == "errors.md"
+    assert first.keyword_score is not None and first.vector_score is not None
+    assert first.score == pytest.approx(2 / 61)
+
+
+def test_keyword_only_without_embedder():
+    index = Index(TextSource(DOCS))
+    assert index.search_mode == "keyword"
+    with pytest.raises(ValueError, match="needs an embedder"):
+        index.search("x", mode="vector")
+    with pytest.raises(ValueError, match="search mode"):
+        Index(TextSource(DOCS), search_mode="fuzzy")
+
+
+def test_filters_and_phrases_apply_to_vector_search():
+    index = make_index()
+    results = index.search("price", mode="vector", filters={"lang": "en"}, limit=10)
+    assert "preise.md" not in [r.chunk.document for r in results]
+    results = index.search('"too many sensors" guarantee', mode="vector", limit=10)
+    assert [r.chunk.document for r in results] == ["errors.md"]
+
+
+def test_refresh_embeds_only_changed_documents():
+    docs = dict(DOCS)
+
+    class Source:
+        def documents(self):
+            return [Document(n, t) for n, t in docs.items()]
+
+    embedder = ToyEmbedder()
+    index = Index(Source(), embedder=embedder)
+    index.refresh()
+    assert len(embedder.embedded) == 4
+    docs["refunds.md"] = "# Refunds\n\nMoney back within 5 days.\n"
+    index.refresh()
+    assert len(embedder.embedded) == 5
+    assert top(index.search("money back", mode="vector")) == "refunds.md"
+
+
+def test_changing_the_embedder_rebuilds():
+    index = make_index()
+    index.refresh()
+    index.embedder = ToyEmbedder("toy-v2")
+    report = index.refresh()
+    assert len(report.changed) == 4
+    assert index.info().embedder == "toy-v2"
+
+
+def test_dimension_mismatch_is_explained():
+    index = make_index()
+    index.refresh()
+    index.embedder.embed_query = lambda text: [1.0, 0.0]
+    with pytest.raises(EmbeddingError, match="dimensions"):
+        index.search("guarantee", mode="vector")
+
+
+def test_long_chunks_warn():
+    with pytest.warns(UserWarning, match="longer than the embedder reads"):
+        make_index(ToyEmbedder(max_input_tokens=3)).refresh()
+
+
+def test_normalize_rejects_zero_vectors():
+    assert normalize([3.0, 4.0]) == [0.6, 0.8]
+    with pytest.raises(EmbeddingError):
+        normalize([0.0, 0.0])
+
+
+@pytest.fixture
+def server():
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            requests.append(
+                {"path": self.path, "body": body, "auth": self.headers.get("Authorization")}
+            )
+            if body["model"] == "missing":
+                self.send_response(404)
+                self.end_headers()
+                self.wfile.write(b'{"error": "model not found"}')
+                return
+            data = [
+                {"index": i, "embedding": [float(len(t)), 1.0]} for i, t in enumerate(body["input"])
+            ]
+            payload = json.dumps({"data": list(reversed(data))}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    class LocalServer(HTTPServer):
+        def server_bind(self):  # skip the slow host name lookup in HTTPServer
+            socketserver.TCPServer.server_bind(self)
+            self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+
+    httpd = LocalServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_port}/v1", requests
+    httpd.shutdown()
+
+
+def test_openai_compatible_embedder(server):
+    url, requests = server
+    embedder = OpenAICompatibleEmbedder(
+        "bge-m3", base_url=url, api_key="secret", batch_size=2, document_prefix="passage: "
+    )
+    vectors = embedder.embed_documents(["a", "bb", "ccc"])
+    assert vectors == [[10.0, 1.0], [11.0, 1.0], [12.0, 1.0]]  # sorted by index, prefixed
+    assert [len(r["body"]["input"]) for r in requests] == [2, 1]
+    assert requests[0]["path"] == "/v1/embeddings"
+    assert requests[0]["auth"] == "Bearer secret"
+    assert embedder.embed_query("hi") == [2.0, 1.0]
+    assert "passage" in embedder.identifier
+
+
+def test_openai_compatible_embedder_errors(server):
+    url, _ = server
+    with pytest.raises(EmbeddingError, match="404"):
+        OpenAICompatibleEmbedder("missing", base_url=url, api_key="").embed_query("x")
+    with pytest.raises(EmbeddingError, match="Could not reach"):
+        OpenAICompatibleEmbedder("m", base_url="http://127.0.0.1:9/v1", api_key="").embed_query("x")
+
+
+def test_sentence_transformer_embedder_with_fake_module(monkeypatch):
+    class FakeModel:
+        max_seq_length = 512
+
+        def __init__(self, name, device=None, trust_remote_code=False):
+            self.trust_remote_code = trust_remote_code
+            self.seen = []
+
+        def encode(self, texts, **kwargs):
+            self.seen.extend(texts)
+            assert kwargs["normalize_embeddings"] is True
+            return [[1.0, 0.0] for _ in texts]
+
+    monkeypatch.setitem(
+        sys.modules, "sentence_transformers", types.SimpleNamespace(SentenceTransformer=FakeModel)
+    )
+    from marksift import SentenceTransformerEmbedder
+
+    embedder = SentenceTransformerEmbedder("intfloat/multilingual-e5-small")
+    assert embedder.max_input_tokens == 512
+    assert embedder._model.trust_remote_code is False
+    embedder.embed_documents(["text"])
+    embedder.embed_query("question")
+    assert embedder._model.seen == ["passage: text", "query: question"]
+    assert embedder.embed_documents([]) == []
+
+
+def test_sentence_transformer_embedder_explains_missing_package(monkeypatch):
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    from marksift import SentenceTransformerEmbedder
+
+    with pytest.raises(ImportError, match="marksift\\[local\\]"):
+        SentenceTransformerEmbedder("all-MiniLM-L6-v2")

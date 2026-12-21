@@ -3,15 +3,22 @@
 from __future__ import annotations
 
 import math
+import operator
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, Protocol, runtime_checkable
 
 from .chunking import ChunkResult
+from .embeddings import EmbeddingError, Vector, normalize
 from .models import Chunk, Document, Section
 from .search import Query, normalize_phrase, tokenize
 
 ChunkPredicate = Callable[[Chunk], bool]
+
+try:  # optional: much faster vector search
+    import numpy as _np
+except ImportError:  # pragma: no cover - depends on the environment
+    _np = None
 
 
 @runtime_checkable
@@ -22,8 +29,11 @@ class Store(Protocol):
 
     def document_hashes(self) -> dict[str, str]: ...
 
-    def add(self, result: ChunkResult) -> None:
-        """Add a document's sections and chunks, replacing any earlier version."""
+    def add(self, result: ChunkResult, vectors: Sequence[Vector] | None = None) -> None:
+        """Add a document's sections and chunks, replacing any earlier version.
+
+        ``vectors`` has one vector per chunk, in order, when an embedder is used.
+        """
         ...
 
     def remove(self, document: str) -> None: ...
@@ -42,6 +52,10 @@ class Store(Protocol):
 
     def keyword_search(
         self, query: Query, limit: int, predicate: ChunkPredicate | None = None
+    ) -> list[tuple[Chunk, float]]: ...
+
+    def vector_search(
+        self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None
     ) -> list[tuple[Chunk, float]]: ...
 
     def size_bytes(self) -> int | None: ...
@@ -67,13 +81,25 @@ class MemoryStore:
         self._postings: dict[str, dict[str, int]] = defaultdict(dict)
         self._total_length = 0
         self._next_order = 0
+        self._vectors: dict[str, Vector] = {}
+        self._matrix: Any = None
+        self._matrix_ids: list[str] = []
 
     def document_hashes(self) -> dict[str, str]:
         return {name: r.document.content_hash for name, r in self._results.items()}
 
-    def add(self, result: ChunkResult) -> None:
+    def add(self, result: ChunkResult, vectors: Sequence[Vector] | None = None) -> None:
+        if vectors is not None and len(vectors) != len(result.chunks):
+            raise ValueError(
+                f"{result.document.name}: got {len(vectors)} vectors for "
+                f"{len(result.chunks)} chunks"
+            )
         self.remove(result.document.name)
         self._results[result.document.name] = result
+        if vectors is not None:
+            for chunk, vector in zip(result.chunks, vectors, strict=True):
+                self._vectors[chunk.id] = normalize(vector)
+            self._matrix = None
         for chunk in result.chunks:
             counts = Counter(tokenize(chunk.text))
             self._chunks[chunk.id] = chunk
@@ -90,7 +116,10 @@ class MemoryStore:
         result = self._results.pop(document, None)
         if result is None:
             return
+        if any(chunk.id in self._vectors for chunk in result.chunks):
+            self._matrix = None
         for chunk in result.chunks:
+            self._vectors.pop(chunk.id, None)
             del self._chunks[chunk.id], self._order[chunk.id]
             self._total_length -= self._lengths.pop(chunk.id)
             for term in self._term_counts.pop(chunk.id):
@@ -141,6 +170,42 @@ class MemoryStore:
                 text = normalize_phrase(chunk.text)
                 if not all(phrase in text for phrase in query.phrases):
                     continue
+            if predicate is not None and not predicate(chunk):
+                continue
+            hits.append((chunk, score))
+            if len(hits) == limit:
+                break
+        return hits
+
+    def vector_search(
+        self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None
+    ) -> list[tuple[Chunk, float]]:
+        if not self._vectors or limit < 1:
+            return []
+        query = normalize(vector)
+        dimensions = len(next(iter(self._vectors.values())))
+        if len(query) != dimensions:
+            raise EmbeddingError(
+                f"Query vector has {len(query)} dimensions, the index has {dimensions}. "
+                "Was the embedder changed without a refresh?"
+            )
+        if _np is not None:
+            if self._matrix is None:
+                self._matrix_ids = list(self._vectors)
+                self._matrix = _np.asarray([self._vectors[i] for i in self._matrix_ids])
+            scores = self._matrix @ _np.asarray(query)
+            order = _np.argsort(-scores, kind="stable")
+            ranked = ((self._matrix_ids[i], float(scores[i])) for i in order)
+        else:
+            pairs = [
+                (chunk_id, sum(map(operator.mul, stored, query)))
+                for chunk_id, stored in self._vectors.items()
+            ]
+            pairs.sort(key=lambda item: (-item[1], self._order[item[0]]))
+            ranked = iter(pairs)
+        hits: list[tuple[Chunk, float]] = []
+        for chunk_id, score in ranked:
+            chunk = self._chunks[chunk_id]
             if predicate is not None and not predicate(chunk):
                 continue
             hits.append((chunk, score))
