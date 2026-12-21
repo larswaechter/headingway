@@ -24,6 +24,7 @@ All commands accept these:
 | `--embedder MODEL` | Embedding model for vector and hybrid search, e.g. `bge-m3` in Ollama |
 | `--embedder-url URL` | OpenAI-compatible server for `--embedder` (default: Ollama on this machine) |
 | `--keyword-weight W` | Weight of keyword matches in hybrid search (default 0.3) |
+| `--reranker MODEL` | Rerank results with this cross-encoder, e.g. `BAAI/bge-reranker-v2-m3` (needs the `local` extra) |
 
 ## `marksift info`
 

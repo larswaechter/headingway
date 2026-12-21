@@ -14,6 +14,7 @@ from .embeddings import EmbeddingError, OpenAICompatibleEmbedder
 from .filters import Filter
 from .index import Index
 from .models import Chunk
+from .rerankers import SentenceTransformerReranker
 from .sources import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, FileSource, FolderSource
 
 PREVIEW_LINES = 3
@@ -65,6 +66,12 @@ def _parser() -> argparse.ArgumentParser:
         default="http://localhost:11434/v1",
         metavar="URL",
         help="OpenAI-compatible server for --embedder (default: local Ollama)",
+    )
+    common.add_argument(
+        "--reranker",
+        metavar="MODEL",
+        help="rerank results with this cross-encoder, e.g. BAAI/bge-reranker-v2-m3 "
+        '(needs "marksift[local]")',
     )
 
     parser = argparse.ArgumentParser(
@@ -160,6 +167,7 @@ def _index(args: argparse.Namespace) -> Index:
             if args.embedder
             else None
         ),
+        reranker=SentenceTransformerReranker(args.reranker) if args.reranker else None,
     )
 
 

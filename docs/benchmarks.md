@@ -29,6 +29,20 @@ Recall@5 / MRR with `bge-m3` through Ollama:
 
 Hybrid is the default: it is the best on FastAPI, The Turing Way and the larger needle set, and it keeps exact matches that vector search alone loses as folders grow.
 
+## Reranking
+
+With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the held-back third of each question set (recall@5 / MRR):
+
+| Held-back questions | Hybrid | Hybrid + reranker |
+|---|:---:|:---:|
+| Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
+| FastAPI (91) | 0.89 / 0.75 | **0.92 / 0.81** |
+| FastAPI, in their own words (43) | 0.84 / 0.66 | **0.88 / 0.77** |
+| The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
+| The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
+
+Reranking took 1–4 s per search on a MacBook Air. See [Search and embedders](guides/search.md#reranking).
+
 ## Agents
 
 A model answering 70 Kalvesta questions with the `search`, `outline` and `read` tools, hybrid search:

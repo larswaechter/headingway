@@ -70,6 +70,18 @@ The Turing Way, 262 generated questions, top 5 results, `bge-m3`:
 | recall@5, later parts of split sections (126) | 0.86 | 0.87 | **0.94** |
 | recall@5, questions in their own words (114) | 0.76 | 0.87 | **0.89** |
 
+With a reranker (`BAAI/bge-reranker-v2-m3`, 20 candidates; `questions.py --reranker`), on the held-back test splits, recall@5 / MRR:
+
+| Held-back questions | Hybrid | Hybrid + reranker |
+|---|:---:|:---:|
+| Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
+| FastAPI (91) | 0.89 / 0.75 | **0.92 / 0.81** |
+| FastAPI, in their own words (43) | 0.84 / 0.66 | **0.88 / 0.77** |
+| The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
+| The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
+
+Reranking took 1–4 s per search on a MacBook Air.
+
 Needle test, 100 files (recall@5): keyword 0.58, vector 0.62, hybrid **0.68**; with the same wording as the docs, keyword and hybrid reach 1.00.
 
 Agent, 70 Kalvesta dev questions, hybrid search:

@@ -20,6 +20,7 @@ from .models import (
     SkippedDocument,
     Step,
 )
+from .rerankers import Reranker, SentenceTransformerReranker
 from .search_log import LoggedSearch, SearchLog
 from .sources import FileSource, FolderSource, Source, TextSource
 from .sqlite_store import SQLiteStore
@@ -49,10 +50,12 @@ __all__ = [
     "MemoryStore",
     "OpenAICompatibleEmbedder",
     "RefreshReport",
+    "Reranker",
     "RetrievalSession",
     "SearchLog",
     "SearchResult",
     "SentenceTransformerEmbedder",
+    "SentenceTransformerReranker",
     "SQLiteStore",
     "Section",
     "SkippedDocument",

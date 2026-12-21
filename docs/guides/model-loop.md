@@ -85,6 +85,8 @@ def ask(question: str, max_steps: int = 6) -> str:
     return "No answer within the step limit."
 ```
 
+A complete chat, with conversation history and OpenAI embeddings, is in [examples/openai_responses](https://github.com/larswaechter/marksift/tree/main/examples/openai_responses).
+
 ## Ollama and other compatible servers
 
 Local servers such as Ollama, vLLM and LM Studio speak the older Chat Completions format; `openai_tools()` returns definitions for it. Older OpenAI models accept it too. The example uses Ollama:

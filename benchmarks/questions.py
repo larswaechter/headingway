@@ -18,7 +18,7 @@ import hashlib
 import time
 from pathlib import Path
 
-from marksift import Index, OpenAICompatibleEmbedder
+from marksift import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
 from marksift.evaluation import RetrievalReport, evaluate_retrieval, load_cases
 
 
@@ -34,6 +34,10 @@ def main() -> None:
         "--keyword-weight", type=float, default=0.3, help="weight of keyword matches in hybrid"
     )
     parser.add_argument("--index", metavar="FILE", help="cache the index in a SQLite file")
+    parser.add_argument(
+        "--reranker", metavar="MODEL", help="also rerank, e.g. BAAI/bge-reranker-v2-m3"
+    )
+    parser.add_argument("--rerank-candidates", type=int, default=20, metavar="N")
     parser.add_argument(
         "--by",
         action="append",
@@ -66,11 +70,23 @@ def main() -> None:
     cases = [c for c in load_cases(args.corpus / "questions.yaml") if in_split(c.id, args.split)]
     modes = ["keyword", "vector", "hybrid"] if embedder else ["keyword"]
     reports = {mode: evaluate_retrieval(index, cases, k=args.k, mode=mode) for mode in modes}
+    timing = ""
+    if args.reranker:
+        index.reranker = SentenceTransformerReranker(args.reranker)
+        index.rerank_candidates = args.rerank_candidates
+        index.search("warm up")  # load the model before timing
+        clock = time.perf_counter()
+        reports[f"{modes[-1]}+rerank"] = evaluate_retrieval(index, cases, k=args.k, mode=modes[-1])
+        per_search = (time.perf_counter() - clock) / max(len(cases), 1)
+        timing = f", reranked {args.rerank_candidates} candidates in {per_search:.2f}s per search"
 
     first = reports[modes[0]]
     unscored = len(first.results) - len(first.scored)
     print(f"{len(index.chunks())} chunks, {len(cases)} questions ({unscored} without evidence)")
-    print(f"embedder: {embedder.identifier if embedder else 'none'}, indexed in {indexed:.1f}s\n")
+    print(
+        f"embedder: {embedder.identifier if embedder else 'none'}, indexed in {indexed:.1f}s"
+        f"{timing}\n"
+    )
     for label in args.by or ["kind"]:
         print(compare(reports, args.k, label) + "\n")
     if args.failures:

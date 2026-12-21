@@ -12,7 +12,7 @@ The core has two dependencies, `markdown-it-py` and `PyYAML`. Optional extras ad
 
 | Extra | Adds |
 |---|---|
-| `local` | Embedding models running in your own process (`sentence-transformers`) |
+| `local` | Embedding models and rerankers running in your own process (`sentence-transformers`) |
 | `fast` | numpy, for faster vector search in large folders |
 | `mcp` | The [MCP server](guides/mcp.md) for Claude Code, Cursor and others (Python 3.11+) |
 | `otel` | [OpenTelemetry tracing](guides/observability.md) |

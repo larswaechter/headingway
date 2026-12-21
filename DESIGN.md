@@ -201,6 +201,23 @@ Min-max normalization always gives the best keyword match a full score, however 
 
 Hybrid stays the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow. In the small Kalvesta folder, vector search alone is slightly ahead (5 vs. 2 misses); the extra misses are paraphrases where the question shares a word like "controller" or "hub" with many chunks.
 
+### Reranking
+
+Optional, in 0.1: `Index(reranker=..., rerank_candidates=20)`. The search fetches the top 20 candidates, a cross-encoder reads the query with each and keeps the best `limit` in its order. `Reranker` is a protocol (`identifier`, `rerank(query, texts)`); `SentenceTransformerReranker` runs one in process (extra `local`). Filters and quoted phrases apply before reranking; `score` becomes the reranker's, `keyword_score` and `vector_score` stay. Searches report `reranked` and `rerank_seconds`.
+
+Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranking takes 1–4 s per search on a MacBook Air) and checked once on the test splits, `bge-reranker-v2-m3`, recall@5 / MRR:
+
+| Held-back questions | Hybrid | Hybrid + reranker |
+|---|:---:|:---:|
+| Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
+| FastAPI (91) | 0.89 / 0.75 | **0.92 / 0.81** |
+| FastAPI, in their own words (43) | 0.84 / 0.66 | **0.88 / 0.77** |
+| The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
+| The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
+
+- Reading 512 instead of 1,024 tokens per chunk saved only 5 % of the time but changed the top 5 for 42 % of FastAPI questions, so `max_length` stays 1,024. Batches of 32 were slower than 16 on the Apple GPU.
+- Off by default: it needs a 2.3 GB model and seconds per search on a laptop.
+
 ## Storage
 
 - **In memory** (default): built on each start.
@@ -444,7 +461,7 @@ The core stays small. Provider SDKs, local embeddings and numeric acceleration a
 |---|---|
 | 0.1 | Retrieval only: sources including custom ones, chunking, both stores, keyword, vector and hybrid search, context helper, filters, index tree with `outline` and section `read` tools, search log, observability (hooks, OpenTelemetry), CLI with index inspection |
 | 0.2 | The full answer level: `Assistant` with both adapters, history, agentic, preload and preload + tools modes, `marksift ask`, streaming answers; link and wikilink following, OR in filters, tags on headings, returning parent sections for sibling matches |
-| 0.3 | Vector index for large folders, reranking |
+| 0.3 | Vector index for large folders |
 
 ## Index inspection
 

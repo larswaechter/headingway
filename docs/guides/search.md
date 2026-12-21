@@ -70,6 +70,43 @@ An embedder is any object with:
 - Embedding happens once per chunk; with an index file, only changed chunks are embedded again.
 - `pip install "marksift[fast]"` adds numpy, which speeds up vector search in large folders.
 
+## Reranking
+
+Search scores each chunk without reading it together with the question. A **reranker** (a cross-encoder) does: it reads the question and one chunk at a time and scores how well the chunk answers it. That is too slow for every chunk, so marksift reranks only the best candidates of the normal search:
+
+```text
+question -> hybrid search -> top 20 candidates -> reranker -> best 5
+```
+
+```python
+from marksift import Index, SentenceTransformerReranker
+
+index = Index(
+    "docs",
+    embedder=embedder,
+    reranker=SentenceTransformerReranker("BAAI/bge-reranker-v2-m3"),
+    rerank_candidates=20,  # default
+)
+```
+
+- Everything uses it: `search()`, `context()`, the `search` tool and the MCP server (`--reranker`).
+- Filters and quoted phrases apply before reranking.
+- `SearchResult.score` becomes the reranker's score; `keyword_score` and `vector_score` keep the search's own.
+- `SentenceTransformerReranker` runs in your process and needs the `local` extra. `BAAI/bge-reranker-v2-m3` is multilingual and about 2.3 GB; it downloads on first use.
+- For a hosted reranker, implement the `Reranker` protocol: an `identifier` and `rerank(query, texts)`, returning one score per text.
+
+Measured with `bge-m3` and `BAAI/bge-reranker-v2-m3`, 20 candidates, on the third of each question set that was not used to choose settings (recall@5 / MRR):
+
+| Held-back questions | Hybrid | Hybrid + reranker |
+|---|:---:|:---:|
+| Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
+| FastAPI (91) | 0.89 / 0.75 | **0.92 / 0.81** |
+| FastAPI, in their own words (43) | 0.84 / 0.66 | **0.88 / 0.77** |
+| The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
+| The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
+
+The reranker mainly moves the right section to the top, and helps most with questions in other words than the docs. The cost is time: on a MacBook Air (Apple GPU), reranking 20 candidates took 1 s per search on short chunks and about 4 s on FastAPI's and The Turing Way's longer ones. A server GPU is much faster. Use it where answers matter more than milliseconds, and measure on your own hardware.
+
 ## Measured
 
 Recall@5 with `bge-m3` on the Kalvesta test set (91 answerable questions):

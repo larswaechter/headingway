@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import os
 import threading
 import time
@@ -25,6 +26,7 @@ from .models import (
     SkippedDocument,
     Step,
 )
+from .rerankers import Reranker
 from .search import Query, normalize_phrase
 from .sources import FileSource, FolderSource, Source
 from .stores import MemoryStore, Store
@@ -60,6 +62,11 @@ class Index:
     ``index_path`` to keep the index, including vectors, in a SQLite file, so only
     changed documents are processed again.
 
+    With a ``reranker``, each search first finds ``rerank_candidates`` (default 20)
+    results, then the reranker reads the query with each of them and keeps the best
+    ``limit`` in its order. Slower, and usually better ranked. Filters and quoted phrases
+    apply before reranking.
+
     Register hooks with ``on_event`` to receive a ``Step`` for every search and tool
     call. Steps hold queries, arguments and text only with ``capture_content=True``.
     """
@@ -78,6 +85,8 @@ class Index:
         search_mode: str | None = None,
         keyword_weight: float = 0.3,
         top_k: int = 5,
+        reranker: Reranker | None = None,
+        rerank_candidates: int = 20,
         capture_content: bool = False,
     ) -> None:
         if not sources:
@@ -86,6 +95,8 @@ class Index:
             raise ValueError("top_k must be at least 1")
         if keyword_weight < 0:
             raise ValueError("keyword_weight must be at least 0")
+        if rerank_candidates < 1:
+            raise ValueError("rerank_candidates must be at least 1")
         if index_path is not None and store is not None:
             raise ValueError("Pass either index_path or store, not both")
         self.sources: tuple[Source, ...] = _resolve_sources(sources)
@@ -106,6 +117,8 @@ class Index:
             "hybrid" if embedder else "keyword"
         )
         self.top_k = top_k
+        self.reranker = reranker
+        self.rerank_candidates = rerank_candidates
         self.count_tokens = count_tokens
         self.capture_content = capture_content
         self._hooks: list[Hook] = []
@@ -186,19 +199,22 @@ class Index:
         parsed = Query.parse(query)
         self._ensure_refreshed()
         started, clock = time.time(), time.perf_counter()
+        reranker = self.reranker
+        fetch = max(limit, self.rerank_candidates) if reranker else limit
         if mode == "keyword":
-            results = self._keyword(parsed, limit, compiled)
+            results = self._keyword(parsed, fetch, compiled)
         elif mode == "vector":
-            results = self._vector(parsed, limit, compiled)
+            results = self._vector(parsed, fetch, compiled)
         else:
-            results = self._hybrid(parsed, limit, compiled)
-        details: dict[str, object] = {
-            "mode": mode,
-            "limit": limit,
-            "filtered": bool(compiled),
-            "results": [r.chunk.id for r in results],
-            "scores": [round(r.score, 4) for r in results],
-        }
+            results = self._hybrid(parsed, fetch, compiled)
+        details: dict[str, object] = {"mode": mode, "limit": limit, "filtered": bool(compiled)}
+        if reranker:
+            rerank_clock = time.perf_counter()
+            details["reranked"] = len(results)
+            results = _rerank(reranker, query, results, limit)
+            details["rerank_seconds"] = round(time.perf_counter() - rerank_clock, 4)
+        details["results"] = [r.chunk.id for r in results]
+        details["scores"] = [round(r.score, 4) for r in results]
         if self.capture_content:
             details["query"] = query
         self.emit(Step("search", "search", started, time.perf_counter() - clock, details))
@@ -476,6 +492,26 @@ class Index:
 
     def __repr__(self) -> str:
         return f"Index({', '.join(map(repr, self.sources))})"
+
+
+def _rerank(
+    reranker: Reranker, query: str, results: list[SearchResult], limit: int
+) -> list[SearchResult]:
+    """Order the candidates by the reranker's scores and keep the best ``limit``.
+
+    Ties keep the search's order. ``score`` becomes the reranker's score; the search's
+    own scores stay in ``keyword_score`` and ``vector_score``.
+    """
+    if not results:
+        return results
+    scores = reranker.rerank(query, [r.chunk.text for r in results])
+    if len(scores) != len(results):
+        raise ValueError(f"Reranker returned {len(scores)} scores for {len(results)} texts")
+    order = sorted(range(len(results)), key=lambda i: -scores[i])[:limit]
+    return [
+        dataclasses.replace(results[i], score=scores[i], rank=rank, rerank_score=scores[i])
+        for rank, i in enumerate(order, start=1)
+    ]
 
 
 def _resolve_sources(sources: Iterable[SourceLike]) -> tuple[Source, ...]:

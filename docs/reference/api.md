@@ -32,6 +32,12 @@ Everything below is importable from `marksift`, unless a module is named.
 
 ::: marksift.Embedder
 
+## Rerankers
+
+::: marksift.SentenceTransformerReranker
+
+::: marksift.Reranker
+
 ## Data
 
 ::: marksift.Document
