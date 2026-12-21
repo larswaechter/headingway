@@ -93,7 +93,7 @@ What it shows:
 - **`timeout`** bounds how long one question may keep calling tools. After it, tool calls tell the model to answer with what it has.
 - **`aexecute()`** runs the tool call in a worker thread, so a search never blocks the event loop.
 
-To link the citations in the answer to your docs site, see [Turning citations into links](model-loop.md#turning-citations-into-links).
+To check the citations in the answer and link them to your docs site, see [Checking and linking citations](model-loop.md#checking-and-linking-citations).
 
 ## Keeping the index up to date
 

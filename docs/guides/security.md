@@ -19,7 +19,7 @@ marksift marks tool results and `context()` text as reference material, tells th
 What your app should do:
 
 - Keep the line about reference material if you write your own system prompt instead of using `DEFAULT_INSTRUCTIONS`.
-- Check citations with `session.cited()` and `session.unknown()`, as in [Turning citations into links](model-loop.md#turning-citations-into-links).
+- Check citations with `session.cited()` and `session.unknown()`, as in [Checking and linking citations](model-loop.md#checking-and-linking-citations).
 - Treat the answer as untrusted text: escape HTML, and don't load images or links from it automatically.
 - Be careful with other tools in the same loop. A model that reads untrusted documents should not be able to send emails or change data without a check.
 

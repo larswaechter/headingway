@@ -24,4 +24,4 @@ More code to copy:
 
 - [A complete loop](guides/model-loop.md#a-complete-loop) for OpenAI, Ollama and Anthropic
 - [A FastAPI backend](guides/web-app.md#example-with-fastapi) with per-user filters and background refreshes
-- [Turning citations into links](guides/model-loop.md#turning-citations-into-links)
+- [Checking and linking citations](guides/model-loop.md#checking-and-linking-citations)

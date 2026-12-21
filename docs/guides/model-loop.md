@@ -180,14 +180,24 @@ The same loop for the three common APIs. Each stops when the model answers in te
         return "No answer within the step limit."
     ```
 
-## Turning citations into links
+## Checking and linking citations
 
-`DEFAULT_INSTRUCTIONS` asks the model to cite references in square brackets, such as `[support/warranty.md#warranty]`: a document name plus a heading anchor. A model can also make up a reference, or be [tricked into a wrong one](security.md#instructions-hidden-in-documents), so check them before you show them. The session knows what its tools returned:
+`DEFAULT_INSTRUCTIONS` asks the model to cite its sources in square brackets, as a document name plus a heading anchor:
 
-- `session.cited(answer)` lists the cited references the model really received.
-- `session.unknown(answer)` lists those it made up or never received.
+```text
+The warranty is 30 months [support/warranty.md#warranty].
+```
 
-Your app then turns the first into links to your docs site and removes the others:
+A model can also cite a source that does not exist or that it never read, for example because [a document told it to](security.md#instructions-hidden-in-documents). The session knows what its tools returned, so check the answer before you show it:
+
+```python
+session.cited(answer)  # ["support/warranty.md#warranty"]: the model received these
+session.unknown(answer)  # ["legal/approved.md#approved"]: made up, or never received
+```
+
+### Linking to your docs site
+
+Turn the sources the model received into links, and remove the others. `to_url()` depends on your site, so adapt it:
 
 ```python
 DOCS_URL = "https://docs.example.com"
@@ -209,18 +219,23 @@ def link_citations(answer: str, session) -> str:
     for ref in unknown:
         answer = answer.replace(f"[{ref}]", "[source not found]")
     return answer
-
-
-# In your loop, instead of returning the model's text as it is:
-return link_citations(response.output_text, session)
 ```
 
-- **What counts as received:** sections returned by `search` or `read`, and the sections and document around them. Headings listed by `outline` don't count, because the model has not seen their text. If the model read one part of a long section, the whole section counts.
-- **What it does not check:** whether the source supports the statement.
-- **Each question has its own session.** A source cited again from an earlier answer is unknown unless the model looked it up again.
-- `unknown()` recognizes references by an anchor (`#`) or a markdown file name. If your documents have other names, a made-up one without an anchor is not reported, but it is not in `cited()` either.
-- Anchors are the IDs you set in headings, such as `{ #install }`, and otherwise follow GitHub's rules (`github_slug()`). Most static site generators create the same anchors for simple headings; check a few of yours with punctuation or non-English characters.
-- Adapt `to_url()` to your site's URL scheme.
+Call `link_citations(answer, session)` on the model's final text, at the end of `ask()`. The answer from above becomes:
+
+```text
+The warranty is 30 months [support/warranty.md#warranty](https://docs.example.com/support/warranty/#warranty).
+```
+
+The anchors are the IDs you set in headings, such as `{ #install }`, and otherwise follow GitHub's rules (`github_slug()`). Most static site generators create the same ones for simple headings; check a few of yours with punctuation or non-English characters.
+
+### What the check covers
+
+- **It does not check whether the source supports the statement**, only that the model received it.
+- **Each question has its own session.** A source cited again from an earlier answer is unknown, unless the model looked it up again.
+- **Received** means that `search` or `read` returned text from the section. Citing the section or document around it is fine too. Headings from `outline` don't count, because the model has not seen their text. If the model read one part of a long section, the whole section counts.
+- **Two sources in one pair of brackets**, as in `[a.md#x, b.md#y]`, are checked one by one, but the code above neither links nor removes them.
+- **Document names without `.md`:** `unknown()` recognizes a reference by its anchor or its markdown file name, so it misses a made-up name that has neither.
 
 ## Other frameworks
 
