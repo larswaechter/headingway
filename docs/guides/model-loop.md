@@ -35,6 +35,8 @@ A session holds the limits and filters for one question. Create a new one for ev
 
 `execute()` never raises because of what the model sent. Unknown tools, bad arguments, unknown references and exhausted limits come back as a `ToolResult` with `is_error=True` and a message the model can act on.
 
+If the embedder fails during a hybrid search, the tool searches by keywords only and warns, so your chatbot keeps working. With `search_mode="vector"` there is nothing to fall back to, and the model is told that search is unavailable. Your own calls to `index.search()` raise an `EmbeddingError` instead.
+
 ## Instructions
 
 `DEFAULT_INSTRUCTIONS` is a short system prompt for answering from the docs:

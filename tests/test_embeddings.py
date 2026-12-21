@@ -172,6 +172,27 @@ def server():
             requests.append(
                 {"path": self.path, "body": body, "auth": self.headers.get("Authorization")}
             )
+            if body["model"].startswith("busy-"):  # busy-CODE-N: fail N times with CODE
+                _, code, times = body["model"].split("-")
+                if len(requests) <= int(times):
+                    self.send_response(int(code))
+                    self.send_header("Retry-After", "0")
+                    self.end_headers()
+                    self.wfile.write(b"slow down")
+                    return
+            if body["model"] == "quota":
+                self.send_response(429)
+                self.end_headers()
+                self.wfile.write(b'{"error": {"code": "insufficient_quota"}}')
+                return
+            if body["model"] == "dropped" and len(requests) == 1:
+                self.close_connection = True
+                return
+            if body["model"] == "garbage":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"<html>")
+                return
             if body["model"] == "missing":
                 self.send_response(404)
                 self.end_headers()
@@ -221,6 +242,53 @@ def test_openai_compatible_embedder_errors(server):
         OpenAICompatibleEmbedder("missing", base_url=url, api_key="").embed_query("x")
     with pytest.raises(EmbeddingError, match="Could not reach"):
         OpenAICompatibleEmbedder("m", base_url="http://127.0.0.1:9/v1", api_key="").embed_query("x")
+
+
+@pytest.mark.parametrize("model", ["busy-429-2", "busy-503-1", "dropped"])
+def test_temporary_errors_are_retried(server, model):
+    url, _ = server
+    assert OpenAICompatibleEmbedder(model, base_url=url).embed_documents(["a"]) == [[1.0, 1.0]]
+
+
+@pytest.mark.parametrize(
+    ("model", "retries", "requests_made"),
+    [("busy-429-9", 2, 3), ("busy-500-9", 0, 1), ("quota", 5, 1), ("missing", 5, 1)],
+)
+def test_other_errors_and_the_last_retry_are_raised(server, model, retries, requests_made):
+    url, requests = server
+    embedder = OpenAICompatibleEmbedder(model, base_url=url, max_retries=retries)
+    with pytest.raises(EmbeddingError, match="returned"):
+        embedder.embed_documents(["a"])
+    assert len(requests) == requests_made
+
+
+def test_queries_are_retried_only_once(server):
+    url, requests = server
+    with pytest.raises(EmbeddingError, match="429"):
+        OpenAICompatibleEmbedder("busy-429-9", base_url=url).embed_query("a")
+    assert len(requests) == 2  # a user is waiting
+
+
+def test_invalid_response_is_an_embedding_error(server):
+    url, _ = server
+    with pytest.raises(EmbeddingError, match="Unexpected response"):
+        OpenAICompatibleEmbedder("garbage", base_url=url).embed_query("a")
+
+
+def test_openai_key_from_the_environment_goes_only_to_openai(server, monkeypatch):
+    url, requests = server
+    monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
+    OpenAICompatibleEmbedder("m", base_url=url).embed_query("a")
+    assert requests[0]["auth"] is None
+    assert OpenAICompatibleEmbedder("m").api_key == "openai-secret"
+    for other in [
+        "http://api.openai.com/v1",  # not encrypted
+        "https://api.openai.com.example.org/v1",
+        "https://example.org/api.openai.com",
+    ]:
+        assert OpenAICompatibleEmbedder("m", base_url=other).api_key is None
+    assert OpenAICompatibleEmbedder("m", base_url="https://eu.api.openai.com/v1").api_key
+    assert OpenAICompatibleEmbedder("m", base_url=url, api_key="mine").api_key == "mine"
 
 
 def test_sentence_transformer_embedder_with_fake_module(monkeypatch):

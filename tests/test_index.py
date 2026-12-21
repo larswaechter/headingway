@@ -1,8 +1,17 @@
 import asyncio
+import threading
+import time
 
 import pytest
 
-from marksift import Document, Index, MarkdownChunker, SkippedDocument, TextSource
+from marksift import (
+    Document,
+    EmbeddingError,
+    Index,
+    MarkdownChunker,
+    SkippedDocument,
+    TextSource,
+)
 
 CARDS = """---
 tags: [Cards]
@@ -177,3 +186,104 @@ def test_invalid_arguments():
         make_index(top_k=0)
     with pytest.raises(TypeError):
         Index(42)
+
+
+class FlakyEmbedder:
+    """Returns a zero vector for texts with "broken", which cannot be stored."""
+
+    identifier = "flaky"
+    max_input_tokens = None
+
+    def __init__(self, delay=0.0):
+        self.delay = delay
+        self.embedded = 0
+
+    def embed_documents(self, texts):
+        time.sleep(self.delay)
+        self.embedded += len(texts)
+        return [[0.0, 0.0] if "broken" in t else [1.0, 0.5] for t in texts]
+
+    def embed_query(self, text):
+        return [1.0, 0.5]
+
+
+class Docs:
+    def __init__(self, **docs):
+        self.docs = docs
+
+    def documents(self):
+        return [Document(f"{name}.md", text) for name, text in self.docs.items()]
+
+
+@pytest.mark.parametrize("stored", ["memory", "sqlite"])
+def test_failed_refresh_leaves_the_index_unchanged(tmp_path, stored):
+    source = Docs(a="# A\n\nold apple\n", b="# B\n\nold banana\n", c="# C\n\ncherry\n")
+    index_path = tmp_path / "docs.sqlite" if stored == "sqlite" else None
+    index = Index(source, embedder=FlakyEmbedder(), index_path=index_path)
+    index.refresh()
+    before = index.chunks(), [ids(index.search(q)) for q in ("apple", "banana", "cherry")]
+
+    source.docs = {"a": "# A\n\nnew apple\n", "b": "# B\n\nbroken banana\n", "d": "# D\n"}
+    for _ in range(2):  # the second attempt must not think the documents are up to date
+        with pytest.raises(EmbeddingError):
+            index.refresh()
+        assert index.chunks() == before[0]
+        assert [ids(index.search(q)) for q in ("apple", "banana", "cherry")] == before[1]
+
+    source.docs["b"] = "# B\n\nnew banana\n"
+    report = index.refresh()
+    assert (report.added, report.changed, report.removed) == (
+        ("d.md",),
+        ("a.md", "b.md"),
+        ("c.md",),
+    )
+    assert "new banana" in index.search("banana", limit=1, mode="keyword")[0].chunk.text
+
+
+def test_simultaneous_first_searches_load_the_index_once():
+    embedder = FlakyEmbedder(delay=0.05)
+    index = Index(Docs(a="# A\n\napple\n", b="# B\n\nbanana\n"), embedder=embedder)
+    found = []
+    threads = [
+        threading.Thread(target=lambda: found.append(len(index.search("apple")))) for _ in range(8)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert found == [2] * 8
+    assert embedder.embedded == 2
+
+
+def test_simultaneous_refreshes_run_one_after_the_other():
+    embedder = FlakyEmbedder(delay=0.05)
+    index = Index(Docs(a="# A\n\napple\n"), embedder=embedder)
+    reports = []
+    threads = [threading.Thread(target=lambda: reports.append(index.refresh())) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sorted(len(r.added) for r in reports) == [0, 0, 0, 1]
+    assert embedder.embedded == 1
+
+
+def test_a_retried_refresh_embeds_only_what_is_missing():
+    class Fails(FlakyEmbedder):
+        down = True
+
+        def embed_documents(self, texts):
+            if self.embedded and self.down:
+                raise EmbeddingError("server went away")
+            return super().embed_documents(texts)
+
+    embedder = Fails()
+    index = Index(Docs(**{f"d{n}": f"# D{n}\n\ntext {n}\n" for n in range(300)}), embedder=embedder)
+    with pytest.raises(EmbeddingError):
+        index.refresh()
+    done = embedder.embedded
+    assert 0 < done < 300
+    embedder.down = False
+    index.refresh()
+    assert embedder.embedded == 300
+    assert len(index.chunks()) == 300

@@ -5,7 +5,9 @@ Example::
     {"tags": {"any": ["billing", "cards"]}, "lang": "de", "path": {"glob": "guides/**"}}
 
 Conditions on different fields are combined with AND. A field that is missing does not
-match, except under ``not``. Built-in fields: ``path`` (document name), ``folder`` and
+match, except under ``not`` and ``{"exists": False}``. If a document's frontmatter could not
+be read (it then has a ``frontmatter_error`` field), a missing field never matches, because
+its real value is unknown. Built-in fields: ``path`` (document name), ``folder`` and
 ``heading_path``; they take precedence over metadata fields with the same name.
 """
 
@@ -36,6 +38,9 @@ OPERATORS = (
     "glob",
     "exists",
 )
+FRONTMATTER_ERROR = "frontmatter_error"
+"""Metadata field with the reason why a document's frontmatter could not be read."""
+
 CASE_INSENSITIVE_FIELDS = frozenset({"tags"})
 
 _MISSING = object()
@@ -75,6 +80,8 @@ class Filter:
 
     def matches(self, fields: Mapping[str, Any]) -> bool:
         """Whether a mapping of field values passes the filter."""
+        if FRONTMATTER_ERROR in fields and any(field not in fields for field, _ in self._checks):
+            return False
         return all(check(fields.get(field, _MISSING)) for field, check in self._checks)
 
     def matches_chunk(self, chunk: Chunk) -> bool:

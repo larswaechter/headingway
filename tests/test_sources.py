@@ -51,7 +51,7 @@ def test_invalid_frontmatter_warns_and_keeps_document(tmp_path):
     write(tmp_path / "a.md", "---\ntags: [unclosed\n---\n# A\n")
     with pytest.warns(UserWarning, match="a.md"):
         (doc,) = FolderSource(tmp_path).documents()
-    assert doc.metadata == {}
+    assert list(doc.metadata) == ["frontmatter_error"]
 
 
 def test_invalid_utf8_is_skipped(tmp_path):
@@ -160,5 +160,12 @@ def test_yaml_alias_bomb_is_rejected_quickly():
         warnings.simplefilter("always")
         (document,) = TextSource({"bomb.md": text}).documents()
     assert time.perf_counter() - started < 2
-    assert document.metadata == {}
+    assert list(document.metadata) == ["frontmatter_error"]
     assert "more than 10,000 values" in str(caught[0].message)
+
+
+def test_impossible_date_in_frontmatter_does_not_fail_the_index():
+    text = "---\nupdated: 2026-02-30\n---\n# A\n"
+    with pytest.warns(UserWarning, match="a.md: invalid YAML"):
+        (document,) = TextSource({"a.md": text}).documents()
+    assert list(document.metadata) == ["frontmatter_error"]

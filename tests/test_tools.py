@@ -253,3 +253,63 @@ def test_unknown_references_suggest_close_visible_ones():
 
     hidden = session.execute("read", {"path": "sensors-plan.md"}).content
     assert "internal/" not in hidden  # hidden documents are never suggested
+
+
+class DownEmbedder:
+    identifier = "down"
+    max_input_tokens = None
+
+    def __init__(self, error):
+        self.error = error
+
+    def embed_documents(self, texts):
+        return [[1.0, 0.0] for _ in texts]
+
+    def embed_query(self, text):
+        raise self.error
+
+
+def test_search_falls_back_to_keywords_when_the_embedder_is_down():
+    from marksift import EmbeddingError
+
+    index = Index(TextSource(DOCS), embedder=DownEmbedder(EmbeddingError("no connection")))
+    steps = []
+    index.on_event(steps.append)
+    session = index.session(filters=PUBLIC)
+    with pytest.warns(UserWarning, match="keyword search instead: no connection"):
+        result = session.execute("search", {"query": "settings"})
+    assert not result.is_error
+    assert result.results and all(r.mode == "keyword" for r in result.results)
+    assert "internal/" not in result.content  # filters still apply
+    assert session.searches == 1
+    assert steps[-1].kind == "tool_call"
+    assert steps[-1].details["fallback"] == "keyword"
+    with pytest.raises(EmbeddingError):  # only tool calls fall back
+        index.search("settings")
+
+
+def test_vector_only_search_reports_an_unreachable_embedder_to_the_model():
+    from marksift import EmbeddingError
+
+    index = Index(
+        TextSource(DOCS),
+        embedder=DownEmbedder(EmbeddingError("secret-host refused")),
+        search_mode="vector",
+    )
+    with pytest.warns(UserWarning, match="secret-host refused"):
+        result = index.session().execute("search", {"query": "settings"})
+    assert result.is_error
+    assert "outline or read" in result.content
+    assert "secret-host" not in result.content
+
+
+def test_unexpected_errors_are_raised_but_still_reported_to_hooks():
+    index = Index(TextSource(DOCS), embedder=DownEmbedder(RuntimeError("bug")))
+    steps = []
+    index.on_event(steps.append)
+    session = index.session()
+    with pytest.raises(RuntimeError, match="bug"):
+        session.execute("search", {"query": "settings"})
+    assert steps[-1].details["ok"] is False
+    assert steps[-1].details["error"] == "RuntimeError"
+    assert session.trace == steps

@@ -57,11 +57,14 @@ from marksift import OpenAICompatibleEmbedder
 # Ollama, on this machine
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 
-# OpenAI (reads the key from the api_key argument or OPENAI_API_KEY)
+# OpenAI (reads OPENAI_API_KEY unless you pass api_key)
 embedder = OpenAICompatibleEmbedder("text-embedding-3-small")
 ```
 
-Options: `api_key`, `query_prefix` and `document_prefix` for models that need them, `max_input_tokens`, `batch_size` (32) and `timeout` (120 s).
+Options: `api_key`, `query_prefix` and `document_prefix` for models that need them, `max_input_tokens`, `batch_size` (32), `timeout` (120 s) and `max_retries` (5).
+
+- **API keys:** `OPENAI_API_KEY` is only sent to OpenAI. If another server needs a key, pass it as `api_key`.
+- **Retries:** rate limits, server errors and dropped connections are retried with growing pauses while indexing, and once for a search query. If a refresh still fails, calling `refresh()` again in the same process does not embed the finished texts again.
 
 ### In your own process
 

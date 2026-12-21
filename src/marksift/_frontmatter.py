@@ -26,7 +26,8 @@ def split_frontmatter(lines: list[str]) -> Frontmatter:
         return Frontmatter()
     try:
         data = yaml.load("\n".join(lines[1 : end - 1]), Loader=_LOADER)
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:
+        # ValueError: a date that does not exist, such as 2026-02-30
         first = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         return Frontmatter(body_start=end, error=f"invalid YAML frontmatter ({first})")
     if data is None:

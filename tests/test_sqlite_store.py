@@ -154,3 +154,23 @@ def test_keyword_weight(tmp_path):
     assert [(r.chunk.id, r.score) for r in hybrid] == [(r.chunk.id, r.score) for r in vector]
     with pytest.raises(ValueError, match="keyword_weight"):
         Index(TextSource({}), keyword_weight=-1)
+
+
+@pytest.mark.parametrize("table", ["documents", "meta", "users"])
+def test_other_databases_are_refused_and_left_alone(tmp_path, table):
+    path = tmp_path / "app.db"
+    with sqlite3.connect(path) as db:
+        db.execute(f"CREATE TABLE {table} (id INTEGER, body TEXT)")
+        db.execute(f"INSERT INTO {table} VALUES (1, 'customer data')")
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="not a marksift index"):
+        Index(TextSource({"a.md": "# A\n"}), index_path=path)
+    assert path.read_bytes() == before
+
+
+def test_files_that_are_not_databases_are_refused(tmp_path):
+    path = tmp_path / "notes.md"
+    path.write_text("# Notes\n\n" + "text " * 500)
+    with pytest.raises(ValueError, match="not a marksift index"):
+        SQLiteStore(path)
+    assert path.read_text().startswith("# Notes")

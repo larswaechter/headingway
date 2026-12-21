@@ -102,7 +102,7 @@ class Store(Protocol):
         ...
 
     def rollback(self) -> None:
-        """Undo the changes since the last commit, where the store can."""
+        """Undo the changes since the last commit."""
         ...
 
     def close(self) -> None:
@@ -118,10 +118,11 @@ class MemoryStore:
     def __init__(self, *, k1: float = 1.2, b: float = 0.75) -> None:
         self.k1 = k1
         self.b = b
-        self.clear()
         self._meta: dict[str, Any] = {}
+        self._reset()
+        self.commit()
 
-    def clear(self) -> None:
+    def _reset(self) -> None:
         self._results: dict[str, ChunkResult] = {}
         self._chunks: dict[str, Chunk] = {}
         # Ties are broken by document name, then position: the same documents always
@@ -135,6 +136,11 @@ class MemoryStore:
         self._matrix: Any = None
         self._matrix_ids: list[str] = []
 
+    def clear(self) -> None:
+        for name in self._results:
+            self._remember(name)
+        self._reset()
+
     def document_hashes(self) -> dict[str, str]:
         return {name: r.document.content_hash for name, r in self._results.items()}
 
@@ -144,11 +150,16 @@ class MemoryStore:
                 f"{result.document.name}: got {len(vectors)} vectors for "
                 f"{len(result.chunks)} chunks"
             )
+        # Before any change: a bad vector must not leave half a document behind.
+        normalized = None if vectors is None else [normalize(v) for v in vectors]
         self.remove(result.document.name)
+        self._insert(result, normalized)
+
+    def _insert(self, result: ChunkResult, vectors: Sequence[Vector] | None) -> None:
         self._results[result.document.name] = result
         if vectors is not None:
             for chunk, vector in zip(result.chunks, vectors, strict=True):
-                self._vectors[chunk.id] = normalize(vector)
+                self._vectors[chunk.id] = vector
             self._matrix = None
         for position, chunk in enumerate(result.chunks):
             counts = Counter(tokenize(chunk.text))
@@ -162,6 +173,10 @@ class MemoryStore:
                 self._postings[term][chunk.id] = count
 
     def remove(self, document: str) -> None:
+        self._remember(document)
+        self._delete(document)
+
+    def _delete(self, document: str) -> None:
         result = self._results.pop(document, None)
         if result is None:
             return
@@ -181,6 +196,8 @@ class MemoryStore:
         return self._meta.get(key)
 
     def set_meta(self, key: str, value: Any) -> None:
+        if self._old_meta is None:
+            self._old_meta = dict(self._meta)
         self._meta[key] = value
 
     def document(self, name: str) -> Document | None:
@@ -276,10 +293,28 @@ class MemoryStore:
         return None
 
     def commit(self) -> None:
-        pass
+        # Documents changed since the last commit, as they were before (None: not there).
+        self._undo: dict[str, tuple[ChunkResult, list[Vector] | None] | None] = {}
+        self._old_meta: dict[str, Any] | None = None
 
     def rollback(self) -> None:
-        pass
+        for name, before in self._undo.items():
+            self._delete(name)
+            if before is not None:
+                self._insert(*before)
+        if self._old_meta is not None:
+            self._meta = self._old_meta
+        self.commit()
+
+    def _remember(self, document: str) -> None:
+        if document in self._undo:
+            return
+        result = self._results.get(document)
+        if result is None:
+            self._undo[document] = None
+            return
+        vectors = [self._vectors[c.id] for c in result.chunks if c.id in self._vectors]
+        self._undo[document] = (result, vectors or None)
 
     def close(self) -> None:
         pass

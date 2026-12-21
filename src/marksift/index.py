@@ -40,6 +40,7 @@ SourceLike = Source | str | os.PathLike[str]
 Hook = Callable[[Step], None]
 
 _INDEX_KEY = "index"
+_EMBED_AT_ONCE = 256  # texts per embedder call; finished calls survive a failed refresh
 SEARCH_MODES = ("keyword", "vector", "hybrid")
 
 
@@ -122,14 +123,24 @@ class Index:
         self.count_tokens = count_tokens
         self.capture_content = capture_content
         self._hooks: list[Hook] = []
-        self._lock = threading.RLock()
+        self._lock = threading.RLock()  # guards the store
+        self._refresh_lock = threading.RLock()  # one refresh at a time; searches go on
+        self._embedded: dict[tuple[str, str], Vector] = {}  # left over from a failed refresh
         self._refreshed = False
         self._skipped: tuple[SkippedDocument, ...] = ()
 
     # Indexing
 
     def refresh(self) -> RefreshReport:
-        """Load all sources and update changed, new and removed documents."""
+        """Load all sources and update changed, new and removed documents.
+
+        If it fails, the index stays as it was. Searches continue during a refresh; a
+        second refresh waits for the first.
+        """
+        with self._refresh_lock:
+            return self._refresh()
+
+    def _refresh(self) -> RefreshReport:
         documents, skipped = self._load()
         fingerprint = _fingerprint(self.chunker, self.embedder)
         with self._lock:
@@ -145,7 +156,9 @@ class Index:
                 unchanged += 1
                 continue
             (changed if name in previous else added).append(name)
-            results.append(self.chunker.chunk(document))
+            result = self.chunker.chunk(document)
+            _check_result(result)
+            results.append(result)
         vectors = self._embed(results)
 
         with self._lock:
@@ -156,7 +169,6 @@ class Index:
                     for name in stale:
                         self.store.remove(name)
                 for result, result_vectors in zip(results, vectors, strict=True):
-                    _check_result(result)
                     self.store.add(result, result_vectors)
                 self.store.set_meta(_INDEX_KEY, fingerprint)
                 self.store.commit()
@@ -318,9 +330,20 @@ class Index:
                     "and will be cut off. Use a smaller chunk_size.",
                     stacklevel=3,
                 )
-        vectors = self.embedder.embed_documents(texts) if texts else []
-        if len(vectors) != len(texts):
-            raise ValueError(f"Embedder returned {len(vectors)} vectors for {len(texts)} texts")
+        # Finished vectors are kept until all are done, so a refresh retried after an
+        # error does not pay for them again.
+        model = self.embedder.identifier
+        missing = [t for t in dict.fromkeys(texts) if (model, t) not in self._embedded]
+        for start in range(0, len(missing), _EMBED_AT_ONCE):
+            batch = missing[start : start + _EMBED_AT_ONCE]
+            embedded = self.embedder.embed_documents(batch)
+            if len(embedded) != len(batch):
+                raise ValueError(
+                    f"Embedder returned {len(embedded)} vectors for {len(batch)} texts"
+                )
+            self._embedded.update(((model, t), v) for t, v in zip(batch, embedded, strict=True))
+        vectors = [self._embedded[model, t] for t in texts]
+        self._embedded = {}
         grouped: list[list[Vector] | None] = []
         position = 0
         for result in results:
@@ -473,8 +496,11 @@ class Index:
         self.close()
 
     def _ensure_refreshed(self) -> None:
-        if not self._refreshed:
-            self.refresh()
+        if self._refreshed:
+            return
+        with self._refresh_lock:
+            if not self._refreshed:  # another thread may have done it meanwhile
+                self.refresh()
 
     def _load(self) -> tuple[dict[str, Document], list[SkippedDocument]]:
         documents: dict[str, Document] = {}

@@ -10,11 +10,13 @@ from __future__ import annotations
 import difflib
 import json
 import time
+import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from ._text import split_lines
+from .embeddings import EmbeddingError
 from .filters import Filter, FilterSpec
 from .models import Chunk, SearchResult, Section, Step
 
@@ -166,23 +168,37 @@ class RetrievalSession:
         return self.timeout is not None and time.monotonic() - self._started > self.timeout
 
     def execute(self, name: str, arguments: str | Mapping[str, Any] | None = None) -> ToolResult:
-        """Run one tool call. ``arguments`` may be a JSON string or a mapping."""
+        """Run one tool call. ``arguments`` may be a JSON string or a mapping.
+
+        If the embedder fails during a hybrid search, the search uses keywords only and
+        warns. Other unexpected errors, such as a bug in a custom store, are raised.
+        """
         started, clock = time.time(), time.perf_counter()
         self.tool_calls += 1
+        details: dict[str, Any] = {"ok": True}
         try:
-            result = self._execute(name, arguments)
+            result = self._execute(name, arguments, details)
         except _ToolError as exc:
             result = ToolResult(name, str(exc), is_error=True)
-        details: dict[str, Any] = {"ok": not result.is_error}
+        except Exception as exc:
+            details.update(ok=False, error=type(exc).__name__)
+            if self.index.capture_content:
+                details["arguments"] = arguments
+            self._record(name, started, clock, details)
+            raise
+        details["ok"] = not result.is_error
         if result.results:
             details["results"] = [r.chunk.id for r in result.results]
         if self.index.capture_content:
             details["arguments"] = arguments
             details["content"] = result.content
+        self._record(name, started, clock, details)
+        return result
+
+    def _record(self, name: str, started: float, clock: float, details: dict[str, Any]) -> None:
         step = Step("tool_call", name, started, time.perf_counter() - clock, details)
         self.trace.append(step)
         self.index.emit(step)
-        return result
 
     async def aexecute(
         self, name: str, arguments: str | Mapping[str, Any] | None = None
@@ -192,7 +208,9 @@ class RetrievalSession:
 
         return await asyncio.to_thread(self.execute, name, arguments)
 
-    def _execute(self, name: str, arguments: str | Mapping[str, Any] | None) -> ToolResult:
+    def _execute(
+        self, name: str, arguments: str | Mapping[str, Any] | None, details: dict[str, Any]
+    ) -> ToolResult:
         if name not in self.tool_names:
             raise _ToolError(
                 f"Unknown tool {name!r}. Available tools: {', '.join(self.tool_names)}."
@@ -201,7 +219,7 @@ class RetrievalSession:
             raise _ToolError("Time limit reached. Answer now with what you have found.")
         args = _parse_arguments(arguments)
         if name == SEARCH:
-            return self._search(args)
+            return self._search(args, details)
         if name == OUTLINE:
             return self._outline(args)
         return self._read(args)
@@ -244,7 +262,7 @@ class RetrievalSession:
             },
         )
 
-    def _search(self, args: dict[str, Any]) -> ToolResult:
+    def _search(self, args: dict[str, Any], details: dict[str, Any]) -> ToolResult:
         query = args.get("query")
         if not isinstance(query, str) or not query.strip():
             raise _ToolError("search needs a 'query' with the words to look for.")
@@ -256,7 +274,20 @@ class RetrievalSession:
         limit = min(max(_as_int(args.get("limit"), "limit", self.index.top_k), 1), self.max_results)
         filters = self.filters & self._model_filter(args)
         self.searches += 1
-        results = self.index.search(query, limit=limit, filters=filters)
+        self.index._ensure_refreshed()  # outside the try: without an index there is no fallback
+        try:
+            results = self.index.search(query, limit=limit, filters=filters)
+        except EmbeddingError as exc:
+            if self.index.search_mode != "hybrid":
+                warnings.warn(f"marksift could not search: {exc}", stacklevel=2)
+                others = "outline or read" if self.outline_tool else "read"
+                raise _ToolError(
+                    f"Search is not available right now. Use {others}, "
+                    "or say that you could not search the documentation."
+                ) from exc
+            warnings.warn(f"marksift used keyword search instead: {exc}", stacklevel=2)
+            details["fallback"] = "keyword"
+            results = self.index.search(query, limit=limit, filters=filters, mode="keyword")
         if not results:
             return ToolResult(
                 SEARCH,

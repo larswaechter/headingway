@@ -24,6 +24,7 @@ from .stores import ChunkPredicate, MemoryStore
 
 SCHEMA_VERSION = 1  # bump when the tables change; older files are rebuilt
 
+_TABLES = ("chunks", "sections", "documents", "meta")
 _SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE documents (
@@ -66,7 +67,7 @@ class SQLiteStore:
     """Keeps the index in a SQLite file. Create it with ``Index(index_path=...)``.
 
     A file written by an incompatible version of marksift is emptied and rebuilt on the
-    next refresh.
+    next refresh. Any other existing file is refused with a ``ValueError`` and not changed.
     """
 
     name = "sqlite"
@@ -76,30 +77,58 @@ class SQLiteStore:
         if self.path.parent and not self.path.parent.exists():
             raise FileNotFoundError(f"Folder for the index file does not exist: {self.path.parent}")
         self._db = sqlite3.connect(self.path, check_same_thread=False)
-        self._db.execute("PRAGMA foreign_keys = ON")
         self._memory = MemoryStore()
-        self._prepare()
-        self._load()
+        try:
+            self._db.execute("PRAGMA foreign_keys = ON")
+            self._prepare()
+            self._load()
+        except BaseException:
+            self._db.close()
+            raise
         row = self._db.execute("SELECT COALESCE(MAX(position), 0) FROM documents").fetchone()
         self._next_position: int = row[0]
 
     # Setup
 
     def _prepare(self) -> None:
-        tables = {row[0] for row in self._db.execute("SELECT name FROM sqlite_master")}
-        version = None
-        if "meta" in tables:
-            row = self._db.execute("SELECT value FROM meta WHERE key = 'schema'").fetchone()
-            version = json.loads(row[0]) if row else None
-        if version == SCHEMA_VERSION:
-            return
-        with self._db:
-            for table in ("chunks", "sections", "documents", "meta"):
-                self._db.execute(f"DROP TABLE IF EXISTS {table}")
-            self._db.executescript(_SCHEMA)
-            self._db.execute(
-                "INSERT INTO meta (key, value) VALUES ('schema', ?)", (json.dumps(SCHEMA_VERSION),)
-            )
+        refused = ValueError(
+            f"{self.path} exists but is not a marksift index file, or is damaged. "
+            "Choose another path, or delete the file if it is an old index."
+        )
+        try:
+            tables = {
+                row[0]
+                for row in self._db.execute(
+                    "SELECT name FROM sqlite_master WHERE type != 'index' "
+                    "AND name NOT LIKE 'sqlite~_%' ESCAPE '~'"
+                )
+            }
+        except sqlite3.OperationalError:  # e.g. locked by another process
+            raise
+        except sqlite3.DatabaseError as exc:
+            raise refused from exc
+        if tables:
+            version = self._stored_version(tables)
+            if version is None:
+                raise refused
+            if version == json.dumps(SCHEMA_VERSION):
+                return
+        # One transaction, so a crash cannot leave a file without its schema version.
+        drops = "".join(f"DROP TABLE IF EXISTS {table};\n" for table in _TABLES)
+        self._db.executescript(
+            f"BEGIN;\n{drops}{_SCHEMA}"
+            f"INSERT INTO meta (key, value) VALUES ('schema', '{SCHEMA_VERSION}');\nCOMMIT;"
+        )
+
+    def _stored_version(self, tables: set[str]) -> str | None:
+        """The schema version of a marksift file, or ``None`` if another program wrote it."""
+        if "meta" not in tables or not tables <= set(_TABLES):
+            return None
+        columns = [row[1] for row in self._db.execute("PRAGMA table_info(meta)")]
+        if columns != ["key", "value"]:
+            return None
+        row = self._db.execute("SELECT value FROM meta WHERE key = 'schema'").fetchone()
+        return str(row[0]) if row else None
 
     def _load(self) -> None:
         sections: dict[str, list[Section]] = {}
@@ -147,6 +176,7 @@ class SQLiteStore:
             self._memory.add(result, vectors if has_vectors else None)  # type: ignore[arg-type]
         for key, value in self._db.execute("SELECT key, value FROM meta WHERE key != 'schema'"):
             self._memory.set_meta(key, _load_json(value))
+        self._memory.commit()
 
     # Writing
 
@@ -231,6 +261,7 @@ class SQLiteStore:
 
     def commit(self) -> None:
         self._db.commit()
+        self._memory.commit()
 
     def rollback(self) -> None:
         """Undo uncommitted changes in the file and reload, so memory matches the file."""

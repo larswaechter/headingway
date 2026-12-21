@@ -2,7 +2,7 @@ import datetime as dt
 
 import pytest
 
-from marksift import Chunk, Filter
+from marksift import Chunk, Filter, Index, TextSource
 
 
 def chunk(document="guides/setup.md", heading_path=("Setup",), **metadata):
@@ -116,3 +116,24 @@ def test_invalid_filters_raise(spec):
 def test_filter_must_be_a_dict():
     with pytest.raises(TypeError):
         Filter("lang=de")
+
+
+def test_documents_with_broken_frontmatter_never_match_by_a_missing_field():
+    broken = chunk(frontmatter_error="invalid YAML", team="docs")
+    assert not matches({"audience": {"not": "internal"}}, broken)
+    assert not matches({"audience": {"exists": False}}, broken)
+    assert not matches({"path": {"glob": "**"}, "audience": {"not": "internal"}}, broken)
+    assert matches({"team": {"not": "sales"}}, broken)  # known, e.g. passed by the source
+    assert matches({"path": {"glob": "guides/**"}}, broken)
+    assert matches({}, broken)
+
+
+@pytest.mark.filterwarnings("ignore:.*metadata ignored")
+def test_broken_frontmatter_does_not_expose_an_internal_document(tmp_path):
+    text = "---\naudience: internal\ntitle: a: b\n---\n# Pay\n\nsalary table\n"
+    public = {"audience": {"not": "internal"}}
+    for _ in range(2):  # built, then loaded from the file
+        with Index(TextSource({"pay.md": text}), index_path=tmp_path / "i.sqlite") as index:
+            assert index.search("salary", filters=public) == []
+            assert index.session(filters=public).execute("read", {"path": "pay.md"}).is_error
+            assert len(index.search("salary")) == 1

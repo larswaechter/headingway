@@ -102,7 +102,7 @@ There is no file watcher. Call `refresh()` when the content changes:
 - **On a schedule**, as in the example above. A refresh without changes takes milliseconds for typical docs, because only changed documents are processed.
 - **After a deploy or a CMS webhook**, if your docs change at known times.
 
-Searches keep answering from the current index while a refresh embeds new chunks; the new content appears when the refresh finishes. If a refresh fails, for example because the embedder is unreachable, the index stays as it was. Run one refresh at a time.
+Searches keep answering from the current index while a refresh embeds new chunks; the new content appears when the refresh finishes. If a refresh fails, for example because the embedder is unreachable, the index stays as it was. Within one process, refreshes wait for each other.
 
 ## Index files and several processes
 

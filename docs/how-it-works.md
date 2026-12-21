@@ -118,6 +118,7 @@ By default everything is kept in memory and rebuilt on each start. With `index_p
 
 - **Refresh** compares content hashes. Only new and changed documents are chunked and embedded again; removed ones are deleted.
 - **Changing the embedder or chunk settings** rebuilds the index on the next refresh, because vectors from different models cannot be compared.
-- **Writes are atomic:** a failed refresh leaves the file as it was. One process should write to an index file at a time.
+- **Writes are atomic:** a failed refresh leaves the index as it was, in memory and in the file. One process should write to an index file at a time.
+- **Other files are safe:** if `index_path` points to a file marksift did not create, it raises a `ValueError` and leaves the file alone.
 
 Why not a vector database? marksift is built for documentation: hundreds to tens of thousands of chunks. At that size, comparing every vector takes milliseconds, and SQLite ships with Python, so there is no server to run. The `outline` and `read` tools also need the section tree, which vector databases do not hold. If you need another backend, implement the `Store` protocol; it may still change before 0.1.

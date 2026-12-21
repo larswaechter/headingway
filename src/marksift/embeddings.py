@@ -8,15 +8,20 @@ Ollama, LM Studio, vLLM, Text Embeddings Inference) and one that runs a
 
 from __future__ import annotations
 
+import http.client
 import json
 import math
 import os
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Sequence
 from typing import Any, Protocol, runtime_checkable
 
 Vector = list[float]
+
+_RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 
 
 class EmbeddingError(RuntimeError):
@@ -49,7 +54,11 @@ class OpenAICompatibleEmbedder:
     """Embeddings from any server with an OpenAI-style ``/embeddings`` endpoint.
 
     For Ollama: ``OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")``.
-    The API key is read from ``OPENAI_API_KEY`` if not given; local servers need none.
+    For OpenAI itself, the API key is read from ``OPENAI_API_KEY`` if not given. Other
+    servers never get that key: pass ``api_key`` if they need one.
+
+    Rate limits, server errors and dropped connections are retried up to ``max_retries``
+    times when indexing, with growing pauses, and once for a search query.
     Some models expect prefixes, e.g. ``query_prefix="query: "`` and
     ``document_prefix="passage: "`` for E5 models.
     """
@@ -65,19 +74,25 @@ class OpenAICompatibleEmbedder:
         max_input_tokens: int | None = None,
         batch_size: int = 32,
         timeout: float = 120.0,
+        max_retries: int = 5,
     ) -> None:
         if not model:
             raise ValueError("model must not be empty")
         if batch_size < 1:
             raise ValueError("batch_size must be at least 1")
+        if max_retries < 0:
+            raise ValueError("max_retries must be at least 0")
         self.model = model
         self.base_url = base_url.rstrip("/")
-        self.api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY")
+        if api_key is None and _is_openai(self.base_url):
+            api_key = os.environ.get("OPENAI_API_KEY")
+        self.api_key = api_key
         self.query_prefix = query_prefix
         self.document_prefix = document_prefix
         self.max_input_tokens = max_input_tokens
         self.batch_size = batch_size
         self.timeout = timeout
+        self.max_retries = max_retries
 
     @property
     def identifier(self) -> str:
@@ -89,12 +104,24 @@ class OpenAICompatibleEmbedder:
         vectors: list[Vector] = []
         for start in range(0, len(texts), self.batch_size):
             batch = [self.document_prefix + t for t in texts[start : start + self.batch_size]]
-            vectors.extend(self._request(batch))
+            vectors.extend(self._embed(batch, self.max_retries, max_pause=60.0))
         return vectors
 
     def embed_query(self, text: str) -> Vector:
         """The vector of a search query, with ``query_prefix``."""
-        return self._request([self.query_prefix + text])[0]
+        # Someone is waiting for the results, so do not retry for long.
+        return self._embed([self.query_prefix + text], min(self.max_retries, 1), max_pause=2.0)[0]
+
+    def _embed(self, texts: list[str], retries: int, max_pause: float) -> list[Vector]:
+        for attempt in range(retries + 1):
+            try:
+                return self._request(texts)
+            except _TemporaryError as exc:
+                if attempt == retries:
+                    raise
+                pause = exc.retry_after if exc.retry_after is not None else 2.0**attempt
+                time.sleep(min(pause, max_pause))
+        raise AssertionError("unreachable")
 
     def _request(self, texts: list[str]) -> list[Vector]:
         body = json.dumps({"model": self.model, "input": texts}).encode()
@@ -106,20 +133,27 @@ class OpenAICompatibleEmbedder:
         )
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                payload = json.loads(response.read())
+                raw = response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode(errors="replace")[:300]
             hint = f" With Ollama, run: ollama pull {self.model}" if exc.code == 404 else ""
-            raise EmbeddingError(
+            message = (
                 f"{self.base_url} returned {exc.code} for model {self.model!r}: {detail}{hint}"
-            ) from exc
+            )
+            # OpenAI also answers 429 when the account has no credit left.
+            if exc.code in _RETRY_STATUS and "insufficient_quota" not in detail:
+                raise _TemporaryError(message, _seconds(exc.headers.get("Retry-After"))) from exc
+            raise EmbeddingError(message) from exc
         except urllib.error.URLError as exc:
             raise EmbeddingError(
                 f"Could not reach {self.base_url} ({exc.reason}). Is the server running?"
             ) from exc
         except TimeoutError as exc:
             raise EmbeddingError(f"{self.base_url} did not answer within {self.timeout}s") from exc
+        except (http.client.HTTPException, ConnectionError) as exc:
+            raise _TemporaryError(f"{self.base_url} closed the connection ({exc!r})") from exc
         try:
+            payload = json.loads(raw)
             items = sorted(payload["data"], key=lambda item: item["index"])
             vectors = [[float(x) for x in item["embedding"]] for item in items]
         except (KeyError, TypeError, ValueError) as exc:
@@ -132,6 +166,27 @@ class OpenAICompatibleEmbedder:
 
     def __repr__(self) -> str:
         return f"OpenAICompatibleEmbedder({self.model!r}, base_url={self.base_url!r})"
+
+
+class _TemporaryError(EmbeddingError):
+    """An error that may go away by itself, such as a rate limit."""
+
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def _is_openai(base_url: str) -> bool:
+    url = urllib.parse.urlsplit(base_url)
+    host = url.hostname or ""
+    return url.scheme == "https" and (
+        host == "api.openai.com" or host.endswith(".api.openai.com")  # regions, e.g. eu.
+    )
+
+
+def _seconds(retry_after: str | None) -> float | None:
+    """The ``Retry-After`` header in seconds; ``None`` if missing or a date."""
+    return float(retry_after) if retry_after and retry_after.strip().isdecimal() else None
 
 
 class SentenceTransformerEmbedder:

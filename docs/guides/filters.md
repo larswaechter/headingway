@@ -28,7 +28,8 @@ session = index.session(filters={"audience": {"not": "internal"}})
 | Exists | `{"exists": True}` |
 
 - Conditions on different fields are combined with AND.
-- A missing field does not match, except under `not`. For access control, prefer `"audience": "public"` over `{"not": "internal"}`, so a file someone forgot to label stays hidden.
+- A missing field does not match, except under `not` and `{"exists": False}`. For access control, prefer `"audience": "public"` over `{"not": "internal"}`, so a file someone forgot to label stays hidden.
+- If a file's frontmatter cannot be read, marksift warns and gives it a `frontmatter_error` field instead of its metadata. Filters on fields it lacks then never match, not even with `not`, so a typo in the frontmatter does not expose a file. List such files with `{"frontmatter_error": {"exists": True}}`.
 - `tags` compare case-insensitively, and `tags: a, b` in frontmatter equals a list.
 - Unknown operators raise a `ValueError`, so a typo never silently shows everything.
 - Filters apply before ranking, so the top results always come from the allowed chunks.

@@ -221,9 +221,13 @@ Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranki
 ## Storage
 
 - **In memory** (default): built on each start.
-- **Index file** (`index_path`): one SQLite file holding documents, sections, chunks and vectors (float32). On open, the file is loaded into memory and searched there, so results are identical to the in-memory index. Changes are written in one transaction per refresh; a failed refresh leaves the file as it was. A file from an incompatible marksift version is rebuilt.
+- **Index file** (`index_path`): one SQLite file holding documents, sections, chunks and vectors (float32). On open, the file is loaded into memory and searched there, so results are identical to the in-memory index. Changes are written in one transaction per refresh; a failed refresh leaves the file as it was. A file from an incompatible marksift version is rebuilt. Any other existing file is refused with a `ValueError`: it is only taken for ours if it holds no tables but marksift's and a schema version in `meta`.
+- **Failed refreshes** change nothing in either store. The in-memory store keeps the previous version of each changed document until the commit, and puts it back on rollback.
+- **One refresh at a time** per index, behind its own lock, so simultaneous first searches embed the documents once while later searches go on during a refresh.
+- **Embedding errors:** rate limits, server errors and dropped connections are retried (5 times when indexing, once for a query, because a user is waiting). Texts are embedded 256 at a time, and finished vectors are kept in memory after a failure, so a retry in the same process does not pay for them again. They are not written to the file early: that would break the all-or-nothing refresh.
 - Measured: the 100-file needle set (1,300 chunks, bge-m3) takes 41 s to index the first time and 0.1 s on later starts; the file is 7 MB.
 - One process should write to an index file at a time.
+- **API keys:** `OPENAI_API_KEY` is sent only to `api.openai.com` and its regional hosts, over HTTPS. Other servers get a key only when it is passed as `api_key`.
 
 ### Why SQLite and not a vector database
 
@@ -252,6 +256,7 @@ A custom source is an interface that yields documents, each with a name, text an
 - **Metadata** comes from frontmatter or from the source, and is used by filters.
 - **Safety:** links leading outside a folder are not followed, and the read tool returns only indexed documents.
 - **Bad files** that cannot be decoded are skipped and reported.
+- **Unreadable frontmatter:** the document stays searchable, with a `frontmatter_error` field instead of its metadata. Filters on fields it lacks never match it, not even under `not`, because the real value is unknown: `{"audience": {"not": "internal"}}` must not show an internal file with a typo in its YAML. Skipping such files was the alternative, but one typo would then remove a page for everyone.
 
 ## Filters
 
@@ -368,6 +373,7 @@ docs/                          folder
 | Preload only | none |
 
 - **One search tool.** It uses hybrid search when an embedder is set. Models choose poorly between similar tools, and fused results usually beat either method alone. Splitting can be tested later with the evaluation set.
+- **Embedder down:** the search tool falls back to keywords, with a warning and `fallback` in the tool call's step. `index.search()` still raises, so the application decides there. Other unexpected errors are raised too, but the step is reported first.
 - **Quoted phrases** in the query (`"ERR_402"`) must match exactly, for error codes and names.
 - **`limit`** defaults to `top_k` and is capped by `max_results` and the token budget.
 - **Not for the model:** score thresholds, fusion weights and chunk settings. An optional `mode` parameter (keyword, vector, hybrid) can be switched on for experiments; it is off by default.

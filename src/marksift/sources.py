@@ -10,6 +10,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from ._frontmatter import split_frontmatter
 from ._text import glob_to_regex, split_lines
+from .filters import FRONTMATTER_ERROR
 from .models import Document, SkippedDocument
 
 DEFAULT_INCLUDE: tuple[str, ...] = ("**/*.md",)
@@ -193,6 +194,7 @@ def _make_document(name: str, text: str, metadata: Mapping[str, Any]) -> Documen
     frontmatter = split_frontmatter(split_lines(text))
     if frontmatter.error:
         warnings.warn(f"{name}: {frontmatter.error}; metadata ignored", stacklevel=3)
+        metadata = {FRONTMATTER_ERROR: frontmatter.error, **metadata}
     return Document(name, text, {**frontmatter.metadata, **metadata})
 
 
