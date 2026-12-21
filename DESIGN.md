@@ -429,11 +429,16 @@ Tests run without an API key. Automated checks run on every change.
 
 ## Evaluation
 
-Retrieval and answers are measured separately, to show which part caused a failure. Retrieval evaluation is built together with the first version of search.
+Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality and comparisons with other libraries follow once the `Assistant` exists.
+
+### Corpora
+
+- **Real markdown docs** whose license allows reuse (for example Kubernetes or FastAPI docs). Check each license before adding anything to the repository.
+- **A made-up corpus,** such as an invented company handbook, so the model cannot answer from training data. Well-known docs are in most models' training data and flatter every system.
 
 ### Test set
 
-30-50 questions over a real markdown folder, each with the section that holds the answer and a short correct answer. Include:
+30-50 questions per corpus to start, each with the section that holds the answer, the evidence text and a short correct answer. Include:
 
 - Simple lookups
 - Questions worded differently from the files
@@ -441,28 +446,68 @@ Retrieval and answers are measured separately, to show which part caused a failu
 - Follow-ups that depend on earlier messages
 - Questions the files cannot answer
 
+The set can be grown with generated questions (Hugging Face cookbook method): a model writes a question and answer from a chunk, and critic prompts rate groundedness, relevance and whether the question stands alone, from 1 to 5. Keep only questions rated 4 or higher on all three. Generated questions reuse the files' wording and favour keyword search, so mix them with hand-written ones and report both separately.
+
+### Markdown needle test
+
+Synthetic, needs no labelling, and runs as an automated test:
+
+- Plant made-up facts in a markdown folder, varying folder size, position in the file and heading depth.
+- **Chains across files:** file A points to B, B to C, and the answer is in C. This tests whether the agent loop follows several steps.
+- Score retrieval for single facts and the share of hops found for chains.
+
 ### Metrics
 
 | Level | Metric | What it tells us |
 |---|---|---|
-| Retrieval | Recall@5 | Was the right section in the top 5? |
-| Retrieval | MRR | How high was it ranked? |
+| Retrieval | Evidence recall@5 | Does the text of the top 5 results contain the evidence? |
+| Retrieval | MRR | How high was the evidence ranked? |
 | Answer | Correctness | Does it match the expected answer? |
 | Answer | Faithfulness | Is every claim supported by the retrieved text? |
 | Answer | Citation accuracy | Does the cited section support the claim? |
 | Answer | Refusal accuracy | Does it say "not found" when it should, and only then? |
 | Cost | Latency, tokens, model calls | What does the accuracy cost? |
 
+Retrieval is scored by evidence text, not chunk ids, because systems chunk differently and ids are not comparable between them.
+
+### Comparisons
+
+All systems run under the same conditions: the same answering model, embedding model, judge and token budget for retrieved text.
+
+| System | Shows |
+|---|---|
+| No retrieval | How much the model knows from training |
+| Simple RAG: fixed-size chunks, vector search | The common baseline |
+| LlamaIndex and LangChain with their markdown splitting | Established libraries |
+| Everything in the prompt, if the corpus fits | Upper bound for small folders |
+| marksift: preload, agentic, preload + tools | Our modes, and whether the agent loop pays off |
+
+Within marksift we also compare keyword, vector and hybrid search, and settings such as chunk size and `top_k`.
+
+### Judging
+
+- The judge compares the answer with the reference answer on a 1-5 rubric with a description for each level, and writes its reasoning before the score.
+- The judge is from a different model family than the answering model.
+- Check about 20 verdicts by hand before trusting it.
+
 ### Running it
 
-- Retrieval metrics need no model. Run them on every change.
-- A second model judges answers against a narrow rubric. Check about 20 verdicts by hand before trusting it.
+- Retrieval metrics and the needle test need no model. Run them on every change.
 - Repeat answer runs, because results vary. With 50 questions one question is 2 points, so small differences are mostly noise.
-- Compare keyword, vector, hybrid, single-search and agentic on the same questions.
 - Keep a third of the questions aside and do not tune on them.
-- Write or edit questions by hand. Generated ones tend to reuse the files' wording and flatter retrieval.
 
-Public benchmarks (BEIR, HotpotQA) are not markdown, so our own set matters more. Ragas and DeepEval offer ready-made answer metrics.
+### Public benchmarks
+
+None is markdown, so our own benchmark matters more. Later, for credibility:
+
+- **BEIR** (retrieval only) as a sanity check for our search.
+- **FRAMES** (multi-step questions over 2-15 Wikipedia articles) to show the agent loop helps.
+
+FEVER, RAGTruth, RULER and long-context needle tests measure other things. Ragas and DeepEval offer ready-made answer metrics.
+
+### Publishing
+
+A `benchmarks/` folder with scripts, fixed versions and settings. A results table in the README that others can reproduce.
 
 ## Further decisions
 
