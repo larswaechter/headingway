@@ -1,0 +1,155 @@
+import sqlite3
+from datetime import date
+
+import pytest
+
+from marksift import Document, Index, SQLiteStore, TextSource
+
+
+class ToyEmbedder:
+    identifier = "toy"
+    max_input_tokens = None
+
+    def __init__(self):
+        self.calls = 0
+
+    def _vector(self, text):
+        return [text.lower().count(w) + 0.01 for w in ("warranty", "refund", "price")]
+
+    def embed_documents(self, texts):
+        self.calls += len(texts)
+        return [self._vector(t) for t in texts]
+
+    def embed_query(self, text):
+        return self._vector(text)
+
+
+class MutableSource:
+    def __init__(self, docs):
+        self.docs = docs
+
+    def documents(self):
+        return [Document(n, t, m) for n, (t, m) in self.docs.items()]
+
+
+DOCS = {
+    "warranty.md": (
+        "# Warranty\n\nThe warranty lasts 30 months.\n\n## Claims\n\nSend a photo.\n",
+        {"lang": "en", "updated": date(2026, 3, 1)},
+    ),
+    "refunds.md": ("# Refunds\n\nRefund within 9 days.\n", {"lang": "en", "tags": ["billing"]}),
+    "preise.md": ("# Preise\n\nDer price ist 19 Euro.\n", {"lang": "de"}),
+}
+
+
+def test_index_file_survives_restart(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    source = MutableSource(dict(DOCS))
+    first = Index(source, index_path=path)
+    expected = [(r.chunk.id, r.score) for r in first.search("warranty photo")]
+    first.close()
+
+    second = Index(source, index_path=path)
+    report = second.refresh()
+    assert report.unchanged == 3
+    assert not report.added and not report.changed
+    assert [(r.chunk.id, r.score) for r in second.search("warranty photo")] == expected
+    assert second.chunks() == first.chunks()
+    assert second.sections() == first.sections()
+    assert second.document("refunds.md").metadata["tags"] == ["billing"]
+    info = second.info()
+    assert info.store == "sqlite" and info.size_bytes > 0
+    second.close()
+
+
+def test_only_changed_documents_are_embedded_again(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    docs = dict(DOCS)
+    embedder = ToyEmbedder()
+    with Index(MutableSource(docs), index_path=path, embedder=embedder) as index:
+        index.refresh()
+    assert embedder.calls == 4
+
+    docs["refunds.md"] = ("# Refunds\n\nRefund within 5 days.\n", {})
+    del docs["preise.md"]
+    embedder = ToyEmbedder()
+    with Index(MutableSource(docs), index_path=path, embedder=embedder) as index:
+        report = index.refresh()
+        assert report.changed == ("refunds.md",)
+        assert report.removed == ("preise.md",)
+        assert embedder.calls == 1
+        assert index.search("warranty", mode="vector")[0].chunk.document == "warranty.md"
+        assert index.search("refund", mode="vector")[0].chunk.text.endswith("5 days.")
+
+
+def test_filters_work_after_reload(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    Index(MutableSource(dict(DOCS)), index_path=path).refresh()
+    index = Index(MutableSource(dict(DOCS)), index_path=path)
+    index.refresh()
+    hits = index.search("price warranty refund", filters={"updated": {"after": "2026-01-01"}})
+    assert {r.chunk.document for r in hits} == {"warranty.md"}
+
+
+def test_changing_settings_rebuilds_the_file(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    Index(MutableSource(dict(DOCS)), index_path=path).refresh()
+    index = Index(MutableSource(dict(DOCS)), index_path=path, embedder=ToyEmbedder())
+    report = index.refresh()
+    assert len(report.changed) == 3
+    assert index.search("warranty", mode="vector")
+
+
+def test_failed_refresh_leaves_the_file_unchanged(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    docs = dict(DOCS)
+    Index(MutableSource(docs), index_path=path).refresh()
+
+    docs["new.md"] = ("# New\n\ntext\n", {})
+    store = SQLiteStore(path)
+
+    def failing_add(result, vectors=None):
+        raise RuntimeError("disk full")
+
+    original = store.add
+    store.add = failing_add
+    index = Index(MutableSource(docs), store=store)
+    with pytest.raises(RuntimeError, match="disk full"):
+        index.refresh()
+    store.add = original
+    assert store.document("new.md") is None
+    assert len(store.document_hashes()) == 3
+    store.close()
+    assert sqlite3.connect(path).execute("SELECT COUNT(*) FROM documents").fetchone()[0] == 3
+
+
+def test_incompatible_file_is_rebuilt(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
+    db.execute("INSERT INTO meta VALUES ('schema', '0')")
+    db.commit()
+    db.close()
+    index = Index(TextSource({"a.md": "# A\n\nalpha\n"}), index_path=path)
+    assert index.search("alpha")[0].chunk.document == "a.md"
+
+
+def test_index_path_and_store_are_exclusive(tmp_path):
+    with pytest.raises(ValueError, match="either"):
+        Index(
+            TextSource({}),
+            index_path=tmp_path / "x.sqlite",
+            store=SQLiteStore(tmp_path / "y.sqlite"),
+        )
+    with pytest.raises(FileNotFoundError):
+        SQLiteStore(tmp_path / "missing" / "x.sqlite")
+
+
+def test_keyword_weight(tmp_path):
+    index = Index(
+        TextSource({k: v[0] for k, v in DOCS.items()}), embedder=ToyEmbedder(), keyword_weight=0
+    )
+    hybrid = index.search("warranty refund", mode="hybrid")
+    assert all(r.score == pytest.approx(1 / (60 + i)) for i, r in enumerate(hybrid, start=1))
+    with pytest.raises(ValueError, match="keyword_weight"):
+        Index(TextSource({}), keyword_weight=-1)

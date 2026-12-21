@@ -44,6 +44,18 @@ def _parser() -> argparse.ArgumentParser:
         "--no-headings", action="store_true", help="do not start chunks with their heading path"
     )
     common.add_argument(
+        "--index",
+        metavar="FILE",
+        help="keep the index in this SQLite file, so later runs only process changed files",
+    )
+    common.add_argument(
+        "--keyword-weight",
+        type=float,
+        default=1.0,
+        metavar="W",
+        help="weight of keyword results in hybrid search (default: 1.0)",
+    )
+    common.add_argument(
         "--embedder",
         metavar="MODEL",
         help="embedding model for vector and hybrid search, e.g. bge-m3 in Ollama",
@@ -111,6 +123,8 @@ def _index(args: argparse.Namespace) -> Index:
         chunk_size=args.chunk_size,
         chunk_overlap=args.chunk_overlap,
         include_headings=not args.no_headings,
+        index_path=args.index,
+        keyword_weight=args.keyword_weight,
         embedder=(
             OpenAICompatibleEmbedder(args.embedder, base_url=args.embedder_url)
             if args.embedder

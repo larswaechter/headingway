@@ -52,8 +52,13 @@ class Index:
     Chunking settings are ignored when a custom ``chunker`` is given.
 
     With an ``embedder``, search is hybrid by default: keyword and vector results merged
-    with reciprocal rank fusion. Changing the embedder or chunking settings rebuilds the
-    index on the next refresh.
+    with reciprocal rank fusion. ``keyword_weight`` scales the keyword side of that
+    merge; values below 1 favour vector results, which helps with multilingual docs.
+    Changing the embedder or chunking settings rebuilds the index on the next refresh.
+
+    By default everything is kept in memory and rebuilt on each start. Pass
+    ``index_path`` to keep the index, including vectors, in a SQLite file, so only
+    changed documents are processed again.
 
     Register hooks with ``on_event`` to receive a ``Step`` for every search and tool
     call. Steps hold queries, arguments and text only with ``capture_content=True``.
@@ -67,9 +72,11 @@ class Index:
         chunk_overlap: int = 50,
         include_headings: bool = True,
         count_tokens: TokenCounter = estimate_tokens,
+        index_path: str | os.PathLike[str] | None = None,
         store: Store | None = None,
         embedder: Embedder | None = None,
         search_mode: str | None = None,
+        keyword_weight: float = 1.0,
         top_k: int = 5,
         capture_content: bool = False,
     ) -> None:
@@ -77,6 +84,10 @@ class Index:
             raise ValueError("Index needs at least one source")
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
+        if keyword_weight < 0:
+            raise ValueError("keyword_weight must be at least 0")
+        if index_path is not None and store is not None:
+            raise ValueError("Pass either index_path or store, not both")
         self.sources: tuple[Source, ...] = _resolve_sources(sources)
         self.chunker: Chunker = chunker or MarkdownChunker(
             chunk_size=chunk_size,
@@ -84,7 +95,12 @@ class Index:
             include_headings=include_headings,
             count_tokens=count_tokens,
         )
+        if index_path is not None:
+            from .sqlite_store import SQLiteStore
+
+            store = SQLiteStore(index_path)
         self.store: Store = store if store is not None else MemoryStore()
+        self.keyword_weight = keyword_weight
         self.embedder = embedder
         self.search_mode = _check_mode(search_mode, embedder) or (
             "hybrid" if embedder else "keyword"
@@ -120,15 +136,20 @@ class Index:
         vectors = self._embed(results)
 
         with self._lock:
-            if rebuild:
-                self.store.clear()
-            else:
-                for name in stale:
-                    self.store.remove(name)
-            for result, result_vectors in zip(results, vectors, strict=True):
-                _check_result(result)
-                self.store.add(result, result_vectors)
-            self.store.set_meta(_INDEX_KEY, fingerprint)
+            try:
+                if rebuild:
+                    self.store.clear()
+                else:
+                    for name in stale:
+                        self.store.remove(name)
+                for result, result_vectors in zip(results, vectors, strict=True):
+                    _check_result(result)
+                    self.store.add(result, result_vectors)
+                self.store.set_meta(_INDEX_KEY, fingerprint)
+                self.store.commit()
+            except BaseException:
+                self.store.rollback()
+                raise
             self._refreshed = True
             self._skipped = tuple(skipped)
 
@@ -231,7 +252,12 @@ class Index:
         vector = {r.chunk.id: r for r in self._vector(query, candidates, filters)}
 
         def fused_score(chunk_id: str) -> float:
-            return sum(1 / (RRF_K + r[chunk_id].rank) for r in (keyword, vector) if chunk_id in r)
+            score = 0.0
+            if chunk_id in keyword:
+                score += self.keyword_weight / (RRF_K + keyword[chunk_id].rank)
+            if chunk_id in vector:
+                score += 1 / (RRF_K + vector[chunk_id].rank)
+            return score
 
         def best_rank(chunk_id: str) -> int:
             return min(r[chunk_id].rank for r in (keyword, vector) if chunk_id in r)
@@ -365,6 +391,17 @@ class Index:
             metadata={k: dict(c.most_common(max_values)) for k, c in sorted(values.items())},
             skipped=self._skipped,
         )
+
+    def close(self) -> None:
+        """Release the store's resources, such as an open index file."""
+        with self._lock:
+            self.store.close()
+
+    def __enter__(self) -> Index:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()
 
     def _ensure_refreshed(self) -> None:
         if not self._refreshed:

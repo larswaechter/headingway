@@ -12,4 +12,5 @@ dist/
 htmlcov/
 .env
 *.sqlite
+*.sqlite-journal
 .DS_Store

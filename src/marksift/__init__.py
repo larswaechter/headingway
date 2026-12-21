@@ -20,6 +20,7 @@ from .models import (
     Step,
 )
 from .sources import FileSource, FolderSource, Source, TextSource
+from .sqlite_store import SQLiteStore
 from .stores import MemoryStore, Store
 from .tokens import TokenCounter, estimate_tokens
 from .tools import DEFAULT_INSTRUCTIONS, RetrievalSession, ToolResult, ToolSpec
@@ -47,6 +48,7 @@ __all__ = [
     "RetrievalSession",
     "SearchResult",
     "SentenceTransformerEmbedder",
+    "SQLiteStore",
     "Section",
     "SkippedDocument",
     "Step",

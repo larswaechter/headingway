@@ -29,6 +29,10 @@ def main() -> None:
     parser.add_argument("--failures", action="store_true", help="list missed questions")
     parser.add_argument("--embedder", metavar="MODEL", help="e.g. bge-m3 in Ollama")
     parser.add_argument("--embedder-url", default="http://localhost:11434/v1", metavar="URL")
+    parser.add_argument(
+        "--keyword-weight", type=float, default=1.0, help="weight of keyword results in hybrid"
+    )
+    parser.add_argument("--index", metavar="FILE", help="cache the index in a SQLite file")
     args = parser.parse_args()
 
     embedder = (
@@ -36,7 +40,13 @@ def main() -> None:
         if args.embedder
         else None
     )
-    index = Index(args.corpus / "docs", chunk_size=args.chunk_size, embedder=embedder)
+    index = Index(
+        args.corpus / "docs",
+        chunk_size=args.chunk_size,
+        embedder=embedder,
+        keyword_weight=args.keyword_weight,
+        index_path=args.index,
+    )
     started = time.perf_counter()
     index.refresh()
     indexed = time.perf_counter() - started

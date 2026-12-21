@@ -60,6 +60,16 @@ class Store(Protocol):
 
     def size_bytes(self) -> int | None: ...
 
+    def commit(self) -> None:
+        """Make the changes since the last commit permanent."""
+        ...
+
+    def rollback(self) -> None:
+        """Undo the changes since the last commit, where the store can."""
+        ...
+
+    def close(self) -> None: ...
+
 
 class MemoryStore:
     """Keeps everything in memory and ranks chunks with BM25. Nothing is written to disk."""
@@ -215,6 +225,15 @@ class MemoryStore:
 
     def size_bytes(self) -> int | None:
         return None
+
+    def commit(self) -> None:
+        pass
+
+    def rollback(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
 
     def _selected(self, document: str | None) -> list[ChunkResult]:
         if document is None:

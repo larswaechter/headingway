@@ -165,11 +165,39 @@ answer = assistant.ask("How do I change card settings?", history=history)
 ## Vector search
 
 - Without an embedder, search is keyword only, so the first run needs no extra setup.
-- With an embedder, hybrid search is the default. The two result lists are merged with reciprocal rank fusion.
+- With an embedder, hybrid search is the default. The two result lists are merged with reciprocal rank fusion (k = 60). `keyword_weight` (default 1.0) scales the keyword side; lower values help multilingual docs, where keyword hits on shared words can outvote the right page in another language.
 - Embedders: an OpenAI-compatible one (hosted or local) and an optional in-process local model. Anthropic has no embeddings API, so Claude users pick one of these.
-- Vectors are compared one by one, which should suffice for tens of thousands of chunks. A vector index can be added later behind the store interface.
+- Vectors are compared one by one (numpy when installed), which suffices for tens of thousands of chunks. See Storage for why there is no vector database.
 - The index records the embedding model. Changing it triggers a rebuild.
 - Only changed files are embedded again.
+
+### Measured (bge-m3 through Ollama, recall@5)
+
+| Test | Keyword | Vector | Hybrid |
+|---|---|---|---|
+| Kalvesta, 38 questions | 0.79 | 1.00 | 0.91 |
+| Kalvesta, cross-language | 0.00 | 1.00 | 0.00 |
+| Needle, 100 files, all | 0.58 | 0.62 | 0.64 |
+| Needle, same wording | 1.00 | 0.89 | 0.97 |
+| Needle, different wording | 0.39 | 0.61 | 0.56 |
+
+Hybrid stays the default because it is the safest across both: vector search alone loses exact matches as folders grow. The keyword weight will be set from a larger question set (80–100 questions, a third held back), not from these.
+
+## Storage
+
+- **In memory** (default): built on each start.
+- **Index file** (`index_path`): one SQLite file holding documents, sections, chunks and vectors (float32). On open, the file is loaded into memory and searched there, so results are identical to the in-memory index. Changes are written in one transaction per refresh; a failed refresh leaves the file as it was. A file from an incompatible marksift version is rebuilt.
+- Measured: the 100-file needle set (1,300 chunks, bge-m3) takes 41 s to index the first time and 0.1 s on later starts; the file is 7 MB.
+- One process should write to an index file at a time.
+
+### Why SQLite and not a vector database
+
+- **Fits the target size.** marksift is for documentation folders: hundreds to tens of thousands of chunks. Comparing every vector takes milliseconds at that size (with numpy); a vector index (HNSW, IVF) only pays off around a million vectors.
+- **No dependency, no server.** SQLite ships with Python, so `index_path="docs.sqlite"` works everywhere. Chroma, Qdrant, LanceDB and Milvus add large dependencies or a service to run.
+- **One file for everything.** Documents, the section tree, chunks, metadata and vectors stay together and change in one transaction, so they cannot drift apart. The `outline` and `read` tools need the tree, which vector databases do not hold.
+- **Same results either way.** Search runs on the same code in memory, so switching storage never changes answers.
+- Considered: sqlite-vec (vector search inside SQLite; a compiled extension, not loadable in every Python build), LanceDB (good for large on-disk vector sets; heavy dependency), DuckDB (also needs an extension for vector search).
+- **Later:** users with very large folders or an existing vector database can implement the `Store` protocol. Adapters (e.g. Qdrant, pgvector) and an optional vector index are planned for 0.3 if users need them.
 
 ## Sources
 
@@ -327,6 +355,7 @@ Defaults are starting values, to be tuned with the test set. The model and embed
 | Files | `include` / `exclude` patterns | all `.md` files |
 | Storage | `index_path` | none (in memory) |
 | Search | `search_mode` (keyword, vector, hybrid) | hybrid with an embedder, otherwise keyword |
+| | `keyword_weight` (keyword share in hybrid) | 1.0 |
 | | `top_k` | 5 |
 | | `max_results` (cap on the model's `limit`) | 10 |
 | | `search_mode_tool` (model may choose the mode) | off |

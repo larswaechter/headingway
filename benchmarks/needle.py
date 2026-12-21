@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import time
+from pathlib import Path
 
 from marksift import Index, OpenAICompatibleEmbedder, TextSource
 from marksift.evaluation import evaluate_retrieval, plant_chains, plant_needles, synthetic_haystack
@@ -26,6 +27,12 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--embedder", metavar="MODEL", help="e.g. bge-m3 in Ollama")
     parser.add_argument("--embedder-url", default="http://localhost:11434/v1", metavar="URL")
+    parser.add_argument(
+        "--keyword-weight", type=float, default=1.0, help="weight of keyword results in hybrid"
+    )
+    parser.add_argument(
+        "--index-dir", type=Path, metavar="DIR", help="cache each index as a SQLite file here"
+    )
     args = parser.parse_args()
     embedder = (
         OpenAICompatibleEmbedder(args.embedder, base_url=args.embedder_url)
@@ -38,7 +45,15 @@ def main() -> None:
         needles = plant_needles(synthetic_haystack(size, seed=args.seed), repeat=args.repeat)
         chains = plant_chains(needles.documents, args.chains, seed=args.seed + 1)
         started = time.perf_counter()
-        index = Index(TextSource(chains.documents), embedder=embedder)
+        index_path = (
+            args.index_dir / f"needle-{size}-{args.seed}.sqlite" if args.index_dir else None
+        )
+        index = Index(
+            TextSource(chains.documents),
+            embedder=embedder,
+            keyword_weight=args.keyword_weight,
+            index_path=index_path,
+        )
         index.refresh()
         indexed = time.perf_counter() - started
         print(f"\n{size} files, {len(index.chunks())} chunks, indexed in {indexed:.2f}s")

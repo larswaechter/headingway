@@ -23,6 +23,26 @@ for result in index.search("card settings", filters={"lang": "en"}):
     print(result.rank, result.chunk.id, result.chunk.heading_path)
 ```
 
+## Vector and hybrid search
+
+Add an embedder for search by meaning. Any OpenAI-compatible embeddings server works, including Ollama; `SentenceTransformerEmbedder` runs Hugging Face models in-process (`pip install "marksift[local]"`). With an embedder, search is hybrid: keyword and vector results merged by reciprocal rank fusion.
+
+```python
+from marksift import Index, OpenAICompatibleEmbedder
+
+embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
+index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
+index.search("how long is the guarantee?")  # hybrid
+index.search("BL-307", mode="keyword")  # or keyword / vector
+```
+
+`index_path` keeps the index, vectors included, in one SQLite file, so later starts only embed changed files. Without it, everything stays in memory. `pip install "marksift[fast]"` adds numpy for faster vector search on large folders.
+
+```sh
+ollama pull bge-m3
+marksift search path/to/docs "does the warranty cover water damage?" --embedder bge-m3 --index docs.sqlite
+```
+
 ## Use it in your own model loop
 
 `index.session()` gives the model `search`, `outline` and `read` tools and runs its tool calls. Your code keeps the model call and the loop:
@@ -40,7 +60,7 @@ messages.append({"role": "tool", "tool_call_id": call.id, "content": result.cont
 ```sh
 ollama pull qwen3:8b
 pip install -e . --group examples
-python examples/ollama_chat.py path/to/docs
+python examples/ollama_chat.py path/to/docs --embedder bge-m3
 ```
 
 ## Measuring retrieval
