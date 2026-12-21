@@ -89,9 +89,9 @@ Preload is what the single-search mode does at the full answer level. For develo
 | Model adapter | Talk to a language model | Yes |
 | Agent | Run the tool loop, enforce limits, record a trace | Configurable |
 
-## Public API (draft)
+## Public API
 
-Names are proposals for review. Every blocking method has an async twin with an `a` prefix (`search` / `asearch`, `ask` / `aask`).
+Names may still change before 0.1. Every blocking method has an async twin with an `a` prefix (`search` / `asearch`, `ask` / `aask`).
 
 ### Main objects
 
@@ -149,11 +149,11 @@ answer = assistant.ask("How do I change card settings?", history=history)
 | `RefreshReport` | added, changed, removed, skipped (with reasons) |
 | `IndexInfo` | documents, chunks, size, store type, embedder identifier |
 
-### Open points
+### API decisions
 
-- One `Index` plus `Assistant`, or a single object? The split keeps retrieval usable without a model.
-- `a`-prefixed methods, or separate `AsyncIndex` and `AsyncAssistant` classes?
-- Settings as keyword arguments, or a `Config` object that can be loaded from a file?
+- **`Index` and `Assistant` stay separate,** so retrieval works without a model, and retrieval can be built and released first.
+- **Async methods use an `a` prefix** (`search` / `asearch`): one class to learn per job, a common pattern in Python libraries.
+- **Settings are keyword arguments.** A `Config` object or config file can be added later without breaking existing code.
 
 ## Vector search
 
