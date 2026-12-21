@@ -1,6 +1,7 @@
 """Agentic RAG over markdown files."""
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker, github_slug
+from .context import Context
 from .embeddings import (
     Embedder,
     EmbeddingError,
@@ -33,6 +34,7 @@ __all__ = [
     "Chunk",
     "ChunkResult",
     "Chunker",
+    "Context",
     "Document",
     "Embedder",
     "EmbeddingError",

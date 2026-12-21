@@ -10,7 +10,7 @@ import warnings
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker
 from .embeddings import Embedder, Vector
@@ -31,6 +31,7 @@ from .stores import MemoryStore, Store
 from .tokens import TokenCounter, estimate_tokens
 
 if TYPE_CHECKING:
+    from .context import Context, Message
     from .tools import RetrievalSession
 
 SourceLike = Source | str | os.PathLike[str]
@@ -308,6 +309,44 @@ class Index:
             grouped.append(vectors[position : position + len(result.chunks)])
             position += len(result.chunks)
         return grouped
+
+    def context(
+        self,
+        question: str,
+        *,
+        history: Sequence[Message] = (),
+        history_messages: int = 1,
+        limit: int | None = None,
+        max_tokens: int = 3000,
+        min_score: float | None = None,
+        filters: Filter | FilterSpec | None = None,
+        mode: str | None = None,
+    ) -> Context:
+        """Search once and format the top results for your prompt, with their sources.
+
+        For a single model call without tools. ``history`` holds earlier messages
+        (strings, or dicts with ``role`` and ``content``); the last
+        ``history_messages`` user messages are added to the search query, so
+        follow-ups like "and for sensors?" find the right sections. Results are
+        added in rank order while they fit ``max_tokens``. ``min_score`` drops weak
+        results; it is off by default because scores do not compare across queries.
+        """
+        from .context import build_context
+
+        return build_context(
+            self,
+            question,
+            history=history,
+            history_messages=history_messages,
+            limit=limit,
+            max_tokens=max_tokens,
+            min_score=min_score,
+            filters=filters,
+            mode=mode,
+        )
+
+    async def acontext(self, question: str, **kwargs: Any) -> Context:
+        return await asyncio.to_thread(self.context, question, **kwargs)
 
     def session(
         self,

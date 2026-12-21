@@ -25,6 +25,7 @@ classifiers = [
 [project.optional-dependencies]
 local = ["sentence-transformers>=3"]
 fast = ["numpy>=1.24"]
+otel = ["opentelemetry-api>=1.20"]
 
 [project.scripts]
 marksift = "marksift.cli:main"
@@ -33,7 +34,7 @@ marksift = "marksift.cli:main"
 Repository = "https://github.com/larswaechter/marksift"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8"]
+dev = ["pytest>=8", "ruff>=0.8", "opentelemetry-sdk>=1.20"]
 examples = ["openai>=1"]
 
 [tool.hatch.version]

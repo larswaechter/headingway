@@ -12,7 +12,7 @@ A Python library that lets AI apps and agents search, browse and read your docs,
 </div>
 
 > [!NOTE]
-> 🚧 marksift is in early development and not on PyPI yet. Retrieval (search, tools, storage) works today; the built-in `Assistant` for full answers comes next. See [DESIGN.md](DESIGN.md) for the plan.
+> 🚧 marksift is in early development and not on PyPI yet. Retrieval (search, tools, storage) works today; a built-in `Assistant` that writes full answers comes later. See [DESIGN.md](DESIGN.md) for the plan.
 
 ---
 
@@ -93,6 +93,13 @@ messages.append({"role": "tool", "tool_call_id": call.id, "content": result.cont
 | `outline` | see the heading tree of a folder, document or section |
 | `read` | read a whole section or document, in parts if it is long |
 
+Prefer a single model call without tools? `index.context()` searches once and formats the top results with their sources, within a token budget:
+
+```python
+context = index.context("How long is the warranty?", history=messages, max_tokens=3000)
+messages.append({"role": "user", "content": f"{context}\n\nQuestion: How long is the warranty?"})
+```
+
 Search and time limits stop runaway loops. Each result carries a source the model can cite, such as `[support/error-codes.md#sensors]`.
 
 ### 🦙 Try it with a local model
@@ -129,6 +136,16 @@ index.on_event(log)
 print(log.report())
 ```
 
+### 🔭 OpenTelemetry
+
+Send every search and tool call as a span to Langfuse, Arize Phoenix, Grafana or any other OpenTelemetry backend (`pip install "marksift[otel]"`):
+
+```python
+from marksift.telemetry import OpenTelemetryHook
+
+index.on_event(OpenTelemetryHook())
+```
+
 ## 🗺️ Roadmap
 
 - [x] Sources, heading-aware chunking, metadata filters
@@ -136,10 +153,11 @@ print(log.report())
 - [x] In-memory index and SQLite index file
 - [x] Tools for your own model loop: `search`, `outline`, `read`
 - [x] Evaluation kit, needle test, Kalvesta corpus
-- [ ] 🤖 `Assistant` with OpenAI-compatible and Anthropic adapters, conversation history and a `marksift ask` command (0.1)
-- [ ] ⚡ Preload mode: top results go straight into the prompt, no agent loop (0.1)
-- [ ] 🔭 OpenTelemetry export (0.1)
-- [ ] 🌊 Streaming answers, following links and wikilinks (0.2)
+- [x] Context helper: top results formatted for your prompt, no agent loop
+- [x] Search log and OpenTelemetry export
+- [ ] 📦 Release 0.1 on PyPI
+- [ ] 🤖 `Assistant` with OpenAI-compatible and Anthropic adapters, conversation history, streaming and a `marksift ask` command (0.2)
+- [ ] 🔗 Following links and wikilinks (0.2)
 - [ ] 🏎️ Vector index for very large folders, reranking (0.3)
 
 ## 🧑‍💻 Development

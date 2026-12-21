@@ -53,6 +53,7 @@ Preload is what the single-search mode does at the full answer level. For develo
 - **Placement:** next to the latest question, not in the system prompt, so prompt caching still works.
 - **Safety:** sections are marked as reference material, not instructions. This reduces the risk of injected instructions but does not remove it.
 - **Filters:** the same access rules apply as for tool calls.
+- **API:** `index.context(question, history=..., max_tokens=3000, min_score=None, filters=...)` returns a `Context` with `text`, `results`, `refs`, `tokens` and `left_out`. Results are added in rank order while they fit; one that does not fit is skipped, so a shorter one further down can still be included. With no results, the text tells the model to say it could not find the answer.
 
 ## Chatbot requirements
 
@@ -99,7 +100,7 @@ Names may still change before 0.1. Every blocking method has an async twin with 
 |---|---|---|
 | `Index` | Holds sources, store, embedder and chunking settings | `refresh()`, `search()`, `context()`, `session()`, `chunks()`, `info()` |
 | `RetrievalSession` | One question in the developer's own loop; counts searches and applies filters and limits | `openai_tools()`, `anthropic_tools()`, `json_schema_tools()`, `execute(name, arguments)` |
-| `Assistant` | Full answer level: index plus model | `ask()` (`stream()` later) |
+| `Assistant` (0.2) | Full answer level: index plus model | `ask()`, `stream()` |
 
 ### Building blocks
 
@@ -158,7 +159,7 @@ answer = assistant.ask("How do I change card settings?", history=history)
 
 ### API decisions
 
-- **`Index` and `Assistant` stay separate,** so retrieval works without a model, and retrieval can be built and released first.
+- **`Index` and `Assistant` stay separate,** so retrieval works without a model, and retrieval can be built and released first. 0.1 is retrieval only; the `Assistant` follows in 0.2.
 - **Async methods use an `a` prefix** (`search` / `asearch`): one class to learn per job, a common pattern in Python libraries.
 - **Settings are keyword arguments.** A `Config` object or config file can be added later without breaking existing code.
 
@@ -431,8 +432,8 @@ The core stays small. Provider SDKs, local embeddings and numeric acceleration a
 
 | Version | Content |
 |---|---|
-| 0.1 | First retrieval (sources including custom ones, chunking, both stores, keyword, vector and hybrid search), then the full answer level (both adapters, history, preload and preload + tools modes), context helper, filters, index tree with `outline` and section `read` tools, observability (result object, hooks, OpenTelemetry), CLI with index inspection |
-| 0.2 | Streaming answers, link and wikilink following, OR in filters, tags on headings, returning parent sections for sibling matches |
+| 0.1 | Retrieval only: sources including custom ones, chunking, both stores, keyword, vector and hybrid search, context helper, filters, index tree with `outline` and section `read` tools, search log, observability (hooks, OpenTelemetry), CLI with index inspection |
+| 0.2 | The full answer level: `Assistant` with both adapters, history, agentic, preload and preload + tools modes, `marksift ask`, streaming answers; link and wikilink following, OR in filters, tags on headings, returning parent sections for sibling matches |
 | 0.3 | Vector index for large folders, reranking |
 
 ## Index inspection
@@ -449,7 +450,7 @@ None of these needs a language model. The same information is available from the
 
 ## Observability
 
-All three layers are part of 0.1.
+Hooks and OpenTelemetry are part of 0.1; the result object comes with the `Assistant` in 0.2.
 
 | Layer | Part of | What it does |
 |---|---|---|
@@ -469,6 +470,7 @@ We build on OpenTelemetry, not on one vendor. Langfuse users point it at their o
 - **Privacy:** by default only counts, timings and section names are recorded. Capturing questions, queries and document text must be switched on.
 - **Developer's own loop:** we see only the searches and tool calls. Their spans attach to the trace that is already running.
 - **Evaluation** runs without Langfuse. Uploading scores to it can be added later.
+- **Implementation:** `marksift.telemetry.OpenTelemetryHook` (extra `otel`, needs only `opentelemetry-api`) turns each `Step` into a span after it finishes, with its real start and end time. Tool calls follow the GenAI semantic conventions (`execute_tool {name}`, `gen_ai.tool.name`); searches and context builds are `marksift.search` and `marksift.context` with `marksift.*` attributes. Because steps are reported when they end, a tool call's search appears as a sibling of the tool span, not inside it.
 
 
 ### Search log
