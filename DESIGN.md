@@ -141,8 +141,9 @@ answer = assistant.ask("How do I change card settings?", history=history)
 | Type | Fields |
 |---|---|
 | `Document` | `name`, `text`, `metadata`, `content_hash` |
-| `Section` | `id`, `document` (name), `level`, `title`, `parent_id`, `position`, `heading_path` (list) |
-| `Chunk` | `id`, `document` (name), `section_id`, `heading_path` (list), `text`, `start_line`, `end_line`, `metadata` |
+| `Section` | `id`, `document` (name), `level` (0 for the document root), `title`, `parent_id`, `position`, `heading_path`, `start_line`, `end_line` |
+| `Chunk` | `id`, `document` (name), `section_id`, `heading_path`, `text`, `start_line`, `end_line`, `token_count`, `metadata` |
+| `SkippedDocument` | `name`, `reason` |
 | `SearchResult` | `chunk`, `score`, `rank`, `mode`, scores per method (keyword, vector) |
 | `Context` | `text` (formatted for the prompt), `results`, `token_count` |
 | `ToolResult` | `content` (text to send back), `results`, `is_error` |
