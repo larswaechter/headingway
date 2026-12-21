@@ -14,6 +14,7 @@ keyword, vector and hybrid search side by side.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import time
 from pathlib import Path
 
@@ -30,9 +31,15 @@ def main() -> None:
     parser.add_argument("--embedder", metavar="MODEL", help="e.g. bge-m3 in Ollama")
     parser.add_argument("--embedder-url", default="http://localhost:11434/v1", metavar="URL")
     parser.add_argument(
-        "--keyword-weight", type=float, default=1.0, help="weight of keyword results in hybrid"
+        "--keyword-weight", type=float, default=0.3, help="weight of keyword matches in hybrid"
     )
     parser.add_argument("--index", metavar="FILE", help="cache the index in a SQLite file")
+    parser.add_argument(
+        "--split",
+        choices=["all", "dev", "test"],
+        default="all",
+        help="tune settings on dev; check the result once on test",
+    )
     args = parser.parse_args()
 
     embedder = (
@@ -50,7 +57,7 @@ def main() -> None:
     started = time.perf_counter()
     index.refresh()
     indexed = time.perf_counter() - started
-    cases = load_cases(args.corpus / "questions.yaml")
+    cases = [c for c in load_cases(args.corpus / "questions.yaml") if in_split(c.id, args.split)]
     modes = ["keyword", "vector", "hybrid"] if embedder else ["keyword"]
     reports = {mode: evaluate_retrieval(index, cases, k=args.k, mode=mode) for mode in modes}
 
@@ -66,6 +73,14 @@ def main() -> None:
                 found = ", ".join("yes" if f else "no" for f in result.found)
                 top = ", ".join(r.chunk.section_id for r in result.results[:3]) or "nothing"
                 print(f"- {result.case.id}: evidence found {found}; top results {top}")
+
+
+def in_split(case_id: str, split: str) -> bool:
+    """A fixed third of the questions, chosen by id, is held back as the test split."""
+    if split == "all":
+        return True
+    test = int(hashlib.sha1(case_id.encode()).hexdigest(), 16) % 3 == 0
+    return test == (split == "test")
 
 
 def compare(reports: dict[str, RetrievalReport], k: int) -> str:

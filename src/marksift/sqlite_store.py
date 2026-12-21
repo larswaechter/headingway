@@ -259,6 +259,9 @@ class SQLiteStore:
     ) -> list[tuple[Chunk, float]]:
         return self._memory.keyword_search(query, limit, predicate)
 
+    def keyword_score_scale(self, query: Query) -> float:
+        return self._memory.keyword_score_scale(query)
+
     def vector_search(
         self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None
     ) -> list[tuple[Chunk, float]]:

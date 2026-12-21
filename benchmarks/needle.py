@@ -28,7 +28,7 @@ def main() -> None:
     parser.add_argument("--embedder", metavar="MODEL", help="e.g. bge-m3 in Ollama")
     parser.add_argument("--embedder-url", default="http://localhost:11434/v1", metavar="URL")
     parser.add_argument(
-        "--keyword-weight", type=float, default=1.0, help="weight of keyword results in hybrid"
+        "--keyword-weight", type=float, default=0.3, help="weight of keyword matches in hybrid"
     )
     parser.add_argument(
         "--index-dir", type=Path, metavar="DIR", help="cache each index as a SQLite file here"

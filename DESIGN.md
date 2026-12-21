@@ -165,23 +165,40 @@ answer = assistant.ask("How do I change card settings?", history=history)
 ## Vector search
 
 - Without an embedder, search is keyword only, so the first run needs no extra setup.
-- With an embedder, hybrid search is the default. The two result lists are merged with reciprocal rank fusion (k = 60). `keyword_weight` (default 1.0) scales the keyword side; lower values help multilingual docs, where keyword hits on shared words can outvote the right page in another language.
+- With an embedder, hybrid search is the default: score = cosine similarity + `keyword_weight` × keyword score. The keyword score is BM25 divided by the score of a chunk containing every query word once, capped at 1, so it says how much of the question's rare words a chunk contains. Default weight 0.3; 0 means vector only.
 - Embedders: an OpenAI-compatible one (hosted or local) and an optional in-process local model. Anthropic has no embeddings API, so Claude users pick one of these.
 - Vectors are compared one by one (numpy when installed), which suffices for tens of thousands of chunks. See Storage for why there is no vector database.
 - The index records the embedding model. Changing it triggers a rebuild.
 - Only changed files are embedded again.
 
-### Measured (bge-m3 through Ollama, recall@5)
+### Fusion method
+
+Reciprocal rank fusion (RRF) was tried first and replaced. It counts ranks, not scores: a chunk in both lists, even as a weak keyword match on words like "how long is the", beat a chunk that was first by meaning but absent from the keyword list. "How long is the guarantee?" ranked the probation page above the warranty page.
+
+Compared on the Kalvesta dev split (65 questions) and a needle set with seed 1, then checked once on the held-back split (26 questions) and the seed-0 needle set:
+
+| Hybrid method (held-back sets, recall@5 / MRR) | Kalvesta | Needle |
+|---|---|---|
+| RRF, equal weights | 0.94 / 0.83 | 0.62 / 0.50 |
+| RRF, keyword weight 0.5 | 0.94 / 0.86 | 0.62 / 0.51 |
+| Min-max normalized scores, keyword 0.3 | 0.94 / 0.93 | 0.64 / 0.53 |
+| **Normalized keyword score, keyword 0.3** | 0.94 / 0.89 | 0.68 / 0.59 |
+
+Min-max normalization always gives the best keyword match a full score, however weak; dividing by the query's own reference score does not. The weight was chosen on the dev sets; 0.2 and 0.3 were within noise of each other.
+
+### Measured (bge-m3 through Ollama, recall@5 / MRR)
 
 | Test | Keyword | Vector | Hybrid |
 |---|---|---|---|
-| Kalvesta, 38 questions | 0.79 | 1.00 | 0.91 |
-| Kalvesta, cross-language | 0.00 | 1.00 | 0.00 |
-| Needle, 100 files, all | 0.58 | 0.62 | 0.64 |
-| Needle, same wording | 1.00 | 0.89 | 0.97 |
-| Needle, different wording | 0.39 | 0.61 | 0.56 |
+| Kalvesta, 91 questions | 0.71 / 0.63 | 0.98 / 0.88 | 0.95 / 0.87 |
+| Kalvesta, paraphrase (24) | 0.46 | 0.96 | 0.88 |
+| Kalvesta, cross-language (9) | 0.11 | 1.00 | 0.89 |
+| Kalvesta, exact codes (7) | 1.00 / 1.00 | 1.00 / 0.83 | 1.00 / 0.93 |
+| Needle, 100 files, all | 0.58 / 0.44 | 0.62 / 0.50 | 0.68 / 0.59 |
+| Needle, same wording | 1.00 | 0.89 | 1.00 |
+| Needle, different wording | 0.39 | 0.61 | 0.61 |
 
-Hybrid stays the default because it is the safest across both: vector search alone loses exact matches as folders grow. The keyword weight will be set from a larger question set (80–100 questions, a third held back), not from these.
+Hybrid stays the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow. In the small Kalvesta folder, vector search alone is slightly ahead (5 vs. 2 misses); the extra misses are paraphrases where the question shares a word like "controller" or "hub" with many chunks.
 
 ## Storage
 

@@ -38,7 +38,6 @@ Hook = Callable[[Step], None]
 
 _INDEX_KEY = "index"
 SEARCH_MODES = ("keyword", "vector", "hybrid")
-RRF_K = 60  # reciprocal rank fusion constant
 
 
 class Index:
@@ -51,9 +50,9 @@ class Index:
     The index refreshes itself on first use. Call ``refresh()`` after files change.
     Chunking settings are ignored when a custom ``chunker`` is given.
 
-    With an ``embedder``, search is hybrid by default: keyword and vector results merged
-    with reciprocal rank fusion. ``keyword_weight`` scales the keyword side of that
-    merge; values below 1 favour vector results, which helps with multilingual docs.
+    With an ``embedder``, search is hybrid by default: vector similarity plus
+    ``keyword_weight`` (default 0.3) times a normalized keyword score, so exact words
+    and codes still count while search by meaning leads. 0 means vector only.
     Changing the embedder or chunking settings rebuilds the index on the next refresh.
 
     By default everything is kept in memory and rebuilt on each start. Pass
@@ -76,7 +75,7 @@ class Index:
         store: Store | None = None,
         embedder: Embedder | None = None,
         search_mode: str | None = None,
-        keyword_weight: float = 1.0,
+        keyword_weight: float = 0.3,
         top_k: int = 5,
         capture_content: bool = False,
     ) -> None:
@@ -246,30 +245,38 @@ class Index:
         ]
 
     def _hybrid(self, query: Query, limit: int, filters: Filter) -> list[SearchResult]:
-        """Reciprocal rank fusion of keyword and vector results."""
-        candidates = max(limit * 4, 20)
+        """Vector similarity plus a weighted, normalized keyword score.
+
+        The keyword score is divided by ``keyword_score_scale``, the score of a chunk that
+        contains every query word once, and capped at 1. A chunk matching all the rare
+        words of the question gets close to the full ``keyword_weight``; one matching only
+        common words gets little, so it cannot outrank a strong vector match. (Reciprocal
+        rank fusion did exactly that: it counts ranks, so weak keyword matches counted
+        as much as strong ones.)
+        """
+        candidates = max(limit * 5, 50)
         keyword = {r.chunk.id: r for r in self._keyword(query, candidates, filters)}
         vector = {r.chunk.id: r for r in self._vector(query, candidates, filters)}
+        with self._lock:
+            scale = self.store.keyword_score_scale(query) or 1.0
 
-        def fused_score(chunk_id: str) -> float:
-            score = 0.0
-            if chunk_id in keyword:
-                score += self.keyword_weight / (RRF_K + keyword[chunk_id].rank)
-            if chunk_id in vector:
-                score += 1 / (RRF_K + vector[chunk_id].rank)
-            return score
+        def combined(chunk_id: str) -> float:
+            k, v = keyword.get(chunk_id), vector.get(chunk_id)
+            keyword_part = min(k.score / scale, 1.0) if k else 0.0
+            return (v.score if v else 0.0) + self.keyword_weight * keyword_part
 
-        def best_rank(chunk_id: str) -> int:
-            return min(r[chunk_id].rank for r in (keyword, vector) if chunk_id in r)
-
-        ids = sorted({*keyword, *vector}, key=lambda i: (-fused_score(i), best_rank(i)))
+        scores = {chunk_id: combined(chunk_id) for chunk_id in {*keyword, *vector}}
+        order: dict[str, int] = {}  # ties: vector order first, then keyword order
+        for chunk_id in [*vector, *keyword]:
+            order.setdefault(chunk_id, len(order))
+        ids = sorted(scores, key=lambda i: (-scores[i], order[i]))
         results = []
         for rank, chunk_id in enumerate(ids[:limit], start=1):
             k, v = keyword.get(chunk_id), vector.get(chunk_id)
             results.append(
                 SearchResult(
-                    chunk=(k or v).chunk,  # type: ignore[union-attr]
-                    score=fused_score(chunk_id),
+                    chunk=(v or k).chunk,  # type: ignore[union-attr]
+                    score=scores[chunk_id],
                     rank=rank,
                     mode="hybrid",
                     keyword_score=k.score if k else None,

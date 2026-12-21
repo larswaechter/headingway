@@ -25,14 +25,14 @@ for result in index.search("card settings", filters={"lang": "en"}):
 
 ## Vector and hybrid search
 
-Add an embedder for search by meaning. Any OpenAI-compatible embeddings server works, including Ollama; `SentenceTransformerEmbedder` runs Hugging Face models in-process (`pip install "marksift[local]"`). With an embedder, search is hybrid: keyword and vector results merged by reciprocal rank fusion.
+Add an embedder for search by meaning. Any OpenAI-compatible embeddings server works, including Ollama; `SentenceTransformerEmbedder` runs Hugging Face models in-process (`pip install "marksift[local]"`). With an embedder, search is hybrid: vector similarity plus a weighted keyword score, so exact words and codes still count.
 
 ```python
 from marksift import Index, OpenAICompatibleEmbedder
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
-index.search("does the warranty cover water damage?")  # hybrid
+index.search("how long is the guarantee?")  # hybrid
 index.search("BL-307", mode="keyword")  # or keyword / vector
 ```
 
@@ -40,7 +40,7 @@ index.search("BL-307", mode="keyword")  # or keyword / vector
 
 ```sh
 ollama pull bge-m3
-marksift search path/to/docs "does the warranty cover water damage?" --embedder bge-m3 --index docs.sqlite
+marksift search path/to/docs "how long is the guarantee?" --embedder bge-m3 --index docs.sqlite
 ```
 
 ## Use it in your own model loop

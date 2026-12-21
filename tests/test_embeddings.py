@@ -84,7 +84,20 @@ def test_hybrid_combines_scores_from_both():
     first = results[0]
     assert first.chunk.document == "errors.md"
     assert first.keyword_score is not None and first.vector_score is not None
-    assert first.score == pytest.approx(2 / 61)
+    assert first.vector_score < first.score <= first.vector_score + 0.3
+
+
+def test_weak_keyword_matches_do_not_outrank_meaning():
+    # "is the" occurs in other chunks; "guarantee" occurs nowhere. Keyword search alone
+    # ranks the wrong chunks, but they must not push the warranty chunk down in hybrid.
+    docs = {
+        "warranty.md": "# Warranty\n\nThe hub has a warranty of 30 months.\n",
+        "probation.md": "# Probation\n\nThe probation period is 4 months.\n",
+        "vents.md": "# Vents\n\nThe vent rule is paused for 4 hours.\n",
+    }
+    index = Index(TextSource(docs), embedder=ToyEmbedder())
+    assert top(index.search("how long is the guarantee", mode="keyword")) != "warranty.md"
+    assert top(index.search("how long is the guarantee")) == "warranty.md"
 
 
 def test_keyword_only_without_embedder():

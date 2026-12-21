@@ -208,3 +208,250 @@
 - id: schedule-rules
   question: How many schedule rules does firmware 5 allow?
   labels: {kind: unanswerable}
+
+# ---------------------------------------------------------------------------------------
+# Second set (December 2026): more paraphrases, cross-language and mixed questions.
+
+# Lookups
+- id: relay-current
+  question: What is the maximum current per relay output?
+  evidence: Relay outputs | 8, each up to 10 A
+  labels: {kind: table}
+- id: webhook-retries
+  question: How often are failed webhook deliveries retried?
+  evidence: Failed deliveries are retried 6 times over 2 hours
+  labels: {kind: lookup}
+- id: api-v1
+  question: When was version 1 of the API switched off?
+  evidence: Version 1 of the API was switched off on 31 January 2026
+  labels: {kind: lookup}
+- id: rotterdam-parking
+  question: Where do I park when visiting the Rotterdam office?
+  evidence: use the public garage at Pakhuisplein
+  labels: {kind: lookup}
+- id: porto-saturday
+  question: Is the Porto office open on Saturdays?
+  evidence: 09:00 to 13:00 on Saturdays
+  labels: {kind: lookup}
+- id: monstera
+  question: How many people fit in the Monstera room?
+  evidence: is called Monstera and seats 20 people
+  labels: {kind: lookup}
+- id: airsense-calibration
+  question: How does the AirSense A4 calibrate its CO2 cell?
+  evidence: self-calibrates every 8 days
+  labels: {kind: lookup}
+- id: short-interval
+  question: What happens to battery life at a 2-minute reporting interval?
+  evidence: battery life of every sensor drops to roughly a third
+  labels: {kind: lookup}
+- id: downgrade-history
+  question: What happens to old history when I downgrade my plan?
+  evidence: deleted 14 days after the downgrade
+  labels: {kind: lookup}
+- id: bh1-support
+  question: Which firmware dropped support for the BH-1?
+  evidence: Drops support for the BH-1
+  labels: {kind: lookup}
+
+# Tables
+- id: estate-support
+  question: How fast does support respond on the Estate plan?
+  evidence: Support response time | 5 business days | 2 business days | 4 hours
+  labels: {kind: table}
+- id: grower-hubs
+  question: How many hubs can I connect on the Grower plan?
+  evidence: Hubs | 1 | up to 10 | unlimited
+  labels: {kind: table}
+
+# Exact codes and code
+- id: bl-101
+  question: What does BL-101 mean?
+  evidence: BL-101 | Supply voltage below 21 V
+  labels: {kind: code}
+- id: bl-211
+  question: Error BL-211 keeps coming back. What should I do?
+  evidence: if it repeats, move it closer to the sensors
+  labels: {kind: code}
+- id: webhook-header
+  question: Which header carries the webhook signature?
+  evidence: signature in the X-Brim-Signature header
+  labels: {kind: code}
+- id: relay-duration
+  question: How can I make a relay switch back automatically after some time through the API?
+  evidence: an optional duration_s after which the relay switches back
+  labels: {kind: code}
+
+# Deep headings
+- id: page-size
+  question: How many readings come in one page of the readings endpoint?
+  evidence: Results come in pages of 500 readings
+  labels: {kind: deep}
+- id: soft-reset
+  question: Does a short press of the reset button delete my settings?
+  evidence: The hub restarts and keeps all settings
+  labels: {kind: deep}
+
+# Paraphrases
+- id: hq-city
+  question: In which city is the main office?
+  evidence: Headquarters | Saukko building, Tampere
+  labels: {kind: paraphrase}
+- id: staff-count
+  question: How many people work at the company?
+  evidence: Employees | 212 (January 2026)
+  labels: {kind: paraphrase}
+- id: slogan
+  question: What is the company slogan?
+  evidence: Company motto | Grow quietly
+  labels: {kind: paraphrase}
+- id: founders-met
+  question: How did the two founders get to know each other?
+  evidence: who met while restoring an old orangery
+  labels: {kind: paraphrase}
+- id: hub-weight
+  question: How heavy is the controller?
+  evidence: Weight | 640 g
+  labels: {kind: paraphrase}
+- id: waterproof
+  question: Can the controller handle being sprayed with water?
+  evidence: Enclosure | IP65, recycled polycarbonate
+  labels: {kind: paraphrase}
+- id: night-update
+  question: At what time of night does the controller update itself?
+  evidence: install automatically between 02:00 and 04:00 local time
+  labels: {kind: paraphrase}
+- id: annual-discount
+  question: Is it cheaper if I pay for a whole year at once?
+  evidence: Paying yearly gives two months free
+  labels: {kind: paraphrase}
+- id: charity
+  question: Do charities get a reduced price?
+  evidence: "Nonprofits: 40 % off Estate"
+  labels: {kind: paraphrase}
+- id: storm
+  question: Can the system shut the windows when bad weather is coming?
+  evidence: close vents before a storm using forecasts from the Ilmari weather service
+  labels: {kind: paraphrase}
+- id: freezing
+  question: Does the controller do anything to stop plants from freezing?
+  evidence: opens heating relays when air temperature falls below 3 °C
+  labels: {kind: paraphrase}
+- id: key-lifetime
+  question: Do API tokens run out after a while?
+  evidence: Keys do not expire, but can be revoked at any time
+  labels: {kind: paraphrase}
+- id: serial-location
+  question: Where is the device ID printed on my controller?
+  evidence: printed under the mounting bracket
+  labels: {kind: paraphrase}
+- id: urgent
+  question: How do I get a fast reply when my greenhouse climate control has stopped working?
+  evidence: mention the word "critical" in the subject line
+  labels: {kind: paraphrase}
+- id: pole-size
+  question: What pole diameters does the mount fit?
+  evidence: fits poles from 30 to 60 mm
+  labels: {kind: paraphrase}
+- id: new-battery
+  question: A sensor went quiet, so I swapped its battery. What do I do now?
+  evidence: press the sensor's button once
+  labels: {kind: paraphrase}
+- id: co2-too-high
+  question: Why does my older controller show carbon dioxide values that are too high?
+  evidence: firmware 5.1.x can report CO2 values about 40 ppm too high
+  labels: {kind: paraphrase}
+
+# Cross-language: English questions about the German page, German questions about English pages
+- id: add-hub
+  question: Which option in the app do I choose to add a new controller?
+  evidence: Hub hinzufügen
+  labels: {kind: cross-language}
+- id: starter-rule-temperature
+  question: At what air temperature does the recommended starter rule open the vents?
+  evidence: sobald die Lufttemperatur 26 °C übersteigt
+  labels: {kind: cross-language}
+- id: de-warranty
+  question: Wie lange gilt die Garantie für den Hub?
+  evidence: warranty of 30 months from delivery
+  labels: {kind: cross-language}
+- id: de-phone
+  question: Welche Telefonnummer hat der Kundensupport?
+  evidence: Customer support | Porto | English, Portuguese, Spanish | +44 1632 960 418
+  labels: {kind: cross-language}
+- id: de-refund
+  question: Wann bekomme ich mein Geld nach einer Rücksendung zurück?
+  evidence: Refunds are paid within 9 business days
+  labels: {kind: cross-language}
+- id: de-bl-204
+  question: Was bedeutet der Fehler BL-204?
+  evidence: BL-204 | Brimloop Cloud not reachable
+  labels: {kind: cross-language}
+- id: de-mascot
+  question: Welches Tier ist das Maskottchen von Brimloop?
+  evidence: a snail named Pilvi
+  labels: {kind: cross-language}
+
+# Two files
+- id: light-sensor-setup
+  question: Which firmware added support for the light sensor, and how should the sensor be mounted?
+  evidence:
+    - Adds support for the LightSense L1
+    - mount at canopy height, facing straight up
+  labels: {kind: two-files}
+- id: bl-301-airsense
+  question: Error BL-301 appeared for my AirSense A4. How long will a new battery last?
+  evidence:
+    - BL-301 | Sensor battery below 10 %
+    - "Battery life: about 14 months, because the CO2 cell draws more power"
+  labels: {kind: two-files}
+- id: rotterdam-buddy
+  question: Who assigns the buddy for a new colleague in the Rotterdam office?
+  evidence:
+    - Buddies are assigned by the office lead
+    - "Office lead: Femke de Wilde"
+  labels: {kind: two-files}
+- id: seedling-critical
+  question: On the free plan, how fast are normal and critical support cases answered?
+  evidence:
+    - Support response time | 5 business days | 2 business days | 4 hours
+    - Critical cases are answered within 2 hours, on every plan
+  labels: {kind: two-files}
+
+# Internal documents
+- id: lost-laptop
+  question: I lost my work laptop. By when do I have to report it?
+  evidence: Lost devices must be reported within 24 hours
+  labels: {kind: internal}
+- id: password-rotation
+  question: How often do we have to change our passwords?
+  evidence: Passwords are not rotated on a schedule
+  labels: {kind: internal}
+- id: train-rule
+  question: Do I have to go by train to a city 400 km away?
+  evidence: Trips under 600 km must be made by train
+  labels: {kind: internal}
+- id: late-receipts
+  question: What happens if I hand in my receipts two months after a trip?
+  evidence: reimbursed only with approval from the head of people
+  labels: {kind: internal}
+- id: paris-hotel
+  question: How much may a hotel night in Paris cost?
+  evidence: Hotel, Amsterdam and Paris | up to 190 euros per night
+  labels: {kind: internal}
+- id: laptop-size
+  question: Which laptop sizes can new hires pick from?
+  evidence: choose between a 14-inch and a 16-inch laptop
+  labels: {kind: internal}
+- id: day-5
+  question: What do new colleagues do on the last day of their first week?
+  evidence: everyone installs a hub and three sensors
+  labels: {kind: internal}
+
+# Not in the docs
+- id: hub-price
+  question: How much does the BH-3 hub cost?
+  labels: {kind: unanswerable}
+- id: berlin-office
+  question: Does Kalvesta have an office in Berlin?
+  labels: {kind: unanswerable}

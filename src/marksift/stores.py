@@ -54,6 +54,14 @@ class Store(Protocol):
         self, query: Query, limit: int, predicate: ChunkPredicate | None = None
     ) -> list[tuple[Chunk, float]]: ...
 
+    def keyword_score_scale(self, query: Query) -> float:
+        """The score of a chunk of average length containing every query word once.
+
+        Hybrid search divides keyword scores by this, so a chunk that matches only
+        common words scores low even when it is the best keyword match.
+        """
+        ...
+
     def vector_search(
         self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None
     ) -> list[tuple[Chunk, float]]: ...
@@ -186,6 +194,16 @@ class MemoryStore:
             if len(hits) == limit:
                 break
         return hits
+
+    def keyword_score_scale(self, query: Query) -> float:
+        total = len(self._chunks)
+        # With tf = 1 at average length, a word adds exactly its idf to the BM25 score.
+        # Words that occur nowhere count with the highest idf: the question asks for
+        # something the keyword index cannot find.
+        return sum(
+            math.log(1 + (total - df + 0.5) / (df + 0.5))
+            for df in (len(self._postings.get(term, ())) for term in set(query.terms))
+        )
 
     def vector_search(
         self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None

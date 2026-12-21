@@ -51,9 +51,9 @@ def _parser() -> argparse.ArgumentParser:
     common.add_argument(
         "--keyword-weight",
         type=float,
-        default=1.0,
+        default=0.3,
         metavar="W",
-        help="weight of keyword results in hybrid search (default: 1.0)",
+        help="weight of keyword matches in hybrid search (default: 0.3)",
     )
     common.add_argument(
         "--embedder",

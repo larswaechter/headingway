@@ -150,6 +150,7 @@ def test_keyword_weight(tmp_path):
         TextSource({k: v[0] for k, v in DOCS.items()}), embedder=ToyEmbedder(), keyword_weight=0
     )
     hybrid = index.search("warranty refund", mode="hybrid")
-    assert all(r.score == pytest.approx(1 / (60 + i)) for i, r in enumerate(hybrid, start=1))
+    vector = index.search("warranty refund", mode="vector")
+    assert [(r.chunk.id, r.score) for r in hybrid] == [(r.chunk.id, r.score) for r in vector]
     with pytest.raises(ValueError, match="keyword_weight"):
         Index(TextSource({}), keyword_weight=-1)

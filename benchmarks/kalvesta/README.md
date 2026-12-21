@@ -11,10 +11,11 @@ Factsheets about **Kalvesta**, an invented company that makes **Brimloop**, an i
 - A German document (`lang: de`)
 - An archived page that contradicts current facts (`status: archived`)
 
-`questions.yaml` has questions with the evidence text a good search result must contain, labelled by `kind`. Questions without evidence cannot be answered from the docs, or only from documents a filter hides.
+`questions.yaml` has questions with the evidence text a good search result must contain, labelled by `kind`. A fixed third of the questions, chosen by a hash of their id, is the test split: tune settings with `--split dev` and check the result once with `--split test`. Questions without evidence cannot be answered from the docs, or only from documents a filter hides.
 
 ```sh
 python benchmarks/questions.py benchmarks/kalvesta
+python benchmarks/questions.py benchmarks/kalvesta --embedder bge-m3 --split dev
 ```
 
 Use the folder and questions for your own experiments; they are covered by this repository's MIT license.
