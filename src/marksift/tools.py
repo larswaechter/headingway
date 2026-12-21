@@ -10,13 +10,16 @@ from __future__ import annotations
 import difflib
 import json
 import re
+import threading
 import time
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from ._text import split_lines
+from ._frontmatter import body_start
+from ._text import split_lines, without_comments
+from .chunking import _split_long
 from .embeddings import EmbeddingError
 from .filters import Filter, FilterSpec
 from .models import Chunk, SearchResult, Section, Step
@@ -101,6 +104,7 @@ class RetrievalSession:
         self.tool_calls = 0
         self.trace: list[Step] = []
         self._started = time.monotonic()
+        self._lock = threading.Lock()  # models may call several tools at once
 
     # Definitions
 
@@ -181,7 +185,8 @@ class RetrievalSession:
         warns. Other unexpected errors, such as a bug in a custom store, are raised.
         """
         started, clock = time.time(), time.perf_counter()
-        self.tool_calls += 1
+        with self._lock:
+            self.tool_calls += 1
         details: dict[str, Any] = {"ok": True}
         try:
             result = self._execute(name, arguments, details)
@@ -273,14 +278,15 @@ class RetrievalSession:
         query = args.get("query")
         if not isinstance(query, str) or not query.strip():
             raise _ToolError("search needs a 'query' with the words to look for.")
-        if self.searches >= self.max_searches:
-            raise _ToolError(
-                f"Search limit reached ({self.max_searches} searches). "
-                "Answer now with what you have found."
-            )
         limit = min(max(_as_int(args.get("limit"), "limit", self.index.top_k), 1), self.max_results)
         filters = self.filters & self._model_filter(args)
-        self.searches += 1
+        with self._lock:
+            if self.searches >= self.max_searches:
+                raise _ToolError(
+                    f"Search limit reached ({self.max_searches} searches). "
+                    "Answer now with what you have found."
+                )
+            self.searches += 1
         self.index._ensure_refreshed()  # outside the try: without an index there is no fallback
         try:
             results = self.index.search(query, limit=limit, filters=filters)
@@ -331,7 +337,7 @@ class RetrievalSession:
         if not isinstance(path, str):
             raise _ToolError("'path' must be a folder, document or section reference.")
         depth = min(max(_as_int(args.get("depth"), "depth", 3), 1), 6)
-        path = path.strip().strip("/")
+        path = _plain_ref(path.strip().strip("/"))
         tree = _Tree(self.index, self.filters)
         if "#" in path:
             section = tree.section(path)
@@ -386,7 +392,7 @@ class RetrievalSession:
             include = include.strip().lower() not in ("false", "no", "0")
         part = max(_as_int(args.get("part"), "part", 1), 1)
         tree = _Tree(self.index, self.filters)
-        section = tree.section(path.strip())
+        section = tree.section(_plain_ref(path.strip()))
         text = tree.text(section, include_subsections=bool(include))
         if not text.strip():
             return ToolResult(
@@ -397,7 +403,8 @@ class RetrievalSession:
             raise _ToolError(f"{section.id} has only {len(pages)} part(s).")
         heading = " > ".join(section.heading_path) or section.document
         content = (
-            f'<document ref="{section.id}" heading="{_attr(heading)}" part="{part}/{len(pages)}">\n'
+            f'<document ref="{_ref(section.id)}" heading="{_attr(heading)}" '
+            f'part="{part}/{len(pages)}">\n'
             f"{_FAKE_TAG.sub('&lt;', pages[part - 1])}\n</document>"
         )
         if part < len(pages):
@@ -492,6 +499,7 @@ class _Tree:
         if document is None:
             raise _ToolError(f"No document {section.document!r}.")
         lines = split_lines(document.text)
+        lines = without_comments(lines, body_start(lines))
         visible = self.visible(section.document)
         chunks = self.index.chunks(section.document)
         own_ok = {c.section_id for c in chunks if self.filters.matches_chunk(c)}
@@ -598,7 +606,7 @@ def _render_source(index: Index, chunk: Chunk, *, read_hint: bool = True) -> str
     )
     body = _FAKE_TAG.sub("&lt;", chunk.text.removeprefix(heading + "\n\n"))
     part, parts = _part(index, chunk)
-    attributes = f'ref="{chunk.section_id}" heading="{_attr(heading)}" lines="{lines}"'
+    attributes = f'ref="{_ref(chunk.section_id)}" heading="{_attr(heading)}" lines="{lines}"'
     if parts > 1:
         attributes += f' part="{part}/{parts}"'
     block = f"<source {attributes}>\n{body}\n</source>"
@@ -650,10 +658,25 @@ def _attr(text: str) -> str:
     return text.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
 
 
+def _ref(ref: str) -> str:
+    """A reference as an attribute. Only quotes are escaped: models copy references, and
+    ``R&D.md`` must stay as it is."""
+    return ref.replace('"', "&quot;")
+
+
+def _plain_ref(ref: str) -> str:
+    return ref.replace("&quot;", '"')
+
+
 def _paginate(text: str, budget: int, count: Any) -> list[str]:
     pages: list[str] = []
     current: list[str] = []
-    for line in text.split("\n"):
+    lines = [
+        piece
+        for line in text.split("\n")
+        for piece in (_split_long(line, budget, count) if count(line) > budget else [line])
+    ]
+    for line in lines:
         if current and count("\n".join([*current, line])) > budget:
             pages.append("\n".join(current))
             current = []

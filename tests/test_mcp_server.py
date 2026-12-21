@@ -102,3 +102,51 @@ def test_mcp_server_without_refresh_keeps_the_start_state(tmp_path):
     )
     _, after = anyio.run(_edit_between_searches, str(tmp_path), "--refresh-interval", "3600")
     assert "between 2 and 3 bar" in after
+
+
+SLOW_SERVER = """
+import sys, time
+from marksift import Index, TextSource
+from marksift.mcp_server import serve
+
+class Embedder:
+    identifier = "slow"
+    max_input_tokens = None
+    failures = int(sys.argv[1])
+
+    def embed_documents(self, texts):
+        time.sleep(float(sys.argv[2]))
+        if self.failures:
+            self.failures -= 1
+            raise RuntimeError("embedder is down")
+        return [[1.0, 1.0] for _ in texts]
+
+    def embed_query(self, text):
+        return [1.0, 1.0]
+
+serve(Index(TextSource({"a.md": "# A\\n\\nvalve\\n"}), embedder=Embedder()))
+"""
+
+
+async def _talk_to_slow_server(failures: int, delay: float):
+    params = StdioServerParameters(
+        command=sys.executable, args=["-c", SLOW_SERVER, str(failures), str(delay)]
+    )
+    started = anyio.current_time()
+    async with stdio_client(params) as (read, write), ClientSession(read, write) as client:
+        await client.initialize()
+        await client.list_tools()
+        listed = anyio.current_time() - started
+        return listed, [await client.call_tool("search", {"query": "valve"}) for _ in range(2)]
+
+
+def test_mcp_server_answers_while_the_index_is_built():
+    listed, results = anyio.run(_talk_to_slow_server, 0, 3)
+    assert listed < 3  # does not wait for the embedder
+    assert [r.is_error for r in results] == [False, False]
+    assert "valve" in results[0].content[0].text
+
+
+def test_mcp_server_recovers_when_the_first_index_fails():
+    _, results = anyio.run(_talk_to_slow_server, 1, 0.2)
+    assert [r.is_error for r in results][-1] is False

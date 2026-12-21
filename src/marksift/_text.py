@@ -4,6 +4,16 @@ from __future__ import annotations
 
 import re
 
+from markdown_it import MarkdownIt
+
+_BLOCKS = MarkdownIt("commonmark").disable("inline")
+# Code spans are matched too, so that a comment shown as code is skipped over. They cannot
+# contain a blank line.
+_CODE_OR_COMMENT = re.compile(
+    r"(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)(?P=ticks)(?!`)"
+    r"|(?P<comment><!--[\s\S]*?-->)"
+)
+
 
 def split_lines(text: str) -> list[str]:
     """Split text into lines the same way the markdown parser counts them."""
@@ -32,3 +42,44 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
             out.append(re.escape(pattern[i]))
             i += 1
     return re.compile("".join(out) + r"\Z")
+
+
+def without_comments(lines: list[str], start: int = 0) -> list[str]:
+    """The lines from ``start`` on without HTML comments, which readers never see.
+
+    Comments in code stay. Lines keep their numbers: a removed comment leaves blank lines.
+    A comment that is never closed stays, so a typo cannot hide the rest of a document.
+    """
+    text = "\n".join(lines[start:])
+    if "<!--" not in text or "-->" not in text:
+        return lines
+    code: set[int] = set()
+    for token in _BLOCKS.parse(text):
+        if token.type in ("fence", "code_block") and token.map:
+            code.update(range(start + token.map[0], start + token.map[1]))
+    result = lines[:start]
+    prose: list[str] = []
+    for number in range(start, len(lines)):
+        if number not in code:
+            prose.append(lines[number])
+            continue
+        result += _drop_comments(prose)
+        result.append(lines[number])
+        prose = []
+    return result + _drop_comments(prose)
+
+
+def _drop_comments(lines: list[str]) -> list[str]:
+    text = "\n".join(lines)
+    last = text.rfind("-->")
+    if last < 0:
+        return lines
+    end = text.find("\n", last)
+    end = len(text) if end < 0 else end
+
+    def replace(match: re.Match[str]) -> str:
+        comment = match.group("comment")
+        return match.group() if comment is None else "\n" * comment.count("\n")
+
+    # No comment can end after this line; stopping here keeps unclosed ones fast.
+    return (_CODE_OR_COMMENT.sub(replace, text[:end]) + text[end:]).split("\n")

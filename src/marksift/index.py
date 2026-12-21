@@ -206,6 +206,7 @@ class Index:
         """Search in ``mode`` (default: the index's ``search_mode``).
 
         Quoted phrases must match exactly, in every mode. Filters apply before ranking.
+        An empty query finds nothing.
         """
         limit = self.top_k if limit is None else limit
         if limit < 1:
@@ -217,7 +218,9 @@ class Index:
         started, clock = time.time(), time.perf_counter()
         reranker = self.reranker
         fetch = max(limit, self.rerank_candidates) if reranker else limit
-        if mode == "keyword":
+        if not query.strip():
+            results = []
+        elif mode == "keyword":
             results = self._keyword(parsed, fetch, compiled)
         elif mode == "vector":
             results = self._vector(parsed, fetch, compiled)

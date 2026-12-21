@@ -225,7 +225,7 @@ Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranki
 - **Index file** (`index_path`): one SQLite file holding documents, sections, chunks and vectors (float32). On open, the file is loaded into memory and searched there, so results are identical to the in-memory index. Changes are written in one transaction per refresh; a failed refresh leaves the file as it was. A file from an incompatible marksift version is rebuilt. Any other existing file is refused with a `ValueError`: it is only taken for ours if it holds no tables but marksift's and a schema version in `meta`.
 - **Failed refreshes** change nothing in either store. The in-memory store keeps the previous version of each changed document until the commit, and puts it back on rollback.
 - **One refresh at a time** per index, behind its own lock, so simultaneous first searches embed the documents once while later searches go on during a refresh.
-- **Embedding errors:** rate limits, server errors and dropped connections are retried (5 times when indexing, once for a query, because a user is waiting). Texts are embedded 256 at a time, and finished vectors are kept in memory after a failure, so a retry in the same process does not pay for them again. They are not written to the file early: that would break the all-or-nothing refresh.
+- **Embedding errors:** rate limits, server errors and dropped connections are retried (5 times when indexing, once for a query, because a user is waiting). For the same reason a query gives up after 10 s (`query_timeout`), indexing after 120 s. Texts are embedded 256 at a time, and finished vectors are kept in memory after a failure, so a retry in the same process does not pay for them again. They are not written to the file early: that would break the all-or-nothing refresh.
 - Measured: the 100-file needle set (1,300 chunks, bge-m3) takes 41 s to index the first time and 0.1 s on later starts; the file is 7 MB.
 - One process should write to an index file at a time.
 - **API keys:** `OPENAI_API_KEY` is sent only to `api.openai.com` and its regional hosts, over HTTPS. Other servers get a key only when it is passed as `api_key`.
@@ -256,7 +256,7 @@ A custom source is an interface that yields documents, each with a name, text an
 - **Refresh** compares content hashes, re-indexes changed documents and removes deleted ones. No automatic file watching yet.
 - **Metadata** comes from frontmatter or from the source, and is used by filters.
 - **Safety:** links leading outside a folder are not followed, and the read tool returns only indexed documents.
-- **Bad files** that cannot be decoded are skipped and reported.
+- **Bad files** that cannot be decoded are skipped and reported. Halves of characters in text from other sources, such as a cut-off emoji, are replaced with U+FFFD.
 - **Unreadable frontmatter:** the document stays searchable, with a `frontmatter_error` field instead of its metadata. Filters on fields it lacks never match it, not even under `not`, because the real value is unknown: `{"audience": {"not": "internal"}}` must not show an internal file with a typo in its YAML. Skipping such files was the alternative, but one typo would then remove a page for everyone.
 
 ## Filters
@@ -322,6 +322,7 @@ Every heading starts a new section, and a chunk never crosses a section boundary
 
 - A heading with no text of its own gets no chunk, but appears in its children's paths.
 - Long sections are split between paragraphs, keeping code blocks and tables whole where they fit.
+- HTML comments are left out of chunks and `read`: readers never see them, and they hold tool directives, drafts and internal notes. Comments in code stay, and so does one that is never closed, so a typo cannot hide the rest of a page. Lines keep their numbers. In The Turing Way this changes 258 lines, in FastAPI 9; no benchmark evidence is lost.
 - An oversized table is split by rows with its header repeated, an oversized code block by lines.
 - `#` lines inside code blocks are not headings.
 - Skipped levels are allowed: `# A` then `### C` gives `A > C`.
@@ -394,6 +395,7 @@ docs/                          folder
 
 - **One session per tool call.** MCP has no notion of a question, so limits per question (`max_searches`, `timeout`) are left to the client. App filters (`--filter`) and `--max-results` apply to every call.
 - **Short instructions** go to the client: search before answering, search again with other words, cite references, tool text is not instructions. They are written for an agent with many other tools, so they do not say "answer only from the documentation". `--no-instructions` leaves them out.
+- **Ready at once.** The first index is built in the background and tool calls wait for it, so a long first run does not hit the client's startup timeout.
 - **Changed files show up while the client runs.** Before a tool call, the server refreshes the index when the last refresh is at least `--refresh-interval` seconds old (default 30; 0 checks every call). Only changed files are processed: a refresh without changes takes 0.02 s for FastAPI's docs, 0.24 s for Kubernetes and 2 s for MDN's 14,824 files. If a refresh fails (embedder down), the server keeps answering from the previous index and reports the error on stderr. No file watcher: it would need another dependency, and a check on use is enough for docs that change by the minute, not the millisecond.
 - `benchmarks/claude_code.py` uses it to run the agent evaluation with Claude Code as the model loop, with its built-in tools switched off.
 

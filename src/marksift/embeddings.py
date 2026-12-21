@@ -65,7 +65,9 @@ class OpenAICompatibleEmbedder:
     servers never get that key: pass ``api_key`` if they need one.
 
     Rate limits, server errors and dropped connections are retried up to ``max_retries``
-    times when indexing, with growing pauses, and once for a search query.
+    times when indexing, with growing pauses, and once for a search query. ``timeout``
+    applies to indexing; a search query gives up after ``query_timeout`` seconds, because
+    someone is waiting.
     Some models expect prefixes, e.g. ``query_prefix="query: "`` and
     ``document_prefix="passage: "`` for E5 models.
     """
@@ -81,6 +83,7 @@ class OpenAICompatibleEmbedder:
         max_input_tokens: int | None = None,
         batch_size: int = 32,
         timeout: float = 120.0,
+        query_timeout: float = 10.0,
         max_retries: int = 5,
     ) -> None:
         if not model:
@@ -99,6 +102,7 @@ class OpenAICompatibleEmbedder:
         self.max_input_tokens = max_input_tokens
         self.batch_size = batch_size
         self.timeout = timeout
+        self.query_timeout = query_timeout
         self.max_retries = max_retries
 
     @property
@@ -111,18 +115,21 @@ class OpenAICompatibleEmbedder:
         vectors: list[Vector] = []
         for start in range(0, len(texts), self.batch_size):
             batch = [self.document_prefix + t for t in texts[start : start + self.batch_size]]
-            vectors.extend(self._embed(batch, self.max_retries, max_pause=60.0))
+            vectors.extend(self._embed(batch, self.max_retries, 60.0, self.timeout))
         return vectors
 
     def embed_query(self, text: str) -> Vector:
         """The vector of a search query, with ``query_prefix``."""
         # Someone is waiting for the results, so do not retry for long.
-        return self._embed([self.query_prefix + text], min(self.max_retries, 1), max_pause=2.0)[0]
+        retries = min(self.max_retries, 1)
+        return self._embed([self.query_prefix + text], retries, 2.0, self.query_timeout)[0]
 
-    def _embed(self, texts: list[str], retries: int, max_pause: float) -> list[Vector]:
+    def _embed(
+        self, texts: list[str], retries: int, max_pause: float, timeout: float
+    ) -> list[Vector]:
         for attempt in range(retries + 1):
             try:
-                return self._request(texts)
+                return self._request(texts, timeout)
             except _TemporaryError as exc:
                 if attempt == retries:
                     raise
@@ -130,7 +137,7 @@ class OpenAICompatibleEmbedder:
                 time.sleep(min(pause, max_pause))
         raise AssertionError("unreachable")
 
-    def _request(self, texts: list[str]) -> list[Vector]:
+    def _request(self, texts: list[str], timeout: float) -> list[Vector]:
         body = json.dumps({"model": self.model, "input": texts}).encode()
         headers = {"Content-Type": "application/json"}
         if self.api_key:
@@ -139,7 +146,7 @@ class OpenAICompatibleEmbedder:
             f"{self.base_url}/embeddings", data=body, headers=headers, method="POST"
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 raw = response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode(errors="replace")[:300]
@@ -156,7 +163,7 @@ class OpenAICompatibleEmbedder:
                 f"Could not reach {self.base_url} ({exc.reason}). Is the server running?"
             ) from exc
         except TimeoutError as exc:
-            raise EmbeddingError(f"{self.base_url} did not answer within {self.timeout}s") from exc
+            raise EmbeddingError(f"{self.base_url} did not answer within {timeout}s") from exc
         except (http.client.HTTPException, ConnectionError) as exc:
             raise _TemporaryError(f"{self.base_url} closed the connection ({exc!r})") from exc
         try:

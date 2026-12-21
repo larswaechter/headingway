@@ -2,6 +2,7 @@ import json
 import socketserver
 import sys
 import threading
+import time
 import types
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -188,6 +189,8 @@ def server():
             if body["model"] == "dropped" and len(requests) == 1:
                 self.close_connection = True
                 return
+            if body["model"] == "slow":
+                time.sleep(0.6)
             if body["model"] == "garbage":
                 self.send_response(200)
                 self.end_headers()
@@ -267,6 +270,15 @@ def test_queries_are_retried_only_once(server):
     with pytest.raises(EmbeddingError, match="429"):
         OpenAICompatibleEmbedder("busy-429-9", base_url=url).embed_query("a")
     assert len(requests) == 2  # a user is waiting
+
+
+def test_queries_time_out_sooner_than_indexing(server):
+    url, requests = server
+    embedder = OpenAICompatibleEmbedder("slow", base_url=url, query_timeout=0.2)
+    with pytest.raises(EmbeddingError, match="within 0.2s"):
+        embedder.embed_query("a")
+    assert len(requests) == 1  # not retried
+    assert embedder.embed_documents(["a"]) == [[1.0, 1.0]]
 
 
 def test_invalid_response_is_an_embedding_error(server):

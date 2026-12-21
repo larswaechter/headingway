@@ -4,8 +4,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any
+
+_SURROGATE = re.compile("[\\ud800-\\udfff]")
+
+
+def valid_unicode(text: str) -> str:
+    """Replace halves of characters, such as a cut-off emoji, which cannot be stored."""
+    if not _SURROGATE.search(text):
+        return text
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,13 +34,16 @@ class Document:
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("Document name must be a non-empty string")
+        object.__setattr__(self, "text", valid_unicode(self.text))
         payload = json.dumps(
             [self.text, _canonical(self.metadata)],
             sort_keys=True,
             default=str,
             ensure_ascii=False,
         )
-        object.__setattr__(self, "content_hash", hashlib.sha256(payload.encode()).hexdigest())
+        object.__setattr__(
+            self, "content_hash", hashlib.sha256(valid_unicode(payload).encode()).hexdigest()
+        )
 
 
 @dataclass(frozen=True, slots=True)

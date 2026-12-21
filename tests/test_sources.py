@@ -169,3 +169,11 @@ def test_impossible_date_in_frontmatter_does_not_fail_the_index():
     with pytest.warns(UserWarning, match="a.md: invalid YAML"):
         (document,) = TextSource({"a.md": text}).documents()
     assert list(document.metadata) == ["frontmatter_error"]
+
+
+def test_file_name_that_is_not_utf8_is_skipped(tmp_path):
+    from marksift.sources import _read_file
+
+    write(tmp_path / "a.md", "# A\n")
+    skipped = _read_file(tmp_path / "a.md", "caf\udce9.md")
+    assert skipped == SkippedDocument("caf\ufffd.md", "file name is not valid UTF-8")

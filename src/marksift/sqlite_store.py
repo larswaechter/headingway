@@ -18,7 +18,7 @@ from typing import Any
 
 from .chunking import ChunkResult
 from .embeddings import Vector
-from .models import Chunk, Document, Section
+from .models import Chunk, Document, Section, valid_unicode
 from .search import Query
 from .stores import ChunkPredicate, MemoryStore
 
@@ -311,7 +311,7 @@ class SQLiteStore:
 
 
 def _json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, default=_encode)
+    return valid_unicode(json.dumps(value, ensure_ascii=False, default=_encode))
 
 
 def _encode(value: Any) -> Any:

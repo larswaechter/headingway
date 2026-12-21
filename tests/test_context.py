@@ -73,3 +73,12 @@ def test_rejects_bad_arguments(index):
 def test_async(index):
     context = asyncio.run(index.acontext("BL-307", limit=1))
     assert context.refs == ["errors.md#sensors"]
+
+
+def test_results_that_do_not_fit_are_not_reported_as_missing():
+    index = Index(TextSource({"a.md": "# A\n\n" + "warranty word " * 100}))
+    with pytest.warns(UserWarning, match="max_tokens"):
+        context = index.context("warranty", max_tokens=150)
+    assert context.left_out == 1 and context.results == ()
+    assert "too long" in context.text
+    assert "No documentation matched" not in context.text

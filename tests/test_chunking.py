@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from marksift import Document, MarkdownChunker, github_slug
@@ -207,3 +209,56 @@ def test_empty_document():
 def test_invalid_settings(size, overlap):
     with pytest.raises(ValueError):
         MarkdownChunker(chunk_size=size, chunk_overlap=overlap)
+
+
+COMMENTS = """# Price <!-- old title -->
+
+19 euros <!-- internal: 7 euros --> per month
+
+<!--
+secret block
+
+```
+secret code
+```
+-->
+
+Write `<!-- shown inline -->` like this:
+
+```html
+<!-- shown in code -->
+```
+
+- item
+
+      <!-- shown in indented code -->
+
+## Only a comment
+
+<!-- secret todo -->
+
+## Open
+
+before <!-- never closed
+"""
+
+
+def test_html_comments_are_left_out():
+    result = chunk(COMMENTS)
+    text = "\n".join(c.text for c in result.chunks)
+    assert result.sections[1].title == "Price"
+    assert "19 euros  per month" in text
+    for hidden in ("internal", "secret", "old title"):
+        assert hidden not in text
+    for shown in ("shown inline", "shown in code", "shown in indented code", "never closed"):
+        assert f"<!-- {shown}" in text
+    assert "doc.md#only-a-comment" not in {c.section_id for c in result.chunks}
+    lines = COMMENTS.split("\n")
+    last = next(c for c in result.chunks if c.section_id == "doc.md#open")
+    assert "before" in lines[last.start_line - 1]  # line numbers still match the file
+
+
+def test_many_unclosed_comments_are_fast():
+    started = time.perf_counter()
+    chunk("# A\n\n<!-- closed -->\n\n" + "<!-- x\n" * 20000)
+    assert time.perf_counter() - started < 5

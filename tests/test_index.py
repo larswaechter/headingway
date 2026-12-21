@@ -287,3 +287,21 @@ def test_a_retried_refresh_embeds_only_what_is_missing():
     index.refresh()
     assert embedder.embedded == 300
     assert len(index.chunks()) == 300
+
+
+def test_empty_query_finds_nothing_and_is_not_embedded():
+    class Embedder(FlakyEmbedder):
+        def embed_query(self, text):
+            raise AssertionError("must not be called")
+
+    index = Index(Docs(a="# A\n\napple\n"), embedder=Embedder())
+    assert index.search("  ") == []
+
+
+@pytest.mark.parametrize("stored", ["memory", "sqlite"])
+def test_half_an_emoji_does_not_stop_the_index(tmp_path, stored):
+    path = tmp_path / "i.sqlite" if stored == "sqlite" else None
+    broken = Document("a.md", "# A \ud83d\n\napple \ud83c\udf4e\n", {"title": "x \ud83d"})
+    index = Index(TextSource([broken, Document("b.md", "# B\n")]), index_path=path)
+    assert index.refresh().added == ("a.md", "b.md")
+    assert index.search("apple")[0].chunk.text == "A \ufffd\n\napple \U0001f34e"

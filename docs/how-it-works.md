@@ -52,6 +52,7 @@ The rules:
 - A heading with no text of its own gets no chunk, but appears in its children's paths.
 - Text before the first heading becomes its own chunk, labelled with the file name.
 - `#` lines inside code blocks are not headings. Headings underlined with `===` or `---` count.
+- HTML comments (`<!-- ... -->`) are left out of chunks and of what `read` returns, because readers of the page don't see them either. Comments shown in code stay.
 - Sections longer than `chunk_size` (500 tokens by default) are split between paragraphs and list items, with 50 tokens of overlap. Code blocks and tables stay whole where they fit. An oversized table is split between rows, with its header repeated in every part; an oversized code block is split by lines and keeps its fences.
 
 Each chunk records its document, heading path, start and end line, token count and metadata. Line numbers refer to the original file.

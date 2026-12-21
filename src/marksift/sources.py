@@ -11,7 +11,7 @@ from typing import Any, Protocol, runtime_checkable
 from ._frontmatter import split_frontmatter
 from ._text import glob_to_regex, split_lines
 from .filters import FRONTMATTER_ERROR
-from .models import Document, SkippedDocument
+from .models import Document, SkippedDocument, valid_unicode
 
 DEFAULT_INCLUDE: tuple[str, ...] = ("**/*.md",)
 DEFAULT_EXCLUDE: tuple[str, ...] = ("**/.*", "**/.*/**", "**/node_modules/**")
@@ -179,6 +179,8 @@ class TextSource:
 
 
 def _read_file(path: Path, name: str) -> Document | SkippedDocument:
+    if name != valid_unicode(name):  # possible on Linux
+        return SkippedDocument(valid_unicode(name), "file name is not valid UTF-8")
     try:
         raw = path.read_bytes()
     except OSError as exc:

@@ -9,6 +9,7 @@ Python 3.11 or newer).
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import sys
 import time
@@ -42,10 +43,13 @@ def serve(
 ) -> None:
     """Serve the index over stdio until the client disconnects.
 
-    The index is refreshed at start, and again before a tool call when the last refresh
-    is at least ``refresh_interval`` seconds old, so edits to the docs show up while the
-    client is running. Only changed files are processed. ``0`` checks before every call,
-    ``None`` never. If a refresh fails, for example because the embedder is down, the
+    The server answers at once and builds the index in the background; tool calls wait for
+    it. If building it fails, the next tool call tries again.
+
+    The index is refreshed before a tool call when the last refresh is at least
+    ``refresh_interval`` seconds old, so edits to the docs show up while the client is
+    running. Only changed files are processed. ``0`` checks before every call, ``None``
+    never. If a refresh fails, for example because the embedder is down, the
     server keeps answering from the previous index and reports the error on stderr.
 
     MCP has no notion of a question, so every tool
@@ -98,23 +102,29 @@ async def _serve(
     from mcp.server.lowlevel import Server
     from mcp.server.stdio import stdio_server
 
-    index.refresh()
-    last_refresh = time.monotonic()
+    last_refresh: float | None = None
     refresh_lock = anyio.Lock()
 
     async def refresh_if_due() -> None:
         nonlocal last_refresh
-        if refresh_interval is None:
-            return
         async with refresh_lock:
-            if time.monotonic() - last_refresh < refresh_interval:
+            if last_refresh is not None and (
+                refresh_interval is None or time.monotonic() - last_refresh < refresh_interval
+            ):
                 return
             try:
-                await anyio.to_thread.run_sync(index.refresh)
-            except Exception as exc:  # keep serving the previous index
+                # The client may leave or cancel a call without waiting for the thread.
+                await anyio.to_thread.run_sync(index.refresh, abandon_on_cancel=True)
+            except Exception as exc:
+                if last_refresh is None:
+                    print(f"marksift: could not build the index: {exc}", file=sys.stderr)
+                    raise
                 print(f"marksift: refresh failed, using the previous index: {exc}", file=sys.stderr)
-            finally:
-                last_refresh = time.monotonic()
+            last_refresh = time.monotonic()
+
+    async def build_index() -> None:
+        with contextlib.suppress(Exception):  # reported on stderr; the next call tries again
+            await refresh_if_due()
 
     def new_session() -> Any:
         return index.session(
@@ -135,7 +145,13 @@ async def _serve(
         return types.ListToolsResult(tools=tools)
 
     async def call_tool(ctx: Any, params: Any) -> Any:
-        await refresh_if_due()
+        try:
+            await refresh_if_due()
+        except Exception:
+            text = "The documentation index could not be built. The server's log has the reason."
+            return types.CallToolResult(
+                content=[types.TextContent(type="text", text=text)], is_error=True
+            )
         result = await new_session().aexecute(params.name, dict(params.arguments or {}))
         return types.CallToolResult(
             content=[types.TextContent(type="text", text=result.content)],
@@ -148,5 +164,7 @@ async def _serve(
         on_list_tools=list_tools,
         on_call_tool=call_tool,
     )
-    async with stdio_server() as (read_stream, write_stream):
+    async with stdio_server() as (read_stream, write_stream), anyio.create_task_group() as tasks:
+        tasks.start_soon(build_index)
         await server.run(read_stream, write_stream, server.create_initialization_options())
+        tasks.cancel_scope.cancel()

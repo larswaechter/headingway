@@ -11,7 +11,7 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from ._frontmatter import body_start as frontmatter_end
-from ._text import split_lines
+from ._text import split_lines, without_comments
 from .models import Chunk, Document, Section
 from .tokens import TokenCounter, estimate_tokens
 
@@ -49,7 +49,8 @@ class MarkdownChunker:
     Long sections are split between blocks (paragraphs, lists, tables, code blocks);
     oversized tables are split by rows with the header repeated, oversized code blocks
     by lines with the fences repeated. ``chunk_overlap`` repeats trailing blocks of the
-    previous chunk when a section is split, as long as they fit within it.
+    previous chunk when a section is split, as long as they fit within it. HTML comments
+    are left out, except in code.
     """
 
     def __init__(
@@ -77,7 +78,7 @@ class MarkdownChunker:
         """Identifies settings that change chunk contents. A change rebuilds the index."""
         counter = getattr(self.count_tokens, "__qualname__", repr(self.count_tokens))
         return (
-            f"markdown:v2:size={self.chunk_size}:overlap={self.chunk_overlap}"
+            f"markdown:v3:size={self.chunk_size}:overlap={self.chunk_overlap}"
             f":headings={self.include_headings}:counter={counter}"
         )
 
@@ -85,6 +86,7 @@ class MarkdownChunker:
         """Split one document at its headings into sections and chunks."""
         lines = split_lines(document.text)
         body_start = frontmatter_end(lines)
+        lines = without_comments(lines, body_start)
         blocks = self._blocks(lines, body_start)
         builders = _build_sections(document, lines, body_start, blocks)
 
