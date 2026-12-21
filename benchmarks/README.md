@@ -53,6 +53,14 @@ Kalvesta, 91 answerable questions, top 5 results, `bge-m3`:
 | recall@5 | 0.71 | **0.98** | 0.95 |
 | MRR | 0.63 | **0.88** | 0.87 |
 
+FastAPI, 268 generated questions, top 5 results, `bge-m3`:
+
+| | Keyword | Vector | Hybrid |
+|---|:---:|:---:|:---:|
+| recall@5 | 0.86 | 0.77 | **0.88** |
+| MRR | 0.71 | 0.64 | **0.75** |
+| recall@5, questions in their own words (125) | 0.73 | 0.66 | **0.80** |
+
 Needle test, 100 files (recall@5): keyword 0.58, vector 0.62, hybrid **0.68**; with the same wording as the docs, keyword and hybrid reach 1.00.
 
 Agent, 70 Kalvesta dev questions, hybrid search:
@@ -67,6 +75,7 @@ Small models search once, with short keyword queries, and rarely search again; s
 ## 🗂️ Corpora
 
 - [kalvesta/](kalvesta/): 17 markdown files about an invented company, so a model cannot answer from training data. 99 hand-written questions in 11 kinds: lookup, table, code, deep (heading level 4), paraphrase, two-files, conflict (an archived page disagrees), cross-language (German questions on English pages and back), internal, filtered and unanswerable.
+- [fastapi/](fastapi/): 268 generated questions about FastAPI's real, code-heavy docs, fetched at a pinned commit by `fetch.sh`. Half the questions are in their own words.
 - **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
 - **Your own docs:** generate questions, below.
 

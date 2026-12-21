@@ -5,6 +5,7 @@ All numbers come from scripts in the repository's [`benchmarks/`](https://github
 ## Test sets
 
 - **Kalvesta:** 17 markdown files about an invented company, so a model cannot answer from training data, and 99 hand-written questions in 11 kinds: lookups, tables, code, deep headings, paraphrases, two files, conflicting pages, cross-language (German and English), internal documents, filtered and unanswerable questions.
+- **FastAPI:** 268 questions generated from FastAPI's real, code-heavy docs, about half of them in their own words rather than the docs'.
 - **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
 
 ## Retrieval
@@ -17,11 +18,13 @@ Recall@5 / MRR with `bge-m3` through Ollama:
 | Kalvesta, paraphrased (24) | 0.46 | **0.96** | 0.88 |
 | Kalvesta, other language (9) | 0.11 | **1.00** | 0.89 |
 | Kalvesta, exact codes (7) | **1.00 / 1.00** | 1.00 / 0.83 | 1.00 / 0.93 |
+| FastAPI, 268 questions | 0.86 / 0.71 | 0.77 / 0.64 | **0.88 / 0.75** |
+| FastAPI, in their own words (125) | 0.73 / 0.57 | 0.66 / 0.54 | **0.80 / 0.64** |
 | Needle, 100 files | 0.58 / 0.44 | 0.62 / 0.50 | **0.68 / 0.59** |
 | Needle, same wording as the docs | **1.00** | 0.89 | **1.00** |
 | Needle, different wording | 0.39 | **0.61** | **0.61** |
 
-Hybrid is the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow.
+Hybrid is the default: it is the best on FastAPI and in the larger needle set, and it keeps exact matches that vector search alone loses as folders grow.
 
 ## Agents
 

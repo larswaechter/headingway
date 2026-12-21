@@ -18,3 +18,7 @@ htmlcov/
 
 # Docs build
 site/
+
+# FastAPI docs, fetched by benchmarks/fastapi/fetch.sh
+benchmarks/fastapi/.source/
+benchmarks/fastapi/docs
