@@ -22,7 +22,7 @@ def index():
     return Index(TextSource(DOCS))
 
 
-def test_tool_definitions_in_three_formats(index):
+def test_tool_definitions_in_every_format(index):
     session = index.session(model_filters={"tags": ["cards", "billing"]})
     openai = session.openai_tools()
     assert [t["function"]["name"] for t in openai] == ["search", "outline", "read"]
@@ -33,7 +33,13 @@ def test_tool_definitions_in_three_formats(index):
     anthropic = session.anthropic_tools()
     assert anthropic[0]["input_schema"] == search
     assert session.json_schema_tools()[2]["name"] == "read"
+    responses = session.openai_responses_tools()
+    assert [t["name"] for t in responses] == ["search", "outline", "read"]
+    assert responses[0]["type"] == "function"
+    assert responses[0]["parameters"] == search
+    assert responses[0]["strict"] is False
     json.dumps(openai)  # serializable
+    json.dumps(responses)
 
 
 def test_outline_tool_can_be_switched_off(index):

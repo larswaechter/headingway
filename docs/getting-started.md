@@ -73,7 +73,7 @@ The main way to use marksift is to hand its tools to the model your app already 
 
 ```python
 session = index.session()
-tools = session.openai_tools()  # or session.anthropic_tools()
+tools = session.openai_tools()  # or anthropic_tools(), openai_responses_tools()
 
 # for each tool call the model makes:
 result = session.execute(call.function.name, call.function.arguments)

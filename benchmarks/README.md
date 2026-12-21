@@ -7,7 +7,7 @@ Scripts that measure retrieval and answer quality. They pin their settings, so r
 | `needle.py` | Finding planted facts by heading depth, position, question wording, and across two files | No |
 | `questions.py` | Questions over a corpus, by kind of question: recall@k, hit rate, MRR | No |
 | `generate_questions.py` | Writes a question set for any markdown folder, for `questions.py` | Chat model |
-| `agent.py` | A model answering through the full tool loop: evidence found, citations, searches | Chat model (Ollama) |
+| `agent.py` | A model answering through the full tool loop: evidence found, citations, searches | Chat model (Ollama or OpenAI) |
 | `claude_code.py` | The same, with Claude Code as the agent through `marksift mcp` | Claude Code |
 
 ```sh

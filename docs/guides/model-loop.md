@@ -51,9 +51,43 @@ You answer questions using the documentation tools.
 
 Use it as is, or add it to your own system prompt.
 
-## OpenAI and compatible servers
+## OpenAI
 
-This works with OpenAI, and with local servers that speak the same format, such as Ollama, vLLM and LM Studio. The example uses Ollama:
+OpenAI's current models accept tools only through the Responses API. `openai_responses_tools()` returns definitions in its format:
+
+```python
+from openai import OpenAI
+
+client = OpenAI()  # reads OPENAI_API_KEY
+
+
+def ask(question: str, max_steps: int = 6) -> str:
+    session = index.session(filters={"audience": "public"})
+    tools = session.openai_responses_tools()
+    items = [{"role": "user", "content": question}]
+    for step in range(max_steps):
+        last = step == max_steps - 1
+        response = client.responses.create(
+            model="gpt-6.1-terra",
+            instructions=DEFAULT_INSTRUCTIONS,
+            input=items,
+            **({} if last else {"tools": tools}),  # no tools on the last step: answer now
+        )
+        calls = [item for item in response.output if item.type == "function_call"]
+        if not calls:
+            return response.output_text
+        items += response.output  # keeps the model's reasoning and its tool calls
+        for call in calls:
+            result = session.execute(call.name, call.arguments)
+            items.append(
+                {"type": "function_call_output", "call_id": call.call_id, "output": result.content}
+            )
+    return "No answer within the step limit."
+```
+
+## Ollama and other compatible servers
+
+Local servers such as Ollama, vLLM and LM Studio speak the older Chat Completions format; `openai_tools()` returns definitions for it. Older OpenAI models accept it too. The example uses Ollama:
 
 ```python
 from openai import OpenAI

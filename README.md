@@ -70,12 +70,14 @@ You keep your model call and loop; marksift provides the tools and runs the tool
 
 ```python
 session = index.session(filters={"audience": {"not": "internal"}})
-tools = session.openai_tools()  # or anthropic_tools()
+tools = session.openai_tools()  # or anthropic_tools(), openai_responses_tools()
 
 # for each tool call the model makes:
 result = session.execute(call.function.name, call.function.arguments)
 messages.append({"role": "tool", "tool_call_id": call.id, "content": result.content})
 ```
+
+`openai_tools()` fits Ollama, vLLM and other servers with the Chat Completions format; OpenAI's current models take tools only through the Responses API, with `openai_responses_tools()`. The [model loop guide](https://larswaechter.github.io/marksift/guides/model-loop/) has complete loops for each.
 
 No tool loop? `index.context(question)` returns the top results, with sources, ready to add to a prompt.
 

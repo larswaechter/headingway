@@ -114,6 +114,23 @@ class RetrievalSession:
             for s in self.tool_specs()
         ]
 
+    def openai_responses_tools(self) -> list[dict[str, Any]]:
+        """Tool definitions for the OpenAI Responses API.
+
+        OpenAI's newer models accept function tools only through this API. Strict mode
+        is off, because strict schemas cannot have optional arguments such as ``limit``.
+        """
+        return [
+            {
+                "type": "function",
+                "name": s.name,
+                "description": s.description,
+                "parameters": s.parameters,
+                "strict": False,
+            }
+            for s in self.tool_specs()
+        ]
+
     def anthropic_tools(self) -> list[dict[str, Any]]:
         """Tool definitions for the Anthropic Messages API."""
         return [

@@ -25,7 +25,7 @@ The primary way is to give the model search as a tool (agentic RAG). The develop
 
 The library provides:
 
-- **Tool definitions** in OpenAI Chat Completions format and in Anthropic format.
+- **Tool definitions** in OpenAI Chat Completions format (Ollama, vLLM, older OpenAI models), OpenAI Responses format (OpenAI's current models accept tools only there) and Anthropic format.
 - **One function that executes a tool call** and returns the result text to send back. Unknown tools and bad arguments return an error message the model can act on.
 
 The developer's loop:
@@ -99,7 +99,7 @@ Names may still change before 0.1. Every blocking method has an async twin with 
 | Object | Job | Main methods |
 |---|---|---|
 | `Index` | Holds sources, store, embedder and chunking settings | `refresh()`, `search()`, `context()`, `session()`, `chunks()`, `info()` |
-| `RetrievalSession` | One question in the developer's own loop; counts searches and applies filters and limits | `openai_tools()`, `anthropic_tools()`, `json_schema_tools()`, `execute(name, arguments)` |
+| `RetrievalSession` | One question in the developer's own loop; counts searches and applies filters and limits | `openai_tools()`, `openai_responses_tools()`, `anthropic_tools()`, `json_schema_tools()`, `execute(name, arguments)` |
 | `Assistant` (0.2) | Full answer level: index plus model | `ask()`, `stream()` |
 
 ### Building blocks

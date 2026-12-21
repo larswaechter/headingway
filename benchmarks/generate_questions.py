@@ -123,7 +123,8 @@ class OpenAIChat:
 
     def __init__(self, model: str, base_url: str) -> None:
         self.model, self.name = model, model
-        self.client = OpenAI(base_url=base_url, api_key="ollama")
+        self.openai = "api.openai.com" in base_url  # else a local server such as Ollama
+        self.client = OpenAI(base_url=base_url, api_key=None if self.openai else "ollama")
 
     def ask(self, prompt: str, temperature: float) -> dict:
         if self.model.startswith("qwen3"):
@@ -131,7 +132,8 @@ class OpenAIChat:
         response = self.client.chat.completions.create(
             model=self.model,
             messages=[{"role": "user", "content": prompt}],
-            temperature=temperature,
+            # OpenAI's reasoning models accept only their default temperature
+            **({} if self.openai else {"temperature": temperature}),
             response_format={"type": "json_object"},
         )
         return parse_json(response.choices[0].message.content or "")
@@ -262,7 +264,11 @@ def main() -> None:
         help="openai: any OpenAI-compatible server (default Ollama); claude-code: claude -p",
     )
     parser.add_argument("--model", help="default: qwen3:8b, or sonnet with claude-code")
-    parser.add_argument("--base-url", default="http://localhost:11434/v1")
+    parser.add_argument(
+        "--base-url",
+        default="http://localhost:11434/v1",
+        help="https://api.openai.com/v1 uses OPENAI_API_KEY",
+    )
     parser.add_argument("--claude", default="claude", help="path of the claude command")
     parser.add_argument("--workers", type=int, default=1, help="candidates in parallel")
     args = parser.parse_args()
