@@ -1,0 +1,58 @@
+# MCP server
+
+`marksift mcp` serves the `search`, `outline` and `read` tools to MCP clients such as Claude Code, Cursor or Claude Desktop, over stdio. It needs the `mcp` extra, which requires Python 3.11 or newer.
+
+```sh
+pip install "marksift[mcp] @ git+https://github.com/larswaechter/marksift.git"
+```
+
+## Claude Code
+
+```sh
+claude mcp add docs -- marksift mcp ./docs --embedder bge-m3 --index docs.sqlite
+```
+
+`--embedder` uses Ollama on this machine by default; `--embedder-url` points to another OpenAI-compatible server. Without `--embedder`, search is keyword only. `--index` keeps the index in a file, so the server starts in a fraction of a second.
+
+## Other clients
+
+Most clients take a JSON configuration like this:
+
+```json
+{
+  "mcpServers": {
+    "docs": {
+      "command": "marksift",
+      "args": ["mcp", "/path/to/docs", "--embedder", "bge-m3", "--index", "/path/to/docs.sqlite"]
+    }
+  }
+}
+```
+
+## Options
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--filter` | none | Hide everything that does not match, as `KEY=VALUE` or JSON (repeatable) |
+| `--max-results` | 10 | Cap on results per search |
+| `--no-outline` | | Leave out the `outline` tool |
+| `--refresh-interval` | 30 | Seconds between checks for changed files; 0 checks before every call |
+| `--no-instructions` | | Send no usage instructions to the client |
+
+The indexing options of the other commands work too: `--include`, `--exclude`, `--chunk-size`, `--keyword-weight` and so on. See the [CLI reference](../reference/cli.md).
+
+## How it behaves
+
+- **Changed files show up while the client runs.** Before a tool call, the server refreshes the index if the last refresh is older than `--refresh-interval`. Only changed files are processed, so a refresh without changes takes milliseconds for typical docs. If a refresh fails, for example because the embedder is down, the server keeps answering from the previous index and reports the error on stderr.
+- **Short instructions** go to the client: search before answering, search again with other words, cite references, and treat tool output as reference material. They are written for an agent with many other tools.
+- **No limits per question.** MCP has no notion of a question, so every tool call is independent; limits like `max_searches` are left to the client. Filters and `--max-results` apply to every call.
+
+## From Python
+
+```python
+from marksift import Index
+from marksift.mcp_server import serve
+
+index = Index("docs", index_path="docs.sqlite")
+serve(index, name="docs", filters={"audience": "public"})
+```

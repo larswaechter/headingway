@@ -59,6 +59,8 @@ index.search("how long is the guarantee?")  # finds the "Warranty" section
 
 Or from the command line: `marksift search path/to/docs "card settings"`.
 
+📖 **Documentation:** guides for model loops, filters, sources, MCP and more are in [docs/](docs/).
+
 📓 **New here?** The [tour notebook](examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model and measuring quality, with every output saved, so you can read it right here on GitHub.
 
 ## 🛠️ Use it with your model
@@ -141,6 +143,8 @@ Measure your own docs with `marksift.evaluation`, find unanswered questions with
 pip install -e . --group dev
 pytest && ruff check . && ruff format --check .
 ```
+
+Preview the documentation site with `pip install -e . --group docs && zensical serve`.
 
 ## 📄 License
 

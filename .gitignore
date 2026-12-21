@@ -15,3 +15,6 @@ htmlcov/
 *.sqlite-journal
 .DS_Store
 .ipynb_checkpoints/
+
+# Docs build
+site/

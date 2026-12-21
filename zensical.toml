@@ -1,0 +1,106 @@
+# Documentation site, built with Zensical: https://zensical.org
+#   pip install -e . --group docs
+#   zensical serve        # preview at http://localhost:8000
+#   zensical build --clean --strict
+
+[project]
+site_name = "marksift"
+site_description = "Agentic RAG over your markdown files: a Python library for AI apps and agents."
+site_url = "https://larswaechter.github.io/marksift/"
+repo_url = "https://github.com/larswaechter/marksift"
+repo_name = "larswaechter/marksift"
+edit_uri = "edit/main/docs/"
+copyright = "Copyright &copy; 2026 Lars Wächter"
+
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = "getting-started.md" },
+  { "How it works" = "how-it-works.md" },
+  { "Guides" = [
+    "guides/model-loop.md",
+    "guides/context.md",
+    "guides/filters.md",
+    "guides/sources.md",
+    "guides/search.md",
+    "guides/mcp.md",
+    "guides/observability.md",
+    "guides/evaluation.md",
+  ] },
+  { "Reference" = [
+    "reference/cli.md",
+    "reference/api.md",
+  ] },
+  { "Benchmarks" = "benchmarks.md" },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+
+# API reference from the docstrings
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+show_root_heading = true
+show_root_full_path = false
+show_source = false
+show_signature_annotations = true
+separate_signature = true
+signature_crossrefs = true
+members_order = "source"
+merge_init_into_class = true
+filters = ["!^_"]
+heading_level = 2

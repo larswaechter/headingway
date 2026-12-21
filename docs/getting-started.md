@@ -1,0 +1,89 @@
+# Getting started
+
+## Install
+
+marksift needs Python 3.10 or newer. It is not on PyPI yet, so install it from GitHub:
+
+```sh
+pip install "git+https://github.com/larswaechter/marksift.git"
+```
+
+The core has two dependencies, `markdown-it-py` and `PyYAML`. Optional extras add more:
+
+| Extra | Adds |
+|---|---|
+| `local` | Embedding models running in your own process (`sentence-transformers`) |
+| `fast` | numpy, for faster vector search in large folders |
+| `mcp` | The [MCP server](guides/mcp.md) for Claude Code, Cursor and others (Python 3.11+) |
+| `otel` | [OpenTelemetry tracing](guides/observability.md) |
+
+```sh
+pip install "marksift[local,mcp] @ git+https://github.com/larswaechter/marksift.git"
+```
+
+## Your first search
+
+Point an `Index` at a folder of markdown files. Without an embedder, marksift uses keyword search (BM25), so no model is needed:
+
+```python
+from marksift import Index
+
+index = Index("path/to/docs")
+
+for result in index.search("card settings"):
+    print(result.rank, result.chunk.id, result.chunk.heading_path)
+```
+
+The index reads the folder on first use. Each result holds a `chunk` with its text, document, heading path and line numbers, plus its `score`. See [How it works](how-it-works.md) for what a chunk is.
+
+The same from the command line:
+
+```sh
+marksift search path/to/docs "card settings"
+```
+
+## Search by meaning
+
+Keyword search only finds the words you type. "How long is the guarantee?" does not find a section called "Warranty". Add an embedder for **hybrid search**, which combines meaning and exact words:
+
+```python
+from marksift import Index, OpenAICompatibleEmbedder
+
+embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
+index = Index("path/to/docs", embedder=embedder)
+
+index.search("how long is the guarantee?")  # finds the "Warranty" section
+```
+
+This uses [Ollama](https://ollama.com) with `bge-m3` (`ollama pull bge-m3`). Any server with an OpenAI-style `/embeddings` endpoint works, and so do models running in your own process. See [Search and embedders](guides/search.md).
+
+## Keep the index in a file
+
+By default the index lives in memory and is rebuilt on every start, which means embedding every chunk again. Pass `index_path` to keep it in one SQLite file:
+
+```python
+index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
+```
+
+Later starts load the file in a fraction of a second, and `index.refresh()` only processes files that changed.
+
+## Give the model the tools
+
+The main way to use marksift is to hand its tools to the model your app already calls:
+
+```python
+session = index.session()
+tools = session.openai_tools()  # or session.anthropic_tools()
+
+# for each tool call the model makes:
+result = session.execute(call.function.name, call.function.arguments)
+messages.append({"role": "tool", "tool_call_id": call.id, "content": result.content})
+```
+
+[Use it in your model loop](guides/model-loop.md) shows a complete loop for OpenAI-compatible and Anthropic models.
+
+## Next steps
+
+- [How it works](how-it-works.md): chunks, references and the three tools
+- [Filters and access control](guides/filters.md): show each user only what they may see
+- The [tour notebook](https://github.com/larswaechter/marksift/blob/main/examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model, with every output saved

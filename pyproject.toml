@@ -44,6 +44,7 @@ dev = [
 ]
 examples = ["openai>=1"]
 notebook = ["openai>=1", "jupyterlab>=4"]
+docs = ["zensical>=0.1", "mkdocstrings-python>=2"]
 
 [tool.hatch.version]
 path = "src/marksift/__init__.py"

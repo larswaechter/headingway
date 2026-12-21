@@ -1,0 +1,47 @@
+# Benchmarks
+
+All numbers come from scripts in the repository's [`benchmarks/`](https://github.com/larswaechter/marksift/tree/main/benchmarks) folder, with fixed settings, so they can be reproduced. Retrieval is scored by evidence text: a result counts when it contains a short piece of text the answer needs. See [Measuring quality](guides/evaluation.md) for the metrics.
+
+## Test sets
+
+- **Kalvesta:** 17 markdown files about an invented company, so a model cannot answer from training data, and 99 hand-written questions in 11 kinds: lookups, tables, code, deep headings, paraphrases, two files, conflicting pages, cross-language (German and English), internal documents, filtered and unanswerable questions.
+- **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
+
+## Retrieval
+
+Recall@5 / MRR with `bge-m3` through Ollama:
+
+| Test | Keyword | Vector | Hybrid |
+|---|:---:|:---:|:---:|
+| Kalvesta, 91 answerable questions | 0.71 / 0.63 | **0.98 / 0.88** | 0.95 / 0.87 |
+| Kalvesta, paraphrased (24) | 0.46 | **0.96** | 0.88 |
+| Kalvesta, other language (9) | 0.11 | **1.00** | 0.89 |
+| Kalvesta, exact codes (7) | **1.00 / 1.00** | 1.00 / 0.83 | 1.00 / 0.93 |
+| Needle, 100 files | 0.58 / 0.44 | 0.62 / 0.50 | **0.68 / 0.59** |
+| Needle, same wording as the docs | **1.00** | 0.89 | **1.00** |
+| Needle, different wording | 0.39 | **0.61** | **0.61** |
+
+Hybrid is the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow.
+
+## Agents
+
+A model answering 70 Kalvesta questions with the `search`, `outline` and `read` tools, hybrid search:
+
+| Model | Evidence found | Cited correctly | Searches per question | Seconds per question |
+|---|:---:|:---:|:---:|:---:|
+| qwen3:8b (Ollama, local) | 0.85 | 0.80 | 1.0 | 39 |
+| Claude Sonnet (Claude Code, over MCP) | **1.00** | **1.00** | 1.2 | 4.8 |
+
+Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer.
+
+## Real documentation
+
+Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Python 3.14):
+
+| Folder | Files | Chunks | Index in memory | Index file, later starts | Peak memory | Search |
+|---|---:|---:|---:|---:|---:|---:|
+| FastAPI docs | 159 | 2,229 | 0.2 s | 0.1 s | 76 MB | 0.1 ms |
+| Kubernetes docs | 1,792 | 18,541 | 1.9 s | 1.0 s | 222 MB | 3 ms |
+| MDN (en-US) | 14,824 | 124,775 | 10 s | 6 s | 0.8 GB | 9 ms |
+
+Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files.
