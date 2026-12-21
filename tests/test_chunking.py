@@ -103,6 +103,40 @@ def test_duplicate_headings_get_numbered_references():
     ]
 
 
+@pytest.mark.parametrize(
+    ("heading", "title", "anchor"),
+    [
+        ("## Install FastAPI { #install }", "Install FastAPI", "install"),
+        ("## Install FastAPI {#install}", "Install FastAPI", "install"),
+        ("## Install FastAPI { #install } ##", "Install FastAPI", "install"),
+        ("Install FastAPI { #install }\n---", "Install FastAPI", "install"),
+        ("## Use `root_path` { #About_root.path }", "Use root_path", "About_root.path"),
+        # Braces that belong to the title:
+        ("## GET /users/{id}", "GET /users/{id}", "get-usersid"),
+        ("## GET /users/{#id}", "GET /users/{#id}", "get-usersid"),
+        ("## Write `{ #id }`", "Write { #id }", "write--id-"),
+        ("## Set { #id } first", "Set { #id } first", "set--id--first"),
+        ("## Options {a, b}", "Options {a, b}", "options-a-b"),
+    ],
+)
+def test_heading_ids_set_by_the_author(heading, title, anchor):
+    result = chunk(f"{heading}\n\ntext\n")
+    section = result.sections[1]
+    assert (section.title, section.heading_path) == (title, (title,))
+    assert section.id == f"doc.md#{anchor}"
+    assert result.chunks[0].text == f"{title}\n\ntext"
+
+
+def test_heading_ids_keep_references_unique():
+    result = chunk("# Setup\n\n# Other { #setup }\n\n# Again { #setup }\n\n# Last { #setup-1 }\n")
+    assert [s.id for s in result.sections[1:]] == [
+        "doc.md#setup-2",  # generated, so it gives way to the authors' ids
+        "doc.md#setup",
+        "doc.md#setup-3",
+        "doc.md#setup-1",
+    ]
+
+
 def test_frontmatter_is_not_indexed_and_line_numbers_match_the_file():
     result = chunk("---\ntitle: X\n---\n# A\n\ntext\n")
     (c,) = result.chunks

@@ -221,7 +221,7 @@ seen.update(REF.findall(result.content))
 ```
 
 - Every `search` and `read` result carries `ref="..."` attributes. `read` returns subsections under one reference, so `was_returned()` also accepts a section inside one the tools returned.
-- Anchors follow GitHub's rules (`github_slug()`). Most static site generators create the same anchors for simple headings; check a few of yours with punctuation or non-English characters.
+- Anchors are the IDs you set in headings, such as `{ #install }`, and otherwise follow GitHub's rules (`github_slug()`). Most static site generators create the same anchors for simple headings; check a few of yours with punctuation or non-English characters.
 - Adapt `to_url()` to your site's URL scheme, and `CITATION` if your document names don't end in `.md`.
 
 ## Other frameworks

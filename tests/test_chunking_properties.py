@@ -17,7 +17,17 @@ TITLE = st.one_of(
     INLINE,
     st.just(""),
     st.just("Setup"),  # duplicates
-    st.sampled_from(["`code` title", "**bold**", "[link](x.md)", "#hash", "a/b c?d"]),
+    st.sampled_from(
+        [
+            "`code` title",
+            "**bold**",
+            "[link](x.md)",
+            "#hash",
+            "a/b c?d",
+            "T { #setup }",
+            "T {#setup-1}",
+        ]
+    ),
 )
 
 

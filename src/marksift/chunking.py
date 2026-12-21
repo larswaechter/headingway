@@ -18,6 +18,9 @@ from .tokens import TokenCounter, estimate_tokens
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _WHITESPACE = re.compile(r"\s+")
 _SLUG_DROP = re.compile(r"[^\w\- ]")
+# An id set by the author: "Install { #install }" or "Install {#install}". The space before
+# it is required, so "/users/{#id}" stays text.
+_HEADING_ID = re.compile(r"\s+\{\s*#([\w.:-]+)\s*\}\Z")
 _CHUNK_SEPARATOR = "\n\n"
 
 
@@ -74,7 +77,7 @@ class MarkdownChunker:
         """Identifies settings that change chunk contents. A change rebuilds the index."""
         counter = getattr(self.count_tokens, "__qualname__", repr(self.count_tokens))
         return (
-            f"markdown:v1:size={self.chunk_size}:overlap={self.chunk_overlap}"
+            f"markdown:v2:size={self.chunk_size}:overlap={self.chunk_overlap}"
             f":headings={self.include_headings}:counter={counter}"
         )
 
@@ -108,9 +111,11 @@ class MarkdownChunker:
             block = _Block(kind, start, end, token.markup)
             if kind == "heading":
                 block.level = int(token.tag[1:])
-                block.title = _inline_text(
-                    self._inline_parser.parseInline(tokens[i + 1].content)[0]
-                )
+                content = tokens[i + 1].content
+                # Matched before parsing, so an id shown as `code` stays part of the title.
+                if match := _HEADING_ID.search(content):
+                    content, block.anchor = content[: match.start()], match.group(1)
+                block.title = _inline_text(self._inline_parser.parseInline(content)[0])
             blocks.append(block)
         return blocks
 
@@ -243,6 +248,7 @@ class _Block:
     markup: str = ""
     level: int = 0
     title: str = ""
+    anchor: str = ""  # a heading id set by the author
 
 
 @dataclass(frozen=True, slots=True)
@@ -295,6 +301,8 @@ def _build_sections(
     sections = [root]
     stack = [root]
     used: set[str] = set()
+    # Generated anchors avoid the authors' ids, also those further down.
+    reserved = {block.anchor for block in blocks if block.anchor}
     for block in blocks:
         if block.kind != "heading":
             stack[-1].blocks.append(block)
@@ -303,7 +311,7 @@ def _build_sections(
             stack.pop()
         parent = stack[-1]
         section = _SectionBuilder(
-            id=f"{document.name}#{_unique_slug(block.title, used)}",
+            id=f"{document.name}#{_unique_anchor(block, used, reserved)}",
             document=document.name,
             level=block.level,
             title=block.title,
@@ -337,14 +345,15 @@ def github_slug(title: str) -> str:
     return _SLUG_DROP.sub("", title.strip().lower()).replace(" ", "-")
 
 
-def _unique_slug(title: str, used: set[str]) -> str:
-    base = github_slug(title) or "section"
-    slug, n = base, 0
-    while slug in used:
+def _unique_anchor(heading: _Block, used: set[str], reserved: set[str]) -> str:
+    """The author's id or a slug of the title, with a number if it is already taken."""
+    base = heading.anchor or github_slug(heading.title) or "section"
+    anchor, n = base, 0
+    while anchor in used or (anchor in reserved and anchor != heading.anchor):
         n += 1
-        slug = f"{base}-{n}"
-    used.add(slug)
-    return slug
+        anchor = f"{base}-{n}"
+    used.add(anchor)
+    return anchor
 
 
 def _inline_text(token: Token) -> str:

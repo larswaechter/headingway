@@ -377,7 +377,7 @@ docs/                          folder
 - **Quoted phrases** in the query (`"ERR_402"`) must match exactly, for error codes and names.
 - **`limit`** defaults to `top_k` and is capped by `max_results` and the token budget.
 - **Not for the model:** score thresholds, fusion weights and chunk settings. An optional `mode` parameter (keyword, vector, hybrid) can be switched on for experiments; it is off by default.
-- **Section references** look like `cards.md#card-settings`, using GitHub-style heading anchors. Duplicate headings get a numbered suffix. They are the same in all tool results.
+- **Section references** look like `cards.md#card-settings`, using GitHub-style heading anchors. An ID set by the author at the end of a heading, `{#id}` or `{ #id }`, is used instead and removed from the title, so citations link to the anchor the docs site really has. It needs a space before it, so `/users/{#id}` stays text. Duplicate headings get a numbered suffix; generated anchors give way to the authors' IDs. They are the same in all tool results.
 - Filters apply to all tools, and the model can only narrow them.
 - Errors (unknown section, bad argument, exhausted limit) return a message the model can act on. An unknown reference comes with up to three close ones the session may see (`sensors.md` → `products/sensors.md`, `#airsense` → `#airsense-a4`); hidden documents are never suggested.
 - Only `search` counts towards `max_searches`. Every tool call counts towards the step limit and the timeout.
