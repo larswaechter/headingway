@@ -12,7 +12,7 @@ pip install "marksift[mcp] @ git+https://github.com/larswaechter/marksift.git"
 claude mcp add docs -- marksift mcp ./docs --embedder bge-m3 --index docs.sqlite
 ```
 
-`--embedder` uses Ollama on this machine by default; `--embedder-url` points to another OpenAI-compatible server. Without `--embedder`, search is keyword only. `--index` keeps the index in a file, so the server starts in a fraction of a second.
+`--embedder` uses Ollama on this machine by default; `--embedder-url` points to another OpenAI-compatible server; `--embedder-url openai` uses OpenAI, for example with `--embedder text-embedding-3-small`. Without `--embedder`, search is keyword only. `--index` keeps the index in a file, so the server starts in a fraction of a second.
 
 ## Other clients
 

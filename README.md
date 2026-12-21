@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🔎 marksift
+# marksift
 
 **Agentic RAG over your markdown files.**<br>
 A Python library that lets AI apps and agents search, browse and read your docs, and cite their sources,<br>so you don't have to build your own RAG.
@@ -27,7 +27,7 @@ Building a chatbot, in-app help or an internal assistant on your own docs? Inste
 
 **RAG** (retrieval-augmented generation) lets a language model answer from your documents instead of from memory: find the relevant passages, put them into the prompt, and let the model answer from them. Classic RAG searches **once**, with the user's question, before the model starts. If that one search misses, the answer is wrong.
 
-**Agentic RAG** gives the model the search itself, as tools. The model decides what to look for, reads the results, and searches again with other words, looks at the table of contents or reads a whole section until it has what it needs. A question like *"Which firmware raised the sensor limit, and which error appears above it?"* can become two searches in two files, and the answer cites both.
+**Agentic RAG** gives the model the search itself, as tools. The model decides what to look for, reads the results, and searches again with other words, looks at the table of contents or reads a whole section until it has what it needs. A question like _"Which firmware raised the sensor limit, and which error appears above it?"_ can become two searches in two files, and the answer cites both.
 
 marksift provides those tools for markdown docs: `search`, `outline` and `read`. Your app keeps the model and the loop.
 
@@ -82,6 +82,7 @@ messages.append({"role": "tool", "tool_call_id": call.id, "content": result.cont
 No tool loop? `index.context(question)` returns the top results, with sources, ready to add to a prompt.
 
 - 🦙 **Local model:** [examples/ollama_chat](examples/ollama_chat/) is a complete chat with Ollama.
+- 🤖 **OpenAI:** [examples/openai_responses](examples/openai_responses/) is a complete chat with the Responses API.
 - 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- marksift mcp ./docs --embedder bge-m3` (`pip install "marksift[mcp]"`).
 
 ## 🏗️ How it works
@@ -133,12 +134,12 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 
 [Kalvesta](benchmarks/kalvesta/) is a made-up company with 17 markdown files and 99 questions a model cannot answer from training. Recall@5 with `bge-m3`:
 
-| | Keyword | Vector | Hybrid |
-|---|:---:|:---:|:---:|
-| Kalvesta, 91 answerable questions | 0.71 | **0.98** | 0.95 |
-| FastAPI docs, 268 generated questions | 0.86 | 0.77 | **0.88** |
-| The Turing Way, 262 generated questions | 0.87 | 0.88 | **0.92** |
-| Needle test, 100 files | 0.58 | 0.62 | **0.68** |
+|                                         | Keyword |  Vector  |  Hybrid  |
+| --------------------------------------- | :-----: | :------: | :------: |
+| Kalvesta, 91 answerable questions       |  0.71   | **0.98** |   0.95   |
+| FastAPI docs, 268 generated questions   |  0.86   |   0.77   | **0.88** |
+| The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.92** |
+| Needle test, 100 files                  |  0.58   |   0.62   | **0.68** |
 
 Measure your own docs with `marksift.evaluation`, find unanswered questions with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
 

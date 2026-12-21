@@ -18,6 +18,7 @@ from .rerankers import SentenceTransformerReranker
 from .sources import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, FileSource, FolderSource
 
 PREVIEW_LINES = 3
+SERVERS = {"openai": "https://api.openai.com/v1", "ollama": "http://localhost:11434/v1"}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -65,7 +66,8 @@ def _parser() -> argparse.ArgumentParser:
         "--embedder-url",
         default="http://localhost:11434/v1",
         metavar="URL",
-        help="OpenAI-compatible server for --embedder (default: local Ollama)",
+        help="OpenAI-compatible server for --embedder: a URL, or openai or ollama "
+        "(default: local Ollama; openai reads OPENAI_API_KEY)",
     )
     common.add_argument(
         "--reranker",
@@ -163,7 +165,9 @@ def _index(args: argparse.Namespace) -> Index:
         index_path=args.index,
         keyword_weight=args.keyword_weight,
         embedder=(
-            OpenAICompatibleEmbedder(args.embedder, base_url=args.embedder_url)
+            OpenAICompatibleEmbedder(
+                args.embedder, base_url=SERVERS.get(args.embedder_url, args.embedder_url)
+            )
             if args.embedder
             else None
         ),

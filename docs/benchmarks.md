@@ -29,6 +29,18 @@ Recall@5 / MRR with `bge-m3` through Ollama:
 
 Hybrid is the default: it is the best on FastAPI, The Turing Way and the larger needle set, and it keeps exact matches that vector search alone loses as folders grow.
 
+### Other embedders
+
+| Hybrid search, all questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
+|---|:---:|:---:|:---:|
+| Kalvesta (91) | 0.95 / 0.87 | 0.98 / 0.86 | **0.99 / 0.89** |
+| FastAPI (268) | 0.88 / 0.75 | 0.92 / 0.80 | **0.95 / 0.84** |
+| FastAPI, in their own words (125) | 0.80 / 0.64 | 0.89 / 0.76 | **0.92 / 0.79** |
+| The Turing Way (262) | 0.92 / 0.81 | 0.91 / 0.81 | **0.94 / 0.83** |
+| The Turing Way, in their own words (114) | 0.89 / 0.73 | 0.88 / 0.74 | **0.91 / 0.76** |
+
+Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices). See [Choosing a model](guides/search.md#choosing-a-model).
+
 ## Reranking
 
 With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the held-back third of each question set (recall@5 / MRR):

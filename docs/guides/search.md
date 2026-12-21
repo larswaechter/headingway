@@ -66,6 +66,19 @@ An embedder is any object with:
 
 ### Choosing a model
 
+Measured on marksift's test sets, recall@5 / MRR:
+
+| Hybrid search, all questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
+|---|:---:|:---:|:---:|
+| Kalvesta (91) | 0.95 / 0.87 | 0.98 / 0.86 | **0.99 / 0.89** |
+| FastAPI (268) | 0.88 / 0.75 | 0.92 / 0.80 | **0.95 / 0.84** |
+| FastAPI, in their own words (125) | 0.80 / 0.64 | 0.89 / 0.76 | **0.92 / 0.79** |
+| The Turing Way (262) | 0.92 / 0.81 | 0.91 / 0.81 | **0.94 / 0.83** |
+| The Turing Way, in their own words (114) | 0.89 / 0.73 | 0.88 / 0.74 | **0.91 / 0.76** |
+
+- **OpenAI's `text-embedding-3-large` was the best on every set in hybrid search**; `-small` beat `bge-m3` on FastAPI's code-heavy docs and tied on the others. Embedding is fast and cheap: embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices).
+- **`bge-m3` runs locally** and is free; nothing leaves your machine. It is about as good on prose.
+- `-large` vectors have 3,072 dimensions, twice those of `-small`, so the index file is about twice as big.
 - For docs in several languages, or questions in another language than the docs, use a multilingual model such as `bge-m3` or `intfloat/multilingual-e5-base`. Many small models are mainly English.
 - Embedding happens once per chunk; with an index file, only changed chunks are embedded again.
 - `pip install "marksift[fast]"` adds numpy, which speeds up vector search in large folders.

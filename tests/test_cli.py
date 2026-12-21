@@ -66,3 +66,26 @@ def test_errors_exit_with_2(docs, capsys):
     assert code == 2 and "KEY=VALUE" in err
     code, _, err = run(capsys, "search", docs, "x", "--filter", '{"tags": {"bad": 1}}')
     assert code == 2 and "Unknown filter operator" in err
+
+
+@pytest.mark.parametrize(
+    ("server", "url"),
+    [
+        ("openai", "https://api.openai.com/v1"),
+        ("ollama", "http://localhost:11434/v1"),
+        ("http://gpu:8080/v1", "http://gpu:8080/v1"),
+    ],
+)
+def test_embedder_url_shortcuts(docs, capsys, monkeypatch, server, url):
+    import marksift.cli
+
+    seen = []
+
+    class Recorder:
+        def __init__(self, model, *, base_url):
+            seen.append(base_url)
+            raise ValueError("stop here")
+
+    monkeypatch.setattr(marksift.cli, "OpenAICompatibleEmbedder", Recorder)
+    code, _, _ = run(capsys, "info", docs, "--embedder", "m", "--embedder-url", server)
+    assert seen == [url] and code == 2

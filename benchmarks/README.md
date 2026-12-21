@@ -82,6 +82,18 @@ With a reranker (`BAAI/bge-reranker-v2-m3`, 20 candidates; `questions.py --reran
 
 Reranking took 1–4 s per search on a MacBook Air.
 
+With OpenAI's embedding models instead of `bge-m3` (`questions.py --embedder text-embedding-3-small --embedder-url https://api.openai.com/v1`), recall@5 / MRR:
+
+| Hybrid search, all questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
+|---|:---:|:---:|:---:|
+| Kalvesta (91) | 0.95 / 0.87 | 0.98 / 0.86 | **0.99 / 0.89** |
+| FastAPI (268) | 0.88 / 0.75 | 0.92 / 0.80 | **0.95 / 0.84** |
+| FastAPI, in their own words (125) | 0.80 / 0.64 | 0.89 / 0.76 | **0.92 / 0.79** |
+| The Turing Way (262) | 0.92 / 0.81 | 0.91 / 0.81 | **0.94 / 0.83** |
+| The Turing Way, in their own words (114) | 0.89 / 0.73 | 0.88 / 0.74 | **0.91 / 0.76** |
+
+Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices).
+
 Needle test, 100 files (recall@5): keyword 0.58, vector 0.62, hybrid **0.68**; with the same wording as the docs, keyword and hybrid reach 1.00.
 
 Agent, 70 Kalvesta dev questions, hybrid search:
