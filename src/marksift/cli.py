@@ -25,7 +25,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     try:
-        return args.handler(args, sys.stdout)
+        return int(args.handler(args, sys.stdout))
     except (OSError, ValueError, TypeError, ImportError, EmbeddingError) as exc:
         print(f"marksift: error: {exc}", file=sys.stderr)
         return 2

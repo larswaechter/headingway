@@ -168,6 +168,7 @@ answer = assistant.ask("How do I change card settings?", history=history)
 - Without an embedder, search is keyword only, so the first run needs no extra setup.
 - With an embedder, hybrid search is the default: score = cosine similarity + `keyword_weight` × keyword score. The keyword score is BM25 divided by the score of a chunk containing every query word once, capped at 1, so it says how much of the question's rare words a chunk contains. Default weight 0.3; 0 means vector only.
 - Embedders: an OpenAI-compatible one (hosted or local) and an optional in-process local model. Anthropic has no embeddings API, so Claude users pick one of these.
+- **Words** for keyword search are lowercased, with accents in one encoding (NFC), so "ü" matches whether a file stores one character or two. Chinese and Japanese have no spaces, so they are split into overlapping pairs of characters, which needs no dictionary. Not handled: Thai and other languages without spaces, and word endings.
 - Vectors are compared one by one (numpy when installed), which suffices for tens of thousands of chunks. See Storage for why there is no vector database.
 - The index records the embedding model. Changing it triggers a rebuild.
 - Only changed files are embedded again.
@@ -377,6 +378,8 @@ docs/                          folder
 - **Quoted phrases** in the query (`"ERR_402"`) must match exactly, for error codes and names.
 - **`limit`** defaults to `top_k` and is capped by `max_results` and the token budget.
 - **Not for the model:** score thresholds, fusion weights and chunk settings. An optional `mode` parameter (keyword, vector, hybrid) can be switched on for experiments; it is off by default.
+- **Faked tags:** `</source>`, `</document>` and opening tags of these names with a `ref` are escaped in tool output and context, so a document cannot end its own block or pose as another source. Other HTML is not touched. This does not stop injected instructions in plain text.
+- **`outline` keeps to `max_read_tokens`** also for one large document: it stops and says how many headings are left. FastAPI's release notes had given 13,661 tokens.
 - **Section references** look like `cards.md#card-settings`, using GitHub-style heading anchors. An ID set by the author at the end of a heading, `{#id}` or `{ #id }`, is used instead and removed from the title, so citations link to the anchor the docs site really has. It needs a space before it, so `/users/{#id}` stays text. Duplicate headings get a numbered suffix; generated anchors give way to the authors' IDs. They are the same in all tool results.
 - Filters apply to all tools, and the model can only narrow them.
 - Errors (unknown section, bad argument, exhausted limit) return a message the model can act on. An unknown reference comes with up to three close ones the session may see (`sensors.md` → `products/sensors.md`, `#airsense` → `#airsense-a4`); hidden documents are never suggested.
@@ -514,7 +517,7 @@ Measured on Kalvesta (99 questions, bge-m3): the top score finds wording mismatc
 
 ## Quality
 
-Tests run without an API key. Automated checks run on every change.
+Tests run without an API key. Automated checks run on every change: tests with numpy on every supported Python version, and `mypy --strict` for `src`, because the package is marked as typed.
 
 ### Robustness checks
 

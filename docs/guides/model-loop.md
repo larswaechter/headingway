@@ -31,7 +31,7 @@ A session holds the limits and filters for one question. Create a new one for ev
 | `max_results` | 10 | Cap on the `limit` the model may ask for |
 | `timeout` | none | Seconds for the whole question; later tool calls tell the model to answer now |
 | `outline_tool` | `True` | Offer the `outline` tool. Small local models often do better with only `search` and `read` |
-| `max_read_tokens` | 2000 | How much text `read` returns at once; longer text comes in parts |
+| `max_read_tokens` | 2000 | How much text `read` and `outline` return at once. `read` gives longer text in parts; `outline` says how many headings it left out |
 
 `execute()` never raises because of what the model sent. Unknown tools, bad arguments, unknown references and exhausted limits come back as a `ToolResult` with `is_error=True` and a message the model can act on.
 
@@ -184,7 +184,7 @@ import re
 
 DOCS_URL = "https://docs.example.com"
 CITATION = re.compile(r"\[([^\[\]\s]+\.md(?:#[^\[\]\s]*)?)\]")
-REF = re.compile(r'ref="([^"]+)"')
+REF = re.compile(r'<(?:source|document) ref="([^"]+)"')
 
 
 def to_url(ref: str) -> str:
@@ -220,7 +220,7 @@ def link_citations(answer: str, seen: set[str]) -> str:
 seen.update(REF.findall(result.content))
 ```
 
-- Every `search` and `read` result carries `ref="..."` attributes. `read` returns subsections under one reference, so `was_returned()` also accepts a section inside one the tools returned.
+- Every `search` and `read` result carries `ref="..."` attributes. Documents cannot fake them: tags in their text that look like marksift's own are escaped. `read` returns subsections under one reference, so `was_returned()` also accepts a section inside one the tools returned.
 - Anchors are the IDs you set in headings, such as `{ #install }`, and otherwise follow GitHub's rules (`github_slug()`). Most static site generators create the same anchors for simple headings; check a few of yours with punctuation or non-English characters.
 - Adapt `to_url()` to your site's URL scheme, and `CITATION` if your document names don't end in `.md`.
 

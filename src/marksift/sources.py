@@ -154,6 +154,7 @@ class TextSource:
         metadata: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> None:
         extra = metadata or {}
+        items: list[tuple[str, str, Mapping[str, Any]]]
         if isinstance(documents, Mapping):
             items = [(name, text, {}) for name, text in documents.items()]
         else:

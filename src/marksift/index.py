@@ -150,7 +150,9 @@ class Index:
         known = {} if rebuild else previous
         stale = set(previous) - set(documents)
 
-        added, changed, results = [], [], []
+        added: list[str] = []
+        changed: list[str] = []
+        results: list[ChunkResult] = []
         unchanged = 0
         for name, document in documents.items():
             if known.get(name) == document.content_hash:

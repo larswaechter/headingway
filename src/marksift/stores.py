@@ -19,7 +19,7 @@ ChunkPredicate = Callable[[Chunk], bool]
 try:  # optional: much faster vector search
     import numpy as _np
 except ImportError:  # pragma: no cover - depends on the environment
-    _np = None
+    _np = None  # type: ignore[assignment]
 
 
 @runtime_checkable
@@ -121,6 +121,7 @@ class MemoryStore:
         self.k1 = k1
         self.b = b
         self._meta: dict[str, Any] = {}
+        self._old_meta: dict[str, Any] | None = None
         self._reset()
         self.commit()
 
@@ -302,7 +303,7 @@ class MemoryStore:
     def commit(self) -> None:
         # Documents changed since the last commit, as they were before (None: not there).
         self._undo: dict[str, tuple[ChunkResult, list[Any] | None] | None] = {}
-        self._old_meta: dict[str, Any] | None = None
+        self._old_meta = None
 
     def rollback(self) -> None:
         for name, before in self._undo.items():

@@ -40,6 +40,9 @@ dev = [
     "ruff>=0.8",
     "opentelemetry-sdk>=1.20",
     "hypothesis>=6.100",
+    "mypy>=1.13",
+    "numpy>=1.24",
+    "types-PyYAML",
     "mcp>=2.4; python_version >= '3.11'",
 ]
 examples = ["openai>=1"]
@@ -55,6 +58,14 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+files = ["src"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = "sentence_transformers.*"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

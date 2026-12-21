@@ -1,0 +1,48 @@
+import unicodedata
+
+import pytest
+
+from marksift import Index, TextSource
+from marksift.search import tokenize
+
+
+def found(index, query):
+    return [r.chunk.document for r in index.search(query)]
+
+
+@pytest.mark.parametrize("stored", ["NFC", "NFD"])
+@pytest.mark.parametrize("typed", ["NFC", "NFD"])
+def test_accents_match_however_they_are_encoded(stored, typed):
+    text = unicodedata.normalize(stored, "# A\n\nDie Rückgabe dauert neun Tage.\n")
+    index = Index(TextSource({"a.md": text, "b.md": "# B\n\nDie Lieferung.\n"}))
+    assert found(index, unicodedata.normalize(typed, "rückgabe")) == ["a.md"]
+    assert found(index, unicodedata.normalize(typed, '"RÜCKGABE dauert"')) == ["a.md"]
+
+
+def test_words_inside_chinese_and_japanese_sentences():
+    index = Index(
+        TextSource(
+            {
+                "zh.md": "# 保修\n\n集线器的保修期为三十个月。\n",
+                "zh2.md": "# 退款\n\n退款将在九天内支付。\n",
+                "ja.md": "# 保証\n\nハブの保証期間は三十か月です。\n",
+            }
+        )
+    )
+    assert found(index, "保修期")[0] == "zh.md"
+    assert found(index, "退款支付")[0] == "zh2.md"
+    assert found(index, "保証期間")[0] == "ja.md"
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("Error ERR_402, naïve Straße", ["error", "err_402", "naïve", "strasse"]),
+        ("保修期", ["保修", "修期"]),
+        ("水", ["水"]),
+        ("BL307的保修 ok", ["bl307", "的保", "保修", "ok"]),
+        ("한국어 문서", ["한국어", "문서"]),  # Korean separates words with spaces
+    ],
+)
+def test_tokenize(text, words):
+    assert tokenize(text) == words

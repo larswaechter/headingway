@@ -38,8 +38,15 @@ class Embedder(Protocol):
     model reads in full, or ``None`` if unknown.
     """
 
-    identifier: str
-    max_input_tokens: int | None
+    @property
+    def identifier(self) -> str:
+        """The model's name and anything else that changes its vectors."""
+        ...
+
+    @property
+    def max_input_tokens(self) -> int | None:
+        """The longest input the model reads in full, or ``None`` if unknown."""
+        ...
 
     def embed_documents(self, texts: Sequence[str]) -> list[Vector]:
         """One vector per text, in order. Called when indexing."""

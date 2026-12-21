@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import re
 import time
 import warnings
 from collections.abc import Mapping, Sequence
@@ -37,6 +38,12 @@ it to your own."""
 SEARCH = "search"
 OUTLINE = "outline"
 READ = "read"
+
+# Tags a document could contain to end its own block or to pose as another source. HTML
+# such as <source src="a.mp4"> has no ref and is left alone.
+_FAKE_TAG = re.compile(
+    r"<(?=\s*/\s*(?:source|document)\b|\s*(?:source|document)\b[^>]*?\bref\s*=)", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -349,8 +356,15 @@ class RetrievalSession:
             cost = self.index.count_tokens("\n".join(block))
             if lines and self.index.count_tokens("\n".join(lines)) + cost > budget:
                 break
-            lines += block
             shown += 1
+            if cost > budget:  # only the first document can be too large on its own
+                lines = _paginate("\n".join(block), budget, self.index.count_tokens)[0].split("\n")
+                lines.append(
+                    f"... {len(block) - len(lines)} more headings in {document}. "
+                    "Use a lower depth, pass a section as path, or search for them."
+                )
+                break
+            lines += block
         if shown < len(documents):
             lines.append(
                 f"... {len(documents) - shown} more documents. "
@@ -384,7 +398,7 @@ class RetrievalSession:
         heading = " > ".join(section.heading_path) or section.document
         content = (
             f'<document ref="{section.id}" heading="{_attr(heading)}" part="{part}/{len(pages)}">\n'
-            f"{pages[part - 1]}\n</document>"
+            f"{_FAKE_TAG.sub('&lt;', pages[part - 1])}\n</document>"
         )
         if part < len(pages):
             content += f"\nPart {part} of {len(pages)}. Call read with part={part + 1} to continue."
@@ -582,7 +596,7 @@ def _render_source(index: Index, chunk: Chunk, *, read_hint: bool = True) -> str
         if chunk.start_line == chunk.end_line
         else f"{chunk.start_line}-{chunk.end_line}"
     )
-    body = chunk.text.removeprefix(heading + "\n\n")
+    body = _FAKE_TAG.sub("&lt;", chunk.text.removeprefix(heading + "\n\n"))
     part, parts = _part(index, chunk)
     attributes = f'ref="{chunk.section_id}" heading="{_attr(heading)}" lines="{lines}"'
     if parts > 1:

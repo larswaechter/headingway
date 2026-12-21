@@ -4,7 +4,7 @@
 
 | Mode | Finds | Needs |
 |---|---|---|
-| `keyword` | Sections containing the query's words (BM25) | Nothing |
+| `keyword` | Sections containing the query's words (BM25); for Chinese and Japanese, pairs of characters | Nothing |
 | `vector` | Sections with the same meaning, in other words or another language | An embedder |
 | `hybrid` | Both: meaning first, with exact words and codes still counting | An embedder |
 
