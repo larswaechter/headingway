@@ -191,7 +191,7 @@ Filters restrict which chunks are searched. Part of 0.1.
 
 - **Frontmatter:** any field, such as `tags`, `lang`, `product` or `audience`.
 - **From a source:** passed in with in-memory text or by a custom source.
-- **Built-in fields:** `document` (name), `folder` and `heading_path`, so paths can be filtered without frontmatter.
+- **Built-in fields:** `path` (the document's name), `folder` and `heading_path`, so paths can be filtered without frontmatter.
 
 Every chunk inherits its document's metadata. Tags on individual headings can come later.
 
