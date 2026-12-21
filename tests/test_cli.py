@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -135,3 +136,21 @@ def test_missing_embedder_key_is_an_error_without_repeating_the_value(docs, caps
     )
     assert code == 2 and "--embedder-key-env" in err
     assert "sk-given-by-mistake" not in err
+
+
+def test_locked_index_file_is_an_error_without_traceback(
+    docs, tmp_path_factory, capsys, monkeypatch
+):
+    file = tmp_path_factory.mktemp("index") / "docs.sqlite"
+    assert run(capsys, "info", docs, "--index", file)[0] == 0
+    (docs / "new.md").write_text("# New\n\ntext\n")
+    connect = sqlite3.connect
+    other = connect(file)
+    # Do not wait the usual 5 seconds for the lock.
+    monkeypatch.setattr(sqlite3, "connect", lambda *a, **kw: connect(*a, **{**kw, "timeout": 0}))
+    try:
+        other.execute("BEGIN IMMEDIATE")
+        code, _, err = run(capsys, "info", docs, "--index", file)
+    finally:
+        other.close()
+    assert code == 2 and "docs.sqlite" in err and "locked" in err

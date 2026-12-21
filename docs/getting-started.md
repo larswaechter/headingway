@@ -13,7 +13,7 @@ The core has two dependencies, `markdown-it-py` and `PyYAML`. Optional extras ad
 | Extra | Adds |
 |---|---|
 | `local` | Embedding models and rerankers running in your own process (`sentence-transformers`) |
-| `fast` | numpy, for faster vector search in large folders |
+| `fast` | numpy, for much faster vector search. Recommended with any embedder |
 | `mcp` | The [MCP server](guides/mcp.md) for Claude Code, Cursor and others (Python 3.11+) |
 | `otel` | [OpenTelemetry tracing](guides/observability.md) |
 
@@ -86,4 +86,5 @@ result = session.execute(name, arguments)  # arguments as a JSON string or a dic
 - [How it works](how-it-works.md): chunks, references and the three tools
 - [Filters and access control](guides/filters.md): show each user only what they may see
 - [Examples](examples.md): complete chats with Ollama and OpenAI
+- [Troubleshooting](troubleshooting.md): empty results, embedder errors and index files
 - The [tour notebook](https://github.com/larswaechter/marksift/blob/main/examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model, with every output saved

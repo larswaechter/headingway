@@ -201,5 +201,16 @@ def _make_document(name: str, text: str, metadata: Mapping[str, Any]) -> Documen
     return Document(name, text, {**frontmatter.metadata, **metadata})
 
 
+def with_frontmatter(document: Document) -> Document:
+    """A custom source's document with the metadata from its frontmatter added.
+
+    Metadata the source set itself wins. Without this, a page marked ``audience: internal``
+    only in its text would pass a filter that hides internal pages.
+    """
+    if FRONTMATTER_ERROR in document.metadata:  # already read, e.g. by a wrapped FolderSource
+        return document
+    return _make_document(document.name, document.text, document.metadata)
+
+
 def _join(folder: str, name: str) -> str:
     return name if folder in ("", ".") else f"{folder}/{name}"

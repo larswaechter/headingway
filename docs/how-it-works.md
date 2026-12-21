@@ -53,7 +53,7 @@ The rules:
 - Text before the first heading becomes its own chunk, labelled with the file name.
 - `#` lines inside code blocks are not headings. Headings underlined with `===` or `---` count.
 - HTML comments (`<!-- ... -->`) are left out of chunks and of what `read` returns, because readers of the page don't see them either. Comments shown in code stay.
-- Sections longer than `chunk_size` (500 tokens by default) are split between paragraphs and list items, with 50 tokens of overlap. Code blocks and tables stay whole where they fit. An oversized table is split between rows, with its header repeated in every part; an oversized code block is split by lines and keeps its fences.
+- Sections longer than `chunk_size` (500 tokens by default) are split between paragraphs and list items. The end of one chunk is repeated at the start of the next only if it is a whole block of at most 50 tokens (`chunk_overlap`), such as a short paragraph; longer paragraphs are not repeated. Code blocks and tables stay whole where they fit. An oversized table is split between rows, with its header repeated in every part; an oversized code block is split by lines and keeps its fences.
 
 Each chunk records its document, heading path, start and end line, token count and metadata. Line numbers refer to the original file.
 
@@ -99,7 +99,7 @@ The Brimloop Hub has a warranty of 30 months from delivery. Sensors have a warra
 
 Some details that make the tools work well with models:
 
-- **Quoted phrases must match exactly**, in every search mode: `"ERR_402"` only finds sections containing that code.
+- **Quoted phrases must appear in the text**, in every search mode: `"ERR_402"` only finds sections containing that code.
 - **Split sections say so.** A result from a section that was split into several chunks carries `part="2/4"` and a line telling the model to `read` the whole section, so it does not answer from half a list or table.
 - **Mistakes come back as messages the model can act on.** An unknown reference such as `products/sensor.md` returns `No document 'products/sensor.md'. Did you mean: products/sensors.md?`. Documents hidden by filters are never suggested.
 
@@ -122,4 +122,4 @@ By default everything is kept in memory and rebuilt on each start. With `index_p
 - **Writes are atomic:** a failed refresh leaves the index as it was, in memory and in the file. One process should write to an index file at a time.
 - **Other files are safe:** if `index_path` points to a file marksift did not create, it raises a `ValueError` and leaves the file alone.
 
-Why not a vector database? marksift is built for documentation: hundreds to tens of thousands of chunks. At that size, comparing every vector takes milliseconds, and SQLite ships with Python, so there is no server to run. The `outline` and `read` tools also need the section tree, which vector databases do not hold. If you need another backend, implement the `Store` protocol; it may still change before 0.1.
+Why not a vector database? marksift is built for documentation: hundreds to tens of thousands of chunks. At that size, comparing every vector takes milliseconds with numpy (the `fast` extra; without it, a search over thousands of chunks can take a noticeable part of a second), and SQLite ships with Python, so there is no server to run. The `outline` and `read` tools also need the section tree, which vector databases do not hold. If you need another backend, implement the [`Store` protocol](reference/api.md#storage); it may still change before 0.1.

@@ -7,7 +7,7 @@ from marksift import Index
 
 index = Index("docs")
 question = "How long is the warranty on the hub?"
-context = index.context(question, filters={"audience": "public"})
+context = index.context(question)  # add filters=... to limit what this user may see
 
 messages = [
     {"role": "system", "content": "You are the support assistant of Brimloop."},
@@ -37,7 +37,7 @@ With no results, the text tells the model to say it could not find the answer.
 | `history` | none | Earlier messages, as strings or dicts with `role` and `content` |
 | `history_messages` | 1 | How many earlier user messages are added to the search query |
 | `limit` | `top_k` (5) | Number of results |
-| `max_tokens` | 3000 | Token budget for the sections |
+| `max_tokens` | 3000 | Token budget for the instruction and the sections together |
 | `min_score` | off | Drop weak results. Off by default, because scores do not compare across queries |
 | `filters` | none | [Application filters](filters.md) |
 | `mode` | index default | `keyword`, `vector` or `hybrid` |
@@ -45,6 +45,21 @@ With no results, the text tells the model to say it could not find the answer.
 Results are added in rank order while they fit `max_tokens`. One that does not fit is skipped, so a shorter one further down can still be included. If none fits, the text tells the model that the documentation was too long to include, and marksift warns you: raise `max_tokens` or use a smaller `chunk_size`.
 
 The returned `Context` holds `text`, the `results`, their `refs`, the `tokens` used and how many results were `left_out`. `str(context)` gives the text.
+
+## When something goes wrong
+
+- **The embedder fails:** `context()` raises an `EmbeddingError`. Unlike the `search` tool, it does not fall back by itself; you can:
+
+    ```python
+    from marksift import EmbeddingError
+
+    try:
+        context = index.context(question)
+    except EmbeddingError:
+        context = index.context(question, mode="keyword")
+    ```
+
+- **The question contains quotes:** quoted words [must appear in the text](search.md#search-modes), so *What does "refund policy" mean?* finds nothing if no section contains that phrase. Pass `question.replace('"', "")` to turn this off.
 
 ## Follow-up questions
 

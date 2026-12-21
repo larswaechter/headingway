@@ -286,7 +286,7 @@ A custom source is an interface that yields documents, each with a name, text an
 
 - **Names** are stable and unique, and used in citations and updates: the relative path for files, or a name the developer supplies. With several folders, the folder name is prefixed.
 - **Refresh** compares content hashes, re-indexes changed documents and removes deleted ones. No automatic file watching yet.
-- **Metadata** comes from frontmatter or from the source, and is used by filters.
+- **Metadata** comes from frontmatter or from the source, and is used by filters. Frontmatter in documents from custom sources is read as well, and metadata the source sets wins: otherwise a page marked internal only in its text would pass `{"audience": {"not": "internal"}}`.
 - **Safety:** links leading outside a folder are not followed, and the read tool returns only indexed documents.
 - **Bad files** that cannot be decoded are skipped and reported. Halves of characters in text from other sources, such as a cut-off emoji, are replaced with U+FFFD.
 - **Unreadable frontmatter:** the document stays searchable, with a `frontmatter_error` field instead of its metadata. Filters on fields it lacks never match it, not even under `not`, because the real value is unknown: `{"audience": {"not": "internal"}}` must not show an internal file with a typo in its YAML. Skipping such files was the alternative, but one typo would then remove a page for everyone.
@@ -325,7 +325,7 @@ Conditions on different fields are combined with AND. OR across fields and neste
 ### Who sets them
 
 - **Application filters:** set in code on `search()`, `context()`, `session()` and `ask()`. The model cannot see or change them, so they can be used for access control.
-- **Model filters (optional):** the developer chooses which fields the search tool accepts, optionally with allowed values listed in the tool definition.
+- **Model filters (optional):** the developer chooses which fields the search tool accepts, optionally with allowed values listed in the tool definition. The model sends text, so a value that looks like a number or boolean also matches that number or boolean in the metadata (`"2"` finds `version: 2`).
 - The effective filter is application AND model: the model can narrow, never widen.
 
 ### Rules
@@ -545,7 +545,7 @@ We build on OpenTelemetry, not on one vendor. Langfuse users point it at their o
 
 ### Search log
 
-`SearchLog` is a hook that records each search (query, mode, results, scores), also the model's tool searches, optionally to a JSON Lines file. It needs `capture_content=True`, since queries are user content. `weakest()` and `report()` list searches with no results or the weakest top scores, and how often each query was asked. Idea taken from Embabel, which suggests logging queries to find weak documentation.
+`SearchLog` is a hook that records each search (query, mode, results, scores), also the model's tool searches, optionally to a JSON Lines file. It needs `capture_content=True`, since queries are user content. `weakest()` and `report()` list searches with no results or the weakest top scores, and how often each query was asked. Scores of different modes do not compare, so with several modes, as after an embedder outage, `report()` lists each mode separately and `weakest()` asks for `mode`. Idea taken from Embabel, which suggests logging queries to find weak documentation.
 
 Measured on Kalvesta (99 questions, bge-m3): the top score finds wording mismatches ("How heavy is the controller?" when the docs say "Weight") and filtered-out answers, but not unanswerable questions. Those ranked 44th to 82nd of 97 in hybrid mode, because they are close to related sections (a CFO question matches the leadership list). Retrieval scores measure similarity, not whether the answer is there. With the `Assistant`, answers with outcome `not_found` will be logged as well; that is the reliable signal.
 

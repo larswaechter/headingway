@@ -29,6 +29,22 @@ Most clients take a JSON configuration like this:
 }
 ```
 
+With an embedding server that needs a key, most clients can set the environment variable for the server:
+
+```json
+{
+  "mcpServers": {
+    "docs": {
+      "command": "marksift",
+      "args": ["mcp", "/path/to/docs", "--embedder", "text-embedding-3-small", "--embedder-url", "openai"],
+      "env": { "OPENAI_API_KEY": "sk-..." }
+    }
+  }
+}
+```
+
+The key is then stored in this file as plain text, so don't commit the file or share it.
+
 ### If the client cannot find `marksift`
 
 If you installed marksift in a virtual environment, clients started outside it don't know the command. Print its full path with the environment active, and use that path as the command:
@@ -65,5 +81,7 @@ from marksift import Index
 from marksift.mcp_server import serve
 
 index = Index("docs", index_path="docs.sqlite")
-serve(index, name="docs", filters={"audience": "public"})
+serve(index, name="docs")
 ```
+
+`serve()` takes the options above as arguments, plus `filters`, `model_filters`, `max_read_tokens` and your own `instructions`. See the [API reference](../reference/api.md#mcp-server).

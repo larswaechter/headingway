@@ -29,7 +29,7 @@ from .models import (
 )
 from .rerankers import Reranker
 from .search import Query, normalize_phrase
-from .sources import FileSource, FolderSource, Source
+from .sources import FileSource, FolderSource, Source, TextSource, with_frontmatter
 from .stores import MemoryStore, Store
 from .tokens import TokenCounter, estimate_tokens
 
@@ -71,6 +71,27 @@ class Index:
 
     Register hooks with ``on_event`` to receive a ``Step`` for every search and tool
     call. Steps hold queries, arguments and text only with ``capture_content=True``.
+
+    Args:
+        sources: Folder or file paths, or ``Source`` objects. At least one.
+        chunker: Your own chunker, instead of ``MarkdownChunker``.
+        chunk_size: Maximum tokens per chunk.
+        chunk_overlap: Tokens that may be repeated when a section is split. Only whole
+            blocks that fit are repeated.
+        include_headings: Start every chunk with its heading path.
+        count_tokens: Counts tokens for chunk sizes and for the budgets of ``context()``
+            and the tools; those also use it with your own ``chunker``.
+        index_path: SQLite file to keep the index in. Its folder must exist.
+        store: Your own store, instead of ``index_path``.
+        embedder: Turns text into vectors, for vector and hybrid search.
+        search_mode: ``"keyword"``, ``"vector"`` or ``"hybrid"``. By default hybrid with
+            an embedder, otherwise keyword.
+        keyword_weight: Weight of keyword matches in hybrid search.
+        top_k: Results per search when no ``limit`` is given.
+        reranker: Reorders the best results of each search.
+        rerank_candidates: How many results the reranker reads.
+        capture_content: Include queries, tool arguments and text in steps. They are user
+            content, so this is off by default.
     """
 
     def __init__(
@@ -207,6 +228,16 @@ class Index:
 
         Quoted phrases must match exactly, in every mode. Filters apply before ranking.
         An empty query finds nothing.
+
+        Args:
+            query: The words or question to search for.
+            limit: Number of results. Defaults to the index's ``top_k``.
+            filters: Only search chunks that match, such as ``{"lang": "en"}``.
+            mode: ``"keyword"``, ``"vector"`` or ``"hybrid"``.
+
+        Raises:
+            EmbeddingError: The embedder failed. There is no fallback to keywords here;
+                only a session's ``search`` tool has one.
         """
         limit = self.top_k if limit is None else limit
         if limit < 1:
@@ -380,6 +411,19 @@ class Index:
         follow-ups like "and for sensors?" find the right sections. Results are
         added in rank order while they fit ``max_tokens``. ``min_score`` drops weak
         results; it is off by default because scores do not compare across queries.
+
+        Args:
+            question: The user's question. Quoted phrases in it must match, as in ``search()``.
+            history: Earlier messages, without the current question.
+            history_messages: How many earlier user messages to add to the search query.
+            limit: Number of results. Defaults to the index's ``top_k``.
+            max_tokens: Token budget for the instruction and the sections together.
+            min_score: Drop results that score lower.
+            filters: Only search chunks that match.
+            mode: ``"keyword"``, ``"vector"`` or ``"hybrid"``.
+
+        Raises:
+            EmbeddingError: The embedder failed.
         """
         from .context import build_context
 
@@ -415,6 +459,17 @@ class Index:
         ``filters`` are set by your application and cannot be changed by the model.
         ``model_filters`` lists metadata fields the model may filter on, each with its
         allowed values or ``None`` for any value. The model can only narrow results.
+
+        Args:
+            filters: What this user may see. Applies to every tool; the model never sees it.
+            model_filters: Fields the ``search`` tool accepts. Write allowed values as
+                strings; ``"2"`` also matches the number 2 and ``"true"`` the boolean.
+            max_searches: Searches per question. Further ones tell the model to answer.
+            max_results: Highest ``limit`` the model may ask for.
+            timeout: Seconds for the whole question. Later tool calls tell the model to
+                answer; a call that is already running is not interrupted.
+            outline_tool: Whether to offer the ``outline`` tool.
+            max_read_tokens: How much text ``read`` and ``outline`` return at once.
         """
         from .tools import RetrievalSession
 
@@ -515,6 +570,7 @@ class Index:
         documents: dict[str, Document] = {}
         skipped: list[SkippedDocument] = []
         for source in self.sources:
+            built_in = isinstance(source, (FolderSource, FileSource, TextSource))
             for item in source.documents():
                 if isinstance(item, SkippedDocument):
                     skipped.append(item)
@@ -524,7 +580,7 @@ class Index:
                             f"Two documents are named {item.name!r}. "
                             "Give the sources different prefixes."
                         )
-                    documents[item.name] = item
+                    documents[item.name] = item if built_in else with_frontmatter(item)
                 else:
                     raise TypeError(
                         f"{source!r} yielded {type(item).__name__}, "

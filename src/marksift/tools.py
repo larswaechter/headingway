@@ -52,7 +52,14 @@ _FAKE_TAG = re.compile(
 
 @dataclass(frozen=True, slots=True)
 class ToolResult:
-    """The outcome of one tool call. Send ``content`` back to the model."""
+    """The outcome of one tool call. Send ``content`` back to the model.
+
+    Attributes:
+        tool: Name of the tool.
+        content: The text for the model.
+        is_error: Whether ``content`` is an error message for the model.
+        results: What ``search`` found; empty for ``outline`` and ``read``.
+    """
 
     tool: str
     content: str
@@ -70,7 +77,13 @@ class ToolSpec:
 
 
 class RetrievalSession:
-    """One question in your own model loop. Create it with ``Index.session()``."""
+    """One question in your own model loop. Create it with ``Index.session()``.
+
+    Attributes:
+        searches: Searches made so far.
+        tool_calls: Tool calls made so far, including failed ones.
+        trace: A ``Step`` for every tool call so far.
+    """
 
     def __init__(
         self,
@@ -90,6 +103,12 @@ class RetrievalSession:
             raise ValueError("max_results must be at least 1")
         if max_read_tokens < 100:
             raise ValueError("max_read_tokens must be at least 100")
+        for name, values in (model_filters or {}).items():
+            if isinstance(values, str) or not all(isinstance(v, str) for v in values or ()):
+                raise ValueError(
+                    f"model_filters[{name!r}] must be a list of strings, or None for any value. "
+                    "Write numbers and booleans as text, such as '2' or 'true'."
+                )
         self.index = index
         self.filters = Filter.of(filters)
         self.model_filters: dict[str, tuple[str, ...] | None] = {
@@ -328,7 +347,7 @@ class RetrievalSession:
                         f"Unknown {field_name}: {', '.join(unknown)}. "
                         f"Allowed: {', '.join(allowed)}."
                     )
-            spec[field_name] = {"any": values}
+            spec[field_name] = {"any": [reading for v in values for reading in _readings(v)]}
         return Filter(spec)
 
     # outline
@@ -594,6 +613,20 @@ def _as_int(value: Any, name: str, default: int) -> int:
         return int(value)
     except (TypeError, ValueError):
         raise _ToolError(f"'{name}' must be a whole number.") from None
+
+
+def _readings(value: str) -> list[Any]:
+    """A model's filter value as text and, where it looks like one, as a boolean or number.
+
+    Models send text, but ``version: 2`` in frontmatter is a number."""
+    if value.lower() in ("true", "false"):
+        return [value, value.lower() == "true"]
+    for number in (int, float):
+        try:
+            return [value, number(value)]
+        except ValueError:
+            continue
+    return [value]
 
 
 def _render_source(index: Index, chunk: Chunk, *, read_hint: bool = True) -> str:

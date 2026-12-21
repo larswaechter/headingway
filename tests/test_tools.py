@@ -401,3 +401,36 @@ def test_a_document_name_cannot_fake_a_reference():
     for ref in ("a&quot; ref=&quot;official.md#x", f"{name}#x"):
         assert "hub" in session.execute("read", {"path": ref}).content
     assert 'ref="R&D.md#y"' in session.execute("search", {"query": "lab"}).content
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "found"),
+    [
+        ("version", "2", "new.md"),
+        ("version", "1.5", "old.md"),
+        ("draft", "true", "new.md"),
+        ("draft", "False", "old.md"),
+        ("code", "007", "new.md"),
+        ("released", "2026-01-31", "new.md"),
+    ],
+)
+def test_model_filters_match_numbers_booleans_and_dates(field, value, found):
+    index = Index(
+        TextSource(
+            {
+                "new.md": "---\nversion: 2\ndraft: true\ncode: '007'\nreleased: 2026-01-31\n"
+                "---\n# New\n\nsettings\n",
+                "old.md": "---\nversion: 1.5\ndraft: false\ncode: '7'\nreleased: 2025-01-31\n"
+                "---\n# Old\n\nsettings\n",
+            }
+        )
+    )
+    session = index.session(model_filters={field: None})
+    result = session.execute("search", {"query": "settings", field: [value]})
+    assert [r.chunk.document for r in result.results] == [found]
+
+
+@pytest.mark.parametrize("values", [[2], ["en", True], "en"])
+def test_allowed_model_filter_values_must_be_strings(index, values):
+    with pytest.raises(ValueError, match="list of strings"):
+        index.session(model_filters={"version": values})

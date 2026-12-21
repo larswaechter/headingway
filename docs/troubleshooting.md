@@ -1,0 +1,49 @@
+# Troubleshooting
+
+Start with the command line, which shows what is in the index without a model:
+
+```sh
+marksift info docs                        # documents, metadata fields, skipped files
+marksift chunks docs --document setup.md  # how a file was split
+marksift search docs "reset the hub"      # what a query finds
+```
+
+## Search finds nothing
+
+- **A filter hides everything.** `{"audience": "public"}` only matches files with that field. `marksift info` lists the fields in your docs.
+- **The type differs.** `version: 2` in frontmatter is a number, so `{"version": "2"}` does not match it. See [Operators](guides/filters.md#operators).
+- **The query contains quotes.** Quoted words must appear in the text. Remove the quotes.
+- **Keyword search needs the same word form:** "refund" does not find "Refunds". Add an [embedder](guides/search.md#embedders).
+- **The file is not in the index.** Only `.md` files are read by default. Files that could not be read are listed under *Skipped*, and in `index.info().skipped`.
+
+## New content does not show up
+
+- Call `refresh()`; there is no file watcher.
+- `TextSource` keeps the texts it was given. For changing content, use [your own source](guides/sources.md#your-own-source).
+
+## `EmbeddingError`
+
+- **Could not reach the server:** check that it runs and that `base_url` ends in `/v1`, as in `http://localhost:11434/v1` for Ollama.
+- **404 with Ollama:** the model is not there yet; run `ollama pull` with its name.
+- **401 from OpenAI:** set `OPENAI_API_KEY` or pass `api_key`.
+- **The dimensions differ:** the server now returns other vectors under the same model name. Delete the index file, or use a new one.
+
+After a failed refresh, the index stays as it was, and calling `refresh()` again in the same process does not embed the finished texts again. After a restart, and on the command line, embedding starts over. In a session, hybrid searches [fall back to keywords](guides/observability.md#spotting-an-embedder-outage).
+
+## The index file
+
+- **"exists but is not a marksift index file, or is damaged":** `index_path` points to another file, or to a broken index. marksift does not touch it. Choose another path, or delete the file if it is an old index.
+- **"database is locked":** another process is writing to the file. Give [each process its own](guides/web-app.md#index-files-and-several-processes).
+- **Everything is embedded again:** this happens when the embedder's model name or prefixes, a chunk setting, the name of the `count_tokens` function or your chunker's `fingerprint` changed, and after some marksift upgrades. The command line and your app must use the same settings to share a file.
+
+## Search is slow
+
+- With an embedder, install the `fast` extra: vector search is many times faster with numpy.
+- A [reranker](guides/search.md#reranking) reads 20 candidates per search. Lower `rerank_candidates`, or run it on a GPU.
+- The first search builds the index. Call `refresh()` when your app starts, and use `index_path` so later starts are fast.
+
+## The model answers badly
+
+- **It does not search, or only once:** use `DEFAULT_INSTRUCTIONS`, and see [Small local models](guides/model-loop.md#small-local-models).
+- **It searched, but the answer is wrong:** look at `session.trace` and what the tools returned. If the right section is missing there, improve search; if it is there, the problem is the model or the prompt.
+- To measure instead of guess, see [Measuring quality](guides/evaluation.md).

@@ -16,9 +16,9 @@ All commands accept these:
 | Option | Meaning |
 |---|---|
 | `--include PATTERN` | Files to index (repeatable; default `**/*.md`) |
-| `--exclude PATTERN` | Files to skip (repeatable) |
+| `--exclude PATTERN` | Files to skip (repeatable). Replaces the defaults, so repeat them if you need them: `'**/.*'`, `'**/.*/**'` and `'**/node_modules/**'` |
 | `--chunk-size TOKENS` | Maximum tokens per chunk (default 500) |
-| `--chunk-overlap TOKENS` | Overlap when a section is split (default 50) |
+| `--chunk-overlap TOKENS` | Tokens that may be repeated when a section is split (default 50) |
 | `--no-headings` | Do not start chunks with their heading path |
 | `--index FILE` | Keep the index in this SQLite file, so later runs only process changed files |
 | `--embedder MODEL` | Embedding model for vector and hybrid search, e.g. `bge-m3` in Ollama |
@@ -26,6 +26,10 @@ All commands accept these:
 | `--embedder-key-env NAME` | Environment variable with the API key for `--embedder-url`, for other servers that need one. Pass the variable's name, not the key |
 | `--keyword-weight W` | Weight of keyword matches in hybrid search (default 0.3) |
 | `--reranker MODEL` | Rerank results with this cross-encoder, e.g. `BAAI/bge-reranker-v2-m3` (needs the `local` extra) |
+
+`PATH` is one folder or file; for several, use the [Python API](../guides/sources.md). `marksift --version` prints the version, and `marksift COMMAND --help` lists the options.
+
+Errors go to stderr with exit code 2. A search without matches is not an error and exits with 0.
 
 ## `marksift info`
 
@@ -43,7 +47,7 @@ Counts of documents, sections, chunks and tokens, the store and embedder, files 
 | Option | Meaning |
 |---|---|
 | `-k`, `--limit N` | Number of results (default 5) |
-| `--filter FILTER` | `KEY=VALUE` or a JSON object, e.g. `'{"tags": {"any": ["a", "b"]}}'` (repeatable) |
+| `--filter FILTER` | `KEY=VALUE` or a JSON object, e.g. `'{"tags": {"any": ["a", "b"]}}'` (repeatable). `KEY=VALUE` compares with text; use JSON for numbers and booleans: `'{"version": 2}'` |
 | `--mode MODE` | `keyword`, `vector` or `hybrid` (default: hybrid with `--embedder`) |
 | `--full` | Show the full chunk text |
 

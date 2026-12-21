@@ -37,6 +37,12 @@ class Context:
 
     Put the text next to the user's latest question, not in the system prompt, so the
     system prompt stays the same and prompt caching keeps working.
+
+    Attributes:
+        text: The text for your prompt.
+        query: What was searched for: the question and any earlier messages.
+        results: The results included in ``text``.
+        tokens: Tokens in ``text``.
     """
 
     text: str

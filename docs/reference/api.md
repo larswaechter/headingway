@@ -120,9 +120,11 @@ Everything below is importable from `marksift`, unless a module is named.
 
 ## Storage
 
-The `Store` interface may still change before 0.1.
+The `Store` interface may still change before 0.1. Its keyword search receives a parsed `Query` from `marksift.search`.
 
 ::: marksift.Store
+
+::: marksift.search.Query
 
 ::: marksift.MemoryStore
     options:

@@ -15,7 +15,17 @@ def log_step(step):
     print(step.kind, step.name, f"{step.duration * 1000:.0f} ms", step.details)
 ```
 
-`step.kind` is `search`, `context` or `tool_call`. `details` holds counts, timings, scores and section references; with a [reranker](search.md#reranking), searches also report how many candidates were `reranked` and the `rerank_seconds`. Queries, tool arguments and text are included only with `Index(capture_content=True)`, because they are user content.
+`step.details` depends on `step.kind`:
+
+| Kind | Details | With `capture_content=True` also |
+|---|---|---|
+| `search` | `mode`, `limit`, `filtered` (whether a filter was set), `results` (chunk ids), `scores`; with a [reranker](search.md#reranking) `reranked` (number of candidates) and `rerank_seconds` | `query` |
+| `context` | `results` (section references), `tokens`, `left_out` | `query` |
+| `tool_call` | `ok`, `results` (chunk ids, if a search found any), `fallback`, `error` | `arguments`, `content` |
+
+Queries, tool arguments and text are left out by default, because they are user content.
+
+**One request can give several steps.** A `search` tool call gives a `search` step and then a `tool_call` step, and `context()` gives a `search` and a `context` step. Count one kind only, or you count twice. Hooks run in the thread of the search, so keep them fast; one that raises only causes a warning.
 
 ### Spotting an embedder outage
 
@@ -55,6 +65,10 @@ print(log.report(10))
 ```
 
 `weakest(n)` returns the searches with no results first, then the lowest top scores, and `report()` shows how often each query was asked.
+
+- **Several modes:** scores of different modes do not compare. If the log has more than one, for example keyword searches from an embedder outage, `report()` lists each mode separately, and `weakest()` needs `mode="hybrid"`.
+- **After a restart:** `SearchLog("searches.jsonl")` starts empty and appends to the file. `SearchLog.load("searches.jsonl")` reads the earlier searches back first.
+- **The file** holds what users typed and grows without limit; rotating and deleting it is up to you. In memory, the last 10,000 searches are kept (`max_entries`).
 
 A low score is a hint, not proof: it reliably finds wording mismatches ("How heavy is the controller?" when the docs say "Weight") and answers hidden by filters. Questions your docs cannot answer at all often still score well, because they are close to related sections.
 

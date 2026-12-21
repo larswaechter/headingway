@@ -13,7 +13,7 @@
 ## FAQ
 
 **Do I need a vector database?**
-No. marksift keeps the index in memory or in one SQLite file. For documentation, hundreds to tens of thousands of chunks, comparing every vector takes milliseconds. See [Storage](how-it-works.md#storage).
+No. marksift keeps the index in memory or in one SQLite file. For documentation, hundreds to tens of thousands of chunks, comparing every vector takes milliseconds with numpy, which the `fast` extra installs. See [Storage](how-it-works.md#storage).
 
 **Which model can I use?**
 Any model with tool calling, for the tools; any model at all with [`context()`](guides/context.md). There are tool definitions for OpenAI's Responses API, Chat Completions servers such as Ollama and vLLM, the Anthropic API, and plain JSON Schema for everything else.
@@ -22,7 +22,7 @@ Any model with tool calling, for the tools; any model at all with [`context()`](
 OpenAI's `text-embedding-3-large` scored best on our test sets, `-small` is close and cheaper, and `bge-m3` runs locally for free. See [Choosing a model](guides/search.md#choosing-a-model).
 
 **Does marksift send my docs anywhere?**
-Only to the embedder and the model you choose. With a local embedder such as `bge-m3` in Ollama and a local model, nothing leaves your machine.
+Only to the embedder and the model you choose. It has no telemetry of its own. With a local embedder such as `bge-m3` in Ollama and a local model, nothing leaves your machine.
 
 **Can one index serve users who may see different docs?**
 Yes. Give each user's session the [filter](guides/filters.md) for what they may see. The model cannot widen it, and hidden documents are never suggested in error messages.
@@ -31,4 +31,4 @@ Yes. Give each user's session the [filter](guides/filters.md) for what they may 
 Write or generate questions with the text that answers them, and measure recall. See [Measuring quality](guides/evaluation.md).
 
 **Why are answers wrong when the right section exists?**
-Usually the search did not find it, or the model did not search again. Check what the search returned with `marksift search` or a [search log](guides/observability.md#search-log); hybrid search, a better embedder or a [reranker](guides/search.md#reranking) often help.
+Usually the search did not find it, or the model did not search again. Check what the search returned with `marksift search` or a [search log](guides/observability.md#search-log); hybrid search, a better embedder or a [reranker](guides/search.md#reranking) often help. See [Troubleshooting](troubleshooting.md).

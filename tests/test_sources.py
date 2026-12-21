@@ -2,7 +2,15 @@ import os
 
 import pytest
 
-from marksift import Document, FileSource, FolderSource, SkippedDocument, Source, TextSource
+from marksift import (
+    Document,
+    FileSource,
+    FolderSource,
+    Index,
+    SkippedDocument,
+    Source,
+    TextSource,
+)
 
 
 def write(path, text="# Title\n\ntext\n"):
@@ -177,3 +185,26 @@ def test_file_name_that_is_not_utf8_is_skipped(tmp_path):
     write(tmp_path / "a.md", "# A\n")
     skipped = _read_file(tmp_path / "a.md", "caf\udce9.md")
     assert skipped == SkippedDocument("caf\ufffd.md", "file name is not valid UTF-8")
+
+
+class YieldsDocuments:
+    def __init__(self, *documents):
+        self._documents = documents
+
+    def documents(self):
+        yield from self._documents
+
+
+def test_custom_source_reads_frontmatter():
+    text = "---\naudience: internal\nlang: en\n---\n# Pay\n\nSalary bands.\n"
+    index = Index(YieldsDocuments(Document("pay.md", text, {"lang": "de"})))
+    assert index.document("pay.md").metadata == {"audience": "internal", "lang": "de"}
+    assert index.search("salary", filters={"audience": {"not": "internal"}}) == []
+    assert index.refresh().unchanged == 1
+
+
+def test_custom_source_with_invalid_frontmatter_stays_hidden():
+    index = Index(YieldsDocuments(Document("pay.md", "---\na: [\n---\n# Pay\n\nSalary.\n")))
+    with pytest.warns(UserWarning, match="invalid YAML"):
+        index.refresh()
+    assert index.search("salary", filters={"audience": {"not": "internal"}}) == []

@@ -18,13 +18,17 @@ from marksift import FileSource, FolderSource, Index
 
 index = Index(
     FolderSource(
-        "docs", include=["**/*.md", "**/*.markdown"], exclude=["drafts/**"], prefix="docs"
+        "docs",
+        include=["**/*.md", "**/*.markdown"],
+        # The last three are the defaults, which your own list replaces.
+        exclude=["drafts/**", "**/.*", "**/.*/**", "**/node_modules/**"],
+        prefix="docs",
     ),
     FileSource(["README.md", "CHANGELOG.md"]),
 )
 ```
 
-- `FolderSource(path, include=..., exclude=..., prefix=None)`. With `prefix`, names start with it (`docs/setup.md`). Use one when you combine sources: two documents with the same name, such as `README.md` in both, raise a `ValueError`. Hidden files and folders and `node_modules` are excluded by default; passing `exclude` replaces those defaults. Links that lead outside the folder are skipped.
+- `FolderSource(path, include=..., exclude=..., prefix=None)`. With `prefix`, names start with it (`docs/setup.md`). Use one when you combine sources: two documents with the same name, such as `README.md` in both, raise a `ValueError`. Hidden files and folders and `node_modules` are excluded by default; passing `exclude` replaces those defaults, so repeat them as above. Links that lead outside the folder are skipped.
 - `FileSource(paths, root=None)`. Names are relative to `root`, or by default to the closest folder that contains all the files.
 
 Document names are used in references and citations, so keep them stable.
@@ -44,6 +48,8 @@ index = Index(source)
 ```
 
 Frontmatter in the text works too; metadata you pass wins over frontmatter with the same key.
+
+`TextSource` keeps the texts it was given, so `refresh()` finds nothing new in it. For content that changes while your app runs, write your own source, which loads the current content on every refresh.
 
 ## Your own source
 
@@ -69,7 +75,10 @@ class HelpCenterSource:
             )
 ```
 
-Names must be unique within the source.
+- `documents()` runs on every refresh and must yield **all** documents, not only the changed ones. A document that is missing is removed from the index, so raise an error when the system behind it cannot be reached, rather than yielding nothing: a failed refresh leaves the index as it was.
+- A `SkippedDocument` also removes the version indexed earlier. If it should stay searchable while a page cannot be loaded, raise instead.
+- Names must be unique within the source.
+- Frontmatter in the text is read here too; metadata you set wins over frontmatter with the same key. Leaving a field out of `metadata` does not remove it: set another value, or remove it from the text.
 
 ## Refreshing
 
@@ -91,10 +100,10 @@ Files that are not valid UTF-8 or cannot be read are skipped and listed in `repo
 | Option | Default | Meaning |
 |---|---|---|
 | `chunk_size` | 500 | Maximum tokens per chunk |
-| `chunk_overlap` | 50 | Overlap when a section is split |
+| `chunk_overlap` | 50 | Tokens that may be repeated when a section is split. Only whole blocks that fit are repeated |
 | `include_headings` | `True` | Start every chunk with its heading path |
 | `count_tokens` | estimate | A function counting tokens, e.g. from your model's tokenizer |
-| `chunker` | `MarkdownChunker` | Your own chunker; the settings above are then ignored |
+| `chunker` | `MarkdownChunker` | Your own chunker; the settings above are then ignored, except that `count_tokens` still measures the budgets of `context()` and the tools |
 
 Changing them rebuilds the index on the next refresh.
 
@@ -146,6 +155,6 @@ class SkipBoilerplate:
 index = Index("docs", chunker=SkipBoilerplate())
 ```
 
-- Dropped chunks disappear from `search` and `read`; a section without any chunks left also disappears from the outline.
+- Dropped chunks disappear from `search`. A section without any chunks left, in itself or its subsections, also disappears from `outline` and `read`. Otherwise `read` still shows the dropped text, because it returns the original document: don't use a chunker to hide confidential text.
 - `fingerprint` tells the index when the chunking changed, so it rebuilds. Without one, the class name is used, and changes to your rules are not noticed.
 - Every chunk must belong to the document being chunked; the index checks this.

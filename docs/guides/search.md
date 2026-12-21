@@ -14,7 +14,7 @@ Without an embedder, search is keyword only. With one, hybrid is the default. Ov
 index.search("ERR_402", mode="keyword")
 ```
 
-**Quoted phrases must match exactly**, in every mode: `index.search('"ERR_402" retry')` only returns sections containing `ERR_402`.
+**Quoted phrases must appear in the text**, in every mode: `index.search('"ERR_402" retry')` only returns sections containing `ERR_402`. Upper and lower case and line breaks don't matter, and with an embedder a phrase also matches inside a longer word: `"ERR_40"` finds `ERR_402`. Only straight double quotes count. If a user's question contains quotes, they apply too, so remove them first if you don't want that.
 
 ### Results
 
@@ -64,7 +64,7 @@ embedder = OpenAICompatibleEmbedder("text-embedding-3-small")
 Options: `api_key`, `query_prefix` and `document_prefix` for models that need them, `max_input_tokens`, `batch_size` (32), `timeout` when indexing (120 s), `query_timeout` for a search (10 s) and `max_retries` (5).
 
 - **API keys:** `OPENAI_API_KEY` is only sent to OpenAI. If another server needs a key, pass it as `api_key`, or on the command line with `--embedder-key-env`.
-- **Retries:** rate limits, server errors and dropped connections are retried with growing pauses while indexing, and once for a search query. If a refresh still fails, calling `refresh()` again in the same process does not embed the finished texts again.
+- **Retries:** rate limits, server errors and dropped connections are retried with growing pauses while indexing, and once for a search query. A server that cannot be reached or does not answer in time fails at once. If a refresh still fails, calling `refresh()` again in the same process does not embed the finished texts again.
 
 ### In your own process
 
@@ -84,7 +84,34 @@ An embedder is any object with:
 
 - `identifier`: names the model and anything else that changes the vectors, such as prefixes. When it changes, the index embeds everything again.
 - `max_input_tokens`: the longest input the model reads in full, or `None`.
-- `embed_documents(texts)` and `embed_query(text)`: return lists of floats.
+- `embed_documents(texts)`: returns one list of floats per text, in order.
+- `embed_query(text)`: returns one list of floats.
+
+```python
+from marksift import EmbeddingError
+
+
+class MyEmbedder:
+    identifier = "my-model-v1"
+    max_input_tokens = 8000
+
+    def __init__(self, client):
+        self.client = client  # your provider's client
+
+    def embed_documents(self, texts):
+        return self._embed(texts, "document")
+
+    def embed_query(self, text):
+        return self._embed([text], "query")[0]
+
+    def _embed(self, texts, kind):
+        try:
+            return self.client.embed(list(texts), kind)
+        except Exception as exc:
+            raise EmbeddingError(str(exc)) from exc
+```
+
+Raise `EmbeddingError` when it fails: the `search` tool falls back to keywords only for that error. Retries are up to you.
 
 ### Choosing a model
 
@@ -96,7 +123,11 @@ In short, from tests on three sets of docs ([all numbers](../benchmarks.md#other
 - `-large` vectors have 3,072 dimensions, twice those of `-small`; the index file was about 1.5 times as big.
 - For docs in several languages, or questions in another language than the docs, use a multilingual model such as `bge-m3` or `intfloat/multilingual-e5-base`. Many small models are mainly English.
 - Embedding happens once per chunk; with an index file, only changed chunks are embedded again.
-- `pip install "marksift[fast]"` adds numpy, which speeds up vector search in large folders.
+- Install the `fast` extra with any embedder. It adds numpy, which makes vector search many times faster:
+
+    ```sh
+    pip install "marksift[fast] @ git+https://github.com/larswaechter/marksift.git"
+    ```
 
 ## Reranking
 
@@ -121,6 +152,22 @@ index = Index(
 - Filters and quoted phrases apply before reranking.
 - `SearchResult.score` becomes the reranker's score; `keyword_score` and `vector_score` keep the search's own.
 - `SentenceTransformerReranker` runs in your process and needs the `local` extra. `BAAI/bge-reranker-v2-m3` is multilingual and about 2.3 GB; it downloads on first use.
-- For a hosted reranker, implement the `Reranker` protocol: an `identifier` and `rerank(query, texts)`, returning one score per text.
+- For a hosted reranker, implement the `Reranker` protocol: an `identifier` and `rerank(query, texts)`, returning one score per text, higher for better:
+
+    ```python
+    class HostedReranker:
+        identifier = "my-reranker"
+
+        def __init__(self, client):
+            self.client = client  # your provider's client
+
+        def rerank(self, query, texts):
+            try:
+                return self.client.scores(query, list(texts))
+            except Exception:
+                return [0.0] * len(texts)  # equal scores keep the search's order
+    ```
+
+    An error raised in `rerank()` makes the search fail; there is no fallback as for embedders.
 
 On our test sets, reranking raised recall@5 by 0.03 to 0.09 and MRR by 0.04 to 0.22 ([all numbers](../benchmarks.md#reranking)). The reranker mainly moves the right section to the top, and helps most with questions in other words than the docs. The cost is time: every search also runs the reranker on all candidates. How long that takes depends on the hardware, the model and the length of the chunks; a GPU helps a lot. Use it where answers matter more than speed, and measure it on the hardware you will run it on.

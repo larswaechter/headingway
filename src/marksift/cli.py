@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -29,6 +30,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return int(args.handler(args, sys.stdout))
     except (OSError, ValueError, TypeError, ImportError, EmbeddingError) as exc:
         print(f"marksift: error: {exc}", file=sys.stderr)
+        return 2
+    except sqlite3.Error as exc:  # e.g. another process is writing to the file
+        print(f"marksift: error: index file {args.index}: {exc}", file=sys.stderr)
         return 2
 
 

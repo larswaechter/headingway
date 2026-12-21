@@ -124,18 +124,27 @@ class SearchLog:
         return sorted(weakest.values(), key=_weakness)[:n]
 
     def report(self, n: int = 10, *, mode: str | None = None) -> str:
-        """The weakest searches and how often each query was asked, as text."""
+        """The weakest searches and how often each query was asked, as text.
+
+        With searches in several modes, each mode gets its own list of ``n``, because their
+        scores do not compare. ``mode`` limits the report to one.
+        """
         entries = self.entries
         if not entries:
             return "No searches logged."
         counts = Counter(" ".join(e.query.casefold().split()) for e in entries)
-        lines = [f"{len(entries)} searches, {len(counts)} different queries. Weakest:"]
-        for entry in self.weakest(n, mode=mode):
-            score = "no results" if entry.top_score is None else f"{entry.top_score:.3f}"
-            asked = counts[" ".join(entry.query.casefold().split())]
-            top = entry.results[0] if entry.results else "-"
-            times = f" ({asked}x)" if asked > 1 else ""
-            lines.append(f"  {score:>10}  {entry.query!r}{times}  -> {top}")
+        summary = f"{len(entries)} searches, {len(counts)} different queries."
+        modes = [mode] if mode is not None else sorted({e.mode for e in entries})
+        lines = [f"{summary} Weakest:"] if len(modes) == 1 else [summary]
+        for each in modes:
+            if len(modes) > 1:
+                lines.append(f"Weakest {each} searches:")
+            for entry in self.weakest(n, mode=each):
+                score = "no results" if entry.top_score is None else f"{entry.top_score:.3f}"
+                asked = counts[" ".join(entry.query.casefold().split())]
+                top = entry.results[0] if entry.results else "-"
+                times = f" ({asked}x)" if asked > 1 else ""
+                lines.append(f"  {score:>10}  {entry.query!r}{times}  -> {top}")
         return "\n".join(lines)
 
     @classmethod

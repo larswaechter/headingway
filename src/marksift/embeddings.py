@@ -25,7 +25,10 @@ _RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 
 
 class EmbeddingError(RuntimeError):
-    """An embedder could not produce vectors."""
+    """An embedder could not produce vectors.
+
+    Raise it in your own embedder too: hybrid tool searches then fall back to keywords.
+    """
 
 
 @runtime_checkable
@@ -70,6 +73,19 @@ class OpenAICompatibleEmbedder:
     someone is waiting.
     Some models expect prefixes, e.g. ``query_prefix="query: "`` and
     ``document_prefix="passage: "`` for E5 models.
+
+    Args:
+        model: The model's name on the server.
+        base_url: The server, up to and including ``/v1``.
+        api_key: Sent as a bearer token.
+        query_prefix: Put before every search query.
+        document_prefix: Put before every chunk.
+        max_input_tokens: The longest input the model reads. If set, longer chunks cause a
+            warning.
+        batch_size: Texts per request.
+        timeout: Seconds per request when indexing.
+        query_timeout: Seconds per request for a search query.
+        max_retries: Retries per request when indexing.
     """
 
     def __init__(
@@ -206,7 +222,7 @@ def _seconds(retry_after: str | None) -> float | None:
 class SentenceTransformerEmbedder:
     """Runs a ``sentence-transformers`` model in this process; text never leaves the machine.
 
-    Install with ``pip install "marksift[local]"``. The model downloads on first use.
+    Needs the ``local`` extra. The model downloads on first use.
     E5 models get their ``query: `` and ``passage: `` prefixes automatically. Models
     that need custom code only load with ``trust_remote_code=True``.
     """

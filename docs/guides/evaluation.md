@@ -4,7 +4,7 @@ Before you trust marksift with your docs, measure it on them. `marksift.evaluati
 
 ## Questions
 
-Write questions in YAML. Each has **evidence**: a short piece of text a good result must contain.
+Write questions in YAML or JSON. Each has **evidence**: a short piece of text a good result must contain.
 
 ```yaml
 - id: warranty

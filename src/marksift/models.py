@@ -85,6 +85,17 @@ class Chunk:
     ``text`` is what gets indexed and embedded. With heading paths enabled it starts with
     the section's heading path. Line numbers are 1-based, inclusive and refer to the
     original document text.
+
+    Attributes:
+        id: The section's id plus the chunk's number in it, such as ``cards.md#limits:0``.
+        document: Name of the document.
+        section_id: The section's reference, as used in citations.
+        heading_path: Titles from the top heading down to the section.
+        text: The indexed text.
+        start_line: First line in the document.
+        end_line: Last line in the document.
+        token_count: Tokens in ``text``.
+        metadata: The document's metadata.
     """
 
     id: str
@@ -110,7 +121,17 @@ def _canonical(value: Any) -> Any:
 
 @dataclass(frozen=True, slots=True)
 class SearchResult:
-    """A chunk found by a search, with its rank (1 = best) and scores."""
+    """A chunk found by a search, with its rank (1 = best) and scores.
+
+    Attributes:
+        chunk: The chunk found.
+        score: The score results are ordered by. Only compares within one query.
+        rank: Position in the results, from 1.
+        mode: The search mode used.
+        keyword_score: BM25 score, or ``None`` if keywords did not find the chunk.
+        vector_score: Cosine similarity, or ``None`` if vector search did not find it.
+        rerank_score: The reranker's score, or ``None`` without a reranker.
+    """
 
     chunk: Chunk
     score: float
@@ -123,7 +144,15 @@ class SearchResult:
 
 @dataclass(frozen=True, slots=True)
 class RefreshReport:
-    """What a refresh changed in the index."""
+    """What a refresh changed in the index.
+
+    Attributes:
+        added: Names of new documents.
+        changed: Names of documents indexed again.
+        removed: Names of documents no longer in the index, also because they were skipped.
+        unchanged: Number of documents left as they were.
+        skipped: Documents that could not be loaded, with the reason.
+    """
 
     added: tuple[str, ...] = ()
     changed: tuple[str, ...] = ()
@@ -134,7 +163,19 @@ class RefreshReport:
 
 @dataclass(frozen=True, slots=True)
 class IndexInfo:
-    """Statistics about an index."""
+    """Statistics about an index.
+
+    Attributes:
+        documents: Number of documents.
+        sections: Number of sections.
+        chunks: Number of chunks.
+        tokens: Tokens in all chunks.
+        store: Name of the store, ``memory`` or ``sqlite``.
+        embedder: The embedder's identifier, or ``None``.
+        size_bytes: Size of the index file, or ``None`` in memory.
+        metadata: For each field, its most common values and how many documents have them.
+        skipped: Documents the last refresh could not load.
+    """
 
     documents: int
     sections: int
@@ -149,10 +190,17 @@ class IndexInfo:
 
 @dataclass(frozen=True, slots=True)
 class Step:
-    """One recorded step: a search or a tool call.
+    """One recorded step: a search, a context build or a tool call.
 
     ``details`` holds counts, timings and section references. Queries, arguments and
     text are included only when the index was created with ``capture_content=True``.
+
+    Attributes:
+        kind: ``search``, ``context`` or ``tool_call``.
+        name: The tool's name for a tool call, otherwise the same as ``kind``.
+        started_at: Start time, in seconds since the epoch.
+        duration: Seconds it took.
+        details: What happened. The keys depend on ``kind``.
     """
 
     kind: str

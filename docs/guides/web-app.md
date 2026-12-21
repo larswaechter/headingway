@@ -60,7 +60,7 @@ def current_user() -> dict:
 def filters_for(user: dict) -> dict:
     if user["role"] == "employee":
         return {}
-    return {"audience": "public"}
+    return {"audience": "public"}  # only files marked `audience: public`
 
 
 @app.post("/ask")
@@ -107,6 +107,27 @@ Searches keep answering from the current index while a refresh embeds new chunks
 ## Index files and several processes
 
 - **One process should write to an index file at a time.** With several worker processes (for example `uvicorn --workers 4`), give each worker its own index file, or build the file once in your deploy step and give each worker a copy.
+
+    Building the file needs no code; use the same embedder and chunk settings as your app, or it is rebuilt on the first refresh:
+
+    ```sh
+    marksift info docs --embedder text-embedding-3-small --embedder-url openai --index docs.sqlite
+    ```
+
+    Then let each worker copy it when it starts:
+
+    ```python
+    import shutil
+    import tempfile
+    from pathlib import Path
+
+    index_file = Path(tempfile.mkdtemp()) / "docs.sqlite"
+    shutil.copy("docs.sqlite", index_file)
+    index = Index("docs", embedder=embedder, index_path=index_file)
+    ```
+
+    Each worker then refreshes by itself, and embeds later changes itself.
+
 - **Each process holds its own copy of the index in memory**, about 50 bytes per token of docs, plus 4 bytes per embedding dimension for each chunk. See [Benchmarks](../benchmarks.md#real-documentation).
 - `with Index(...) as index:` or `index.close()` releases the index file when you are done, for example in tests.
 
@@ -116,6 +137,7 @@ A new version may split documents differently. The index file is then rebuilt on
 
 ## Watching it in production
 
+- **Read [Security](security.md)** before users outside your team get access.
 - **Watch for `fallback`** in the tool call steps: it means the embedder failed and the search used keywords only. See [Spotting an embedder outage](observability.md#spotting-an-embedder-outage).
 - Register hooks with `index.on_event()` to log every search and tool call, or send them to OpenTelemetry. See [Observability](observability.md).
 - A [search log](observability.md#search-log) collects the questions your docs answer badly, so you know which pages to improve.

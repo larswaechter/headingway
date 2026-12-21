@@ -14,7 +14,7 @@ session = index.session(filters={"audience": "public"})
 
 - **Frontmatter:** any field, such as `tags`, `lang`, `product` or `audience`. Every chunk inherits its document's metadata.
 - **From a source:** metadata passed to `TextSource` or yielded by your own source.
-- **Built-in:** `path` (the document name), `folder` and `heading_path`, so you can filter by location without frontmatter.
+- **Built-in:** `path` (the document name), `folder` and `heading_path`, so you can filter by location without frontmatter. They win over metadata fields with the same name.
 
 `index.info().metadata` lists the fields in your docs and their most common values.
 
@@ -22,15 +22,17 @@ session = index.session(filters={"audience": "public"})
 
 | Kind | Example |
 |---|---|
-| Equals | `"lang": "de"`; on a list field, the list contains the value |
+| Equals | `"lang": "de"` or `{"eq": "de"}`; on a list field, the list contains the value |
 | Any of | `{"any": ["billing", "cards"]}` |
 | All of | `{"all": ["cards", "api"]}` |
 | Not | `{"not": "internal"}` or `{"not": ["internal", "draft"]}` |
-| Range | `{"gte": 2}`, `{"lt": 5}`, `{"after": "2026-01-01"}`, `{"before": "2027-01-01"}` |
+| Range | `gt`, `gte`, `lt`, `lte`, such as `{"gte": 2, "lt": 5}`; for dates also `{"after": "2026-01-01"}` and `{"before": "2027-01-01"}`, both without the day itself |
 | Path pattern | `{"glob": "guides/**"}` |
 | Exists | `{"exists": True}` |
 
-- Conditions on different fields are combined with AND.
+- Conditions on different fields, and several operators on one field, are combined with AND.
+- A plain list raises a `ValueError`: say whether you mean `any` or `all`.
+- Types count: `version: 2` in frontmatter is a number, so `{"version": 2}` matches and `{"version": "2"}` does not. Dates may be written as text.
 - A missing field does not match, except under `not` and `{"exists": False}`. For access control, prefer `"audience": "public"` over `{"not": "internal"}`, so a file someone forgot to label stays hidden.
 - If a file's frontmatter cannot be read, marksift warns and gives it a `frontmatter_error` field instead of its metadata. Filters on fields it lacks then never match, not even with `not`, so a typo in the frontmatter does not expose a file. List such files with `{"frontmatter_error": {"exists": True}}`.
 - `tags` compare case-insensitively, and `tags: a, b` in frontmatter equals a list.
@@ -44,4 +46,6 @@ session = index.session(filters={"audience": "public"})
 
 The effective filter is application filter AND model filter: the model can narrow, never widen. The same filters apply to `search`, `outline` and `read`, and references to hidden documents are never suggested in error messages.
 
-On the command line: `marksift search docs "refunds" --filter lang=de --filter '{"tags": {"any": ["billing"]}}'`.
+Filters apply only where you pass them. `index.document()`, `chunks()`, `sections()` and `info()` show everything, so don't return their results to users unchecked. More in [Security](security.md).
+
+On the command line: `marksift search docs "refunds" --filter lang=de --filter '{"tags": {"any": ["billing"]}}'`. `KEY=VALUE` always compares with text; for numbers and booleans, use JSON: `--filter '{"version": 2}'`.

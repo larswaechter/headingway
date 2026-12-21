@@ -21,6 +21,7 @@ nav = [
     "guides/filters.md",
     "guides/context.md",
     "guides/web-app.md",
+    "guides/security.md",
     "guides/sources.md",
     "guides/search.md",
     "guides/mcp.md",
@@ -33,6 +34,7 @@ nav = [
     "reference/api.md",
   ] },
   { "Benchmarks" = "benchmarks.md" },
+  { "Troubleshooting" = "troubleshooting.md" },
   { "Limits and FAQ" = "limits.md" },
 ]
 

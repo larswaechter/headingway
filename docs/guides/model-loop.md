@@ -16,11 +16,14 @@ embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v
 index = Index("docs", embedder=embedder, index_path="docs.sqlite")
 
 session = index.session(
-    filters={"audience": "public"},  # what this user may see; the model cannot widen it
+    filters={"audience": "public"},  # only files marked `audience: public`
     max_searches=5,  # further searches are refused
     timeout=20,  # seconds; later tool calls tell the model to answer
 )
 ```
+
+!!! warning "Filters need matching metadata"
+    With `{"audience": "public"}`, files without an `audience` field are hidden. If your docs have no such field, every search comes back empty. `marksift info docs` lists the fields you have.
 
 A session holds the limits and filters for one question. Create a new one for every question; creating one is cheap.
 
@@ -30,7 +33,7 @@ A session holds the limits and filters for one question. Create a new one for ev
 | `model_filters` | none | Metadata fields the model may filter on, with allowed values or `None` for any |
 | `max_searches` | 5 | Searches per question. After that, the model is told to answer with what it has |
 | `max_results` | 10 | Cap on the `limit` the model may ask for |
-| `timeout` | none | Seconds for the whole question; later tool calls tell the model to answer now |
+| `timeout` | none | Seconds for the whole question; later tool calls tell the model to answer now. A call that is already running is not interrupted |
 | `outline_tool` | `True` | Offer the `outline` tool. Small local models often do better with only `search` and `read` |
 | `max_read_tokens` | 2000 | How much text `read` and `outline` return at once. `read` gives longer text in parts; `outline` says how many headings it left out |
 
@@ -70,7 +73,7 @@ The same loop for the three common APIs. Each stops when the model answers in te
 
 
     def ask(question: str, max_steps: int = 6) -> str:
-        session = index.session(filters={"audience": "public"})
+        session = index.session()  # add filters=... to limit what this user may see
         tools = session.openai_responses_tools()
         items = [{"role": "user", "content": question}]
         for step in range(max_steps):
@@ -107,7 +110,7 @@ The same loop for the three common APIs. Each stops when the model answers in te
 
 
     def ask(question: str, max_steps: int = 6) -> str:
-        session = index.session(filters={"audience": "public"})
+        session = index.session()  # add filters=... to limit what this user may see
         tools = session.openai_tools()
         messages = [
             {"role": "system", "content": DEFAULT_INSTRUCTIONS},
@@ -143,7 +146,7 @@ The same loop for the three common APIs. Each stops when the model answers in te
 
 
     def ask(question: str, max_steps: int = 6) -> str:
-        session = index.session(filters={"audience": "public"})
+        session = index.session()  # add filters=... to limit what this user may see
         tools = session.anthropic_tools()
         messages = [{"role": "user", "content": question}]
         for step in range(max_steps):
@@ -242,6 +245,14 @@ session = index.session(
 ```
 
 The model can then search only German documents, for example. Its filters are combined with yours, so it can narrow the results but never see more than your filters allow.
+
+The arguments are text. Write allowed values as strings; `"2"` also matches the number in `version: 2`, and `"true"` the boolean in `draft: true`. Model filters apply to `search`, not to `outline` and `read`.
+
+## What a session records
+
+- `result.results` holds the `SearchResult` objects of a `search` call, for example to show the sources next to the answer: `[r.chunk.section_id for r in result.results]`. It is empty for `outline` and `read`.
+- `session.trace` lists a [`Step`](observability.md#hooks) for every tool call so far, with its duration and details.
+- `session.searches`, `session.tool_calls`, `session.remaining_searches` and `session.expired` tell how much of the limits is used.
 
 ## Follow-up questions
 

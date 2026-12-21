@@ -49,7 +49,7 @@ cd marksift && pip install -e .
 from marksift import Index, OpenAICompatibleEmbedder
 
 index = Index("path/to/docs")  # keyword search, no model needed
-for result in index.search("card settings", filters={"lang": "en"}):
+for result in index.search("card settings"):
     print(result.chunk.id, result.chunk.heading_path)
 
 # Add an embedder for hybrid search, and an index file so restarts are instant
@@ -69,7 +69,7 @@ Or from the command line: `marksift search path/to/docs "card settings"`.
 You keep your model call and loop; marksift provides the tools and runs the tool calls:
 
 ```python
-session = index.session(filters={"audience": "public"})  # what this user may see
+session = index.session(filters={"audience": "public"})  # only files marked `audience: public`
 tools = session.openai_tools()  # or anthropic_tools(), openai_responses_tools()
 
 # for each tool call the model makes:

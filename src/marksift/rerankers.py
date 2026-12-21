@@ -32,7 +32,7 @@ class Reranker(Protocol):
 class SentenceTransformerReranker:
     """Runs a cross-encoder from ``sentence-transformers`` in this process.
 
-    Install with ``pip install "marksift[local]"``. The model downloads on first use; for
+    Needs the ``local`` extra. The model downloads on first use; for
     example ``BAAI/bge-reranker-v2-m3`` (multilingual, about 2.3 GB). Models that need
     custom code only load with ``trust_remote_code=True``.
     """

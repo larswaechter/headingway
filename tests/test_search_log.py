@@ -81,3 +81,15 @@ def test_keeps_only_the_newest_entries():
     for query in "abc":
         log.add(LoggedSearch(query, "keyword", 0.0, (), ()))
     assert [e.query for e in log.entries] == ["b", "c"]
+
+
+def test_report_lists_each_mode_separately():
+    # As after an embedder outage, when tool searches fall back to keywords.
+    log = SearchLog()
+    log.add(LoggedSearch("a", "hybrid", 0.0, ("a.md:0",), (0.9,)))
+    log.add(LoggedSearch("b", "keyword", 0.0, ("b.md:0",), (7.0,)))
+    lines = log.report().splitlines()
+    assert lines[0] == "2 searches, 2 different queries."
+    assert lines[1] == "Weakest hybrid searches:" and "'a'" in lines[2]
+    assert lines[3] == "Weakest keyword searches:" and "'b'" in lines[4]
+    assert "'a'" not in log.report(mode="keyword")
