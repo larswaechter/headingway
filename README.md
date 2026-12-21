@@ -12,7 +12,15 @@ A Python library that lets AI apps and agents search, browse and read your docs,
 </div>
 
 > [!NOTE]
-> 🚧 Early development, not on PyPI yet. See [DESIGN.md](DESIGN.md) for the plan.
+> 🚧 Early development, not on PyPI yet.
+
+## 💡 What is agentic RAG?
+
+**RAG** (retrieval-augmented generation) lets a language model answer from your documents instead of from memory: find the relevant passages, put them into the prompt, and let the model answer from them. Classic RAG searches **once**, with the user's question, before the model starts. If that one search misses, the answer is wrong.
+
+**Agentic RAG** gives the model the search itself, as tools. The model decides what to look for, reads the results, and searches again with other words, looks at the table of contents or reads a whole section until it has what it needs. A question like *"Which firmware raised the sensor limit, and which error appears above it?"* can become two searches in two files, and the answer cites both.
+
+marksift provides those tools for markdown docs: `search`, `outline` and `read`. Your app keeps the model and the loop.
 
 ## ✨ Features
 
@@ -113,7 +121,7 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 | Kalvesta, 91 answerable questions | 0.71 | **0.98** | 0.95 |
 | Needle test, 100 files | 0.58 | 0.62 | **0.68** |
 
-Measure your own docs with `marksift.evaluation`, find unanswered questions with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/) and [DESIGN.md](DESIGN.md).
+Measure your own docs with `marksift.evaluation`, find unanswered questions with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
 
 ## 🧑‍💻 Development
 
