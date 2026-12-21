@@ -59,7 +59,7 @@ Preload is what the single-search mode does at the full answer level. For develo
 | Need | Design |
 |---|---|
 | Follow-up questions | Accept conversation history and search with the context in mind |
-| Fast replies | Stream answers |
+| Fast replies | Stream answers (after 0.1; the API leaves room for it) |
 | Predictable cost and delay | A single-search mode next to the agentic one, plus step limits |
 | Many users at once | Async API and safe concurrent reads of the index |
 | Own personality and tools | The application can set instructions and add tools |
@@ -99,7 +99,7 @@ Names may still change before 0.1. Every blocking method has an async twin with 
 |---|---|---|
 | `Index` | Holds sources, store, embedder and chunking settings | `refresh()`, `search()`, `context()`, `session()`, `chunks()`, `info()` |
 | `RetrievalSession` | One question in the developer's own loop; counts searches and applies filters and limits | `openai_tools()`, `anthropic_tools()`, `json_schema_tools()`, `execute(name, arguments)` |
-| `Assistant` | Full answer level: index plus model | `ask()`, `stream()` |
+| `Assistant` | Full answer level: index plus model | `ask()` (`stream()` later) |
 
 ### Building blocks
 
@@ -152,7 +152,7 @@ answer = assistant.ask("How do I change card settings?", history=history)
 | `Outcome` | `answered`, `not_found`, `limit_reached`, `timed_out` |
 | `Step` | `kind` (search, model call, tool call), `started_at`, `duration`, `details` |
 | `Usage` | input and output tokens, model calls, searches, total time |
-| `StreamEvent` | text delta, search started, search finished, done (carries the `Answer`) |
+| `StreamEvent` (later) | text delta, search started, search finished, done (carries the `Answer`) |
 | `RefreshReport` | added, changed, removed, skipped (with reasons) |
 | `IndexInfo` | documents, chunks, size, store type, embedder identifier |
 
@@ -414,8 +414,8 @@ The core stays small. Provider SDKs, local embeddings and numeric acceleration a
 
 | Version | Content |
 |---|---|
-| 0.1 | First retrieval (sources including custom ones, chunking, both stores, keyword, vector and hybrid search), then the full answer level (both adapters, streaming, history, preload and preload + tools modes), context helper, filters, index tree with `outline` and section `read` tools, observability (result object, hooks, OpenTelemetry), CLI with index inspection |
-| 0.2 | Link and wikilink following, OR in filters, tags on headings, returning parent sections for sibling matches |
+| 0.1 | First retrieval (sources including custom ones, chunking, both stores, keyword, vector and hybrid search), then the full answer level (both adapters, history, preload and preload + tools modes), context helper, filters, index tree with `outline` and section `read` tools, observability (result object, hooks, OpenTelemetry), CLI with index inspection |
+| 0.2 | Streaming answers, link and wikilink following, OR in filters, tags on headings, returning parent sections for sibling matches |
 | 0.3 | Vector index for large folders, reranking |
 
 ## Index inspection
@@ -543,4 +543,4 @@ A `benchmarks/` folder with scripts, fixed versions and settings. A results tabl
 
 - Minimum Python version: 3.10.
 - Both synchronous and async APIs from 0.1.
-- Streaming answers are part of 0.1.
+- Streaming answers are not in 0.1. Hooks already report each search and model call as it happens; `stream()` comes in 0.2.
