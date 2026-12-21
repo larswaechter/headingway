@@ -182,14 +182,15 @@ The same loop for the three common APIs. Each stops when the model answers in te
 
 ## Turning citations into links
 
-`DEFAULT_INSTRUCTIONS` asks the model to cite references in square brackets, such as `[support/warranty.md#warranty]`: a document name plus a heading anchor. Your app can turn them into links to your docs site, and catch citations of sections the tools never returned:
+`DEFAULT_INSTRUCTIONS` asks the model to cite references in square brackets, such as `[support/warranty.md#warranty]`: a document name plus a heading anchor. A model can also make up a reference, or be [tricked into a wrong one](security.md#instructions-hidden-in-documents), so check them before you show them. The session knows what its tools returned:
+
+- `session.cited(answer)` lists the cited references the model really received.
+- `session.unknown(answer)` lists those it made up or never received.
+
+Your app then turns the first into links to your docs site and removes the others:
 
 ```python
-import re
-
 DOCS_URL = "https://docs.example.com"
-CITATION = re.compile(r"\[([^\[\]\s]+\.md(?:#[^\[\]\s]*)?)\]")
-REF = re.compile(r'<(?:source|document) ref="([^"]+)"')
 
 
 def to_url(ref: str) -> str:
@@ -201,33 +202,25 @@ def to_url(ref: str) -> str:
     return f"{url}#{anchor}" if anchor else url
 
 
-def was_returned(ref: str, seen: set[str]) -> bool:
-    """Whether the tools returned this section, or a document or section around it."""
-    parents = {s.id: s.parent_id for s in index.sections(ref.partition("#")[0])}
-    while ref in parents:
-        if ref in seen:
-            return True
-        ref = parents[ref]
-    return False
+def link_citations(answer: str, session) -> str:
+    cited, unknown = session.cited(answer), session.unknown(answer)
+    for ref in cited:
+        answer = answer.replace(f"[{ref}]", f"[{ref}]({to_url(ref)})")
+    for ref in unknown:
+        answer = answer.replace(f"[{ref}]", "[source not found]")
+    return answer
 
 
-def link_citations(answer: str, seen: set[str]) -> str:
-    def link(match: re.Match) -> str:
-        ref = match.group(1)
-        if not was_returned(ref, seen):  # made up, or never shown to the model
-            return "[source not found]"
-        return f"[{ref}]({to_url(ref)})"
-
-    return CITATION.sub(link, answer)
-
-
-# In your loop: start with seen = set(), and after each tool call:
-seen.update(REF.findall(result.content))
+# In your loop, instead of returning the model's text as it is:
+return link_citations(response.output_text, session)
 ```
 
-- Every `search` and `read` result carries `ref="..."` attributes. Documents cannot fake them: tags in their text that look like marksift's own are escaped. `read` returns subsections under one reference, so `was_returned()` also accepts a section inside one the tools returned.
+- **What counts as received:** sections returned by `search` or `read`, and the sections and document around them. Headings listed by `outline` don't count, because the model has not seen their text. If the model read one part of a long section, the whole section counts.
+- **What it does not check:** whether the source supports the statement.
+- **Each question has its own session.** A source cited again from an earlier answer is unknown unless the model looked it up again.
+- `unknown()` recognizes references by an anchor (`#`) or a markdown file name. If your documents have other names, a made-up one without an anchor is not reported, but it is not in `cited()` either.
 - Anchors are the IDs you set in headings, such as `{ #install }`, and otherwise follow GitHub's rules (`github_slug()`). Most static site generators create the same anchors for simple headings; check a few of yours with punctuation or non-English characters.
-- Adapt `to_url()` to your site's URL scheme, and `CITATION` if your document names don't end in `.md`.
+- Adapt `to_url()` to your site's URL scheme.
 
 ## Other frameworks
 

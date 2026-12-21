@@ -49,6 +49,13 @@ _FAKE_TAG = re.compile(
     r"<(?=\s*/\s*(?:source|document)\b|\s*(?:source|document)\b[^>]*?\bref\s*=)", re.IGNORECASE
 )
 
+# Text in square brackets, as DEFAULT_INSTRUCTIONS asks for citations, and what makes such
+# text a reference rather than a note like [1] or [sic]: an anchor or a markdown file name.
+_BRACKETS = re.compile(r"\[([^\[\]]+)\]")
+_LOOKS_LIKE_REF = re.compile(
+    r"[^\s\"'#]+#[^\s\"']+|[^\s\"']+\.(?:md|mdx|markdown)#?", re.IGNORECASE
+)
+
 
 @dataclass(frozen=True, slots=True)
 class ToolResult:
@@ -123,6 +130,7 @@ class RetrievalSession:
         self.searches = 0
         self.tool_calls = 0
         self.trace: list[Step] = []
+        self._returned: set[str] = set()  # sections the model got text from, and those around
         self._started = time.monotonic()
         self._lock = threading.Lock()  # models may call several tools at once
 
@@ -185,6 +193,28 @@ class RetrievalSession:
     def tool_names(self) -> list[str]:
         """Names of the offered tools: ``search``, ``outline`` (unless turned off) and ``read``."""
         return [s.name for s in self.tool_specs()]
+
+    # Citations
+
+    def cited(self, answer: str) -> list[str]:
+        """References ``answer`` cites in square brackets that ``search`` or ``read`` returned.
+
+        A section also counts if the model got text from one of its subsections, and a
+        document if it got text from any of its sections. In order, each once. This does
+        not check whether the source supports the statement.
+        """
+        return [ref for ref in _citations(answer) if ref in self._returned]
+
+    def unknown(self, answer: str) -> list[str]:
+        """References ``answer`` cites that the model made up or never received.
+
+        Finds references with an anchor (``guide.md#setup``) or a markdown file name.
+        """
+        return [
+            ref
+            for ref in _citations(answer)
+            if ref not in self._returned and _LOOKS_LIKE_REF.fullmatch(ref)
+        ]
 
     # Execution
 
@@ -329,6 +359,9 @@ class RetrievalSession:
         noun = "section" if len(results) == 1 else "sections"
         parts = [f"Found {len(results)} {noun}:"]
         parts += [_render_source(self.index, r.chunk) for r in results]
+        tree = _Tree(self.index, self.filters)
+        for r in results:
+            self._returned |= tree.with_parents(r.chunk.document, {r.chunk.section_id})
         return ToolResult(SEARCH, "\n\n".join(parts), results=tuple(results))
 
     def _model_filter(self, args: dict[str, Any]) -> Filter:
@@ -427,6 +460,9 @@ class RetrievalSession:
             f'part="{part}/{len(pages)}">\n'
             f"{_FAKE_TAG.sub('&lt;', pages[part - 1])}\n</document>"
         )
+        read = {s.id for s in tree.subtree(section)} if include else {section.id}
+        read &= tree.visible(section.document)
+        self._returned |= tree.with_parents(section.document, read)
         if part < len(pages):
             content += f"\nPart {part} of {len(pages)}. Call read with part={part + 1} to continue."
         return ToolResult(READ, content)
@@ -476,15 +512,19 @@ class _Tree:
         if document not in self._visible:
             chunks = self.index.chunks(document)
             own = {c.section_id for c in chunks if self.filters.matches_chunk(c)}
-            parents = {s.id: s.parent_id for s in self.sections(document)}
-            visible: set[str] = set()
-            for section_id in own:
-                current: str | None = section_id
-                while current is not None and current not in visible:
-                    visible.add(current)
-                    current = parents.get(current)
-            self._visible[document] = visible
+            self._visible[document] = self.with_parents(document, own)
         return self._visible[document]
+
+    def with_parents(self, document: str, section_ids: set[str]) -> set[str]:
+        """The sections of a document with all sections around them, up to the document."""
+        parents = {s.id: s.parent_id for s in self.sections(document)}
+        found: set[str] = set()
+        for section_id in section_ids:
+            current: str | None = section_id
+            while current is not None and current not in found:
+                found.add(current)
+                current = parents.get(current)
+        return found
 
     def subtree(self, section: Section) -> list[Section]:
         sections = self.sections(section.document)
@@ -700,6 +740,16 @@ def _ref(ref: str) -> str:
 
 def _plain_ref(ref: str) -> str:
     return ref.replace("&quot;", '"')
+
+
+def _citations(answer: str) -> list[str]:
+    """What stands in square brackets, in order, each once. ``[a.md#x, b.md#y]`` gives two."""
+    found = (
+        _plain_ref(part.strip())
+        for match in _BRACKETS.findall(answer)
+        for part in re.split(r"[,;]\s", match)
+    )
+    return list(dict.fromkeys(found))
 
 
 def _paginate(text: str, budget: int, count: Any) -> list[str]:

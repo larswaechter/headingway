@@ -434,3 +434,47 @@ def test_model_filters_match_numbers_booleans_and_dates(field, value, found):
 def test_allowed_model_filter_values_must_be_strings(index, values):
     with pytest.raises(ValueError, match="list of strings"):
         index.session(model_filters={"version": values})
+
+
+def test_citations_are_checked_against_what_the_tools_returned(index):
+    session = index.session(filters=PUBLIC)
+    answer = "Yes [cards.md#limits], see [billing/refunds.md#refunds] and [legal/ok.md#ok]."
+    assert session.cited(answer) == []
+    session.execute("outline", {})  # headings only, no text
+    session.execute("read", {"path": "internal/ops.md"})  # hidden by the filter
+    session.execute("search", {"query": "daily limit"})
+    assert session.cited(answer) == ["cards.md#limits"]
+    assert session.unknown(answer) == ["billing/refunds.md#refunds", "legal/ok.md#ok"]
+    assert session.unknown("[internal/ops.md#ops] [internal/ops.md]") == [
+        "internal/ops.md#ops",
+        "internal/ops.md",
+    ]
+
+
+def test_citing_around_or_inside_a_returned_section(index):
+    searched = index.session()
+    searched.execute("search", {"query": "daily limit"})
+    around = "[cards.md#card-settings] [cards.md#cards] [cards.md]"
+    assert searched.cited(around) == ["cards.md#card-settings", "cards.md#cards", "cards.md"]
+
+    read = index.session()
+    read.execute("read", {"path": "cards.md#card-settings"})
+    assert read.cited("[cards.md#limits]") == ["cards.md#limits"]
+
+    alone = index.session()
+    alone.execute("read", {"path": "cards.md#card-settings", "include_subsections": False})
+    assert alone.unknown("[cards.md#limits]") == ["cards.md#limits"]
+
+
+def test_reading_a_document_does_not_vouch_for_sections_the_filter_hides(index):
+    session = index.session(filters={"heading_path": {"not": "Limits"}})
+    session.execute("read", {"path": "cards.md"})
+    assert session.cited("[cards.md#card-settings] [cards.md#limits]") == ["cards.md#card-settings"]
+
+
+def test_which_brackets_are_citations():
+    session = Index(TextSource({"my faq": "# Q\n\nhub\n", 'a"b.md': "# X\n\nhub\n"})).session()
+    session.execute("search", {"query": "hub"})
+    answer = '[1] [sic] [my faq#q; no.md#x] [a&quot;b.md#x] [C#] `x["k#v"]` [no.md#x] [No.MD]'
+    assert session.cited(answer) == ["my faq#q", 'a"b.md#x']
+    assert session.unknown(answer) == ["no.md#x", "No.MD"]
