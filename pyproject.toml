@@ -43,6 +43,7 @@ dev = [
     "mcp>=2.4; python_version >= '3.11'",
 ]
 examples = ["openai>=1"]
+notebook = ["openai>=1", "jupyterlab>=4"]
 
 [tool.hatch.version]
 path = "src/marksift/__init__.py"

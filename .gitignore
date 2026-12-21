@@ -14,3 +14,4 @@ htmlcov/
 *.sqlite
 *.sqlite-journal
 .DS_Store
+.ipynb_checkpoints/
