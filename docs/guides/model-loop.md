@@ -16,8 +16,8 @@ index = Index("docs", embedder=embedder, index_path="docs.sqlite")
 
 session = index.session(
     filters={"audience": "public"},  # what this user may see; the model cannot widen it
-    max_searches=5,                  # further searches are refused
-    timeout=20,                      # seconds; later tool calls tell the model to answer
+    max_searches=5,  # further searches are refused
+    timeout=20,  # seconds; later tool calls tell the model to answer
 )
 ```
 
@@ -116,12 +116,14 @@ def ask(question: str, max_steps: int = 6) -> str:
         for block in response.content:
             if block.type == "tool_use":
                 result = session.execute(block.name, block.input)
-                results.append({
-                    "type": "tool_result",
-                    "tool_use_id": block.id,
-                    "content": result.content,
-                    "is_error": result.is_error,
-                })
+                results.append(
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": result.content,
+                        "is_error": result.is_error,
+                    }
+                )
         messages.append({"role": "user", "content": results})
     return "No answer within the step limit."
 ```
