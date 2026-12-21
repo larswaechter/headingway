@@ -116,8 +116,11 @@ Settings from the Configuration table are keyword arguments. `Index` takes chunk
 ### Example (illustrative only)
 
 ```python
-index = Index(FolderSource("docs"), embedder=SentenceTransformerEmbedder("intfloat/multilingual-e5-small"),
-              index_path="docs.sqlite")
+index = Index(
+    FolderSource("docs"),
+    embedder=SentenceTransformerEmbedder("intfloat/multilingual-e5-small"),
+    index_path="docs.sqlite",
+)
 index.refresh()
 
 # Own OpenAI loop (way 2)
@@ -127,7 +130,9 @@ tools = session.openai_tools()
 result = session.execute(call.function.name, call.function.arguments)
 
 # Full answer level
-assistant = Assistant(index, OpenAICompatibleModel("llama3.1", base_url="http://localhost:11434/v1"))
+assistant = Assistant(
+    index, OpenAICompatibleModel("llama3.1", base_url="http://localhost:11434/v1")
+)
 answer = assistant.ask("How do I change card settings?", history=history)
 ```
 
