@@ -63,7 +63,7 @@ Preload is what the single-search mode does at the full answer level. For develo
 | Predictable cost and delay | A single-search mode next to the agentic one, plus step limits |
 | Many users at once | Async API and safe concurrent reads of the index |
 | Own personality and tools | The application can set instructions and add tools |
-| Restricted documents | Metadata filters set by the application, which the model cannot change |
+| Restricted documents | Application filters, which the model cannot change (see Filters) |
 | Questions the files do not cover | A clear "not found" result the application can handle |
 
 ## Decisions
@@ -179,9 +179,54 @@ A custom source is an interface that yields documents, each with a name, text an
 
 - **Names** are stable and unique, and used in citations and updates: the relative path for files, or a name the developer supplies. With several folders, the folder name is prefixed.
 - **Refresh** compares content hashes, re-indexes changed documents and removes deleted ones. No automatic file watching yet.
-- **Metadata** comes from frontmatter or from the source. Access filters will use it.
+- **Metadata** comes from frontmatter or from the source, and is used by filters.
 - **Safety:** links leading outside a folder are not followed, and the read tool returns only indexed documents.
 - **Bad files** that cannot be decoded are skipped and reported.
+
+## Filters
+
+Filters restrict which chunks are searched. Part of 0.1.
+
+### Metadata
+
+- **Frontmatter:** any field, such as `tags`, `lang`, `product` or `audience`.
+- **From a source:** passed in with in-memory text or by a custom source.
+- **Built-in fields:** `document` (name), `folder` and `heading_path`, so paths can be filtered without frontmatter.
+
+Every chunk inherits its document's metadata. Tags on individual headings can come later.
+
+### Expressions
+
+Filters are plain dictionaries:
+
+```python
+{"tags": {"any": ["billing", "cards"]}, "lang": "de", "path": {"glob": "guides/**"}}
+```
+
+| Kind | Example |
+|---|---|
+| Equals | `"lang": "de"`; on a list field, the list contains the value |
+| Any of | `{"any": ["billing", "cards"]}` |
+| All of | `{"all": ["cards", "api"]}` |
+| Not | `{"not": "internal"}` |
+| Range | `{"gte": 2}`, `{"after": "2026-01-01"}` |
+| Path pattern | `{"glob": "guides/**"}` |
+
+Conditions on different fields are combined with AND. OR across fields and nested groups come later. Unknown operators raise an error.
+
+### Who sets them
+
+- **Application filters:** set in code on `search()`, `context()`, `session()` and `ask()`. The model cannot see or change them, so they can be used for access control.
+- **Model filters (optional):** the developer chooses which fields the search tool accepts, optionally with allowed values listed in the tool definition.
+- The effective filter is application AND model: the model can narrow, never widen.
+
+### Rules
+
+- Filters are applied before ranking, so the top k always come from the allowed chunks.
+- The same filters apply to keyword and vector search, preload context and the read tool.
+- A missing field does not match, except under `not`.
+- Frontmatter is normalized: `tags: a, b` and a list are equivalent. Tags compare case-insensitively.
+- `info` lists metadata fields and their values. The CLI's `search` accepts filters.
 
 ## Limits
 
@@ -289,8 +334,8 @@ The core stays small. Provider SDKs, local embeddings and numeric acceleration a
 
 | Version | Content |
 |---|---|
-| 0.1 | First retrieval (sources including custom ones, chunking, both stores, keyword, vector and hybrid search), then the full answer level (both adapters, streaming, history, preload and preload + tools modes), context helper, observability (result object, hooks, OpenTelemetry), CLI with index inspection |
-| 0.2 | Frontmatter and metadata filters, link and wikilink following |
+| 0.1 | First retrieval (sources including custom ones, chunking, both stores, keyword, vector and hybrid search), then the full answer level (both adapters, streaming, history, preload and preload + tools modes), context helper, filters, observability (result object, hooks, OpenTelemetry), CLI with index inspection |
+| 0.2 | Link and wikilink following, OR in filters, tags on headings |
 | 0.3 | Vector index for large folders, reranking |
 
 ## Index inspection
