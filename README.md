@@ -32,7 +32,7 @@ from marksift import Index, OpenAICompatibleEmbedder
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
-index.search("how long is the guarantee?")  # hybrid
+index.search("does the warranty cover water damage?")  # hybrid
 index.search("BL-307", mode="keyword")  # or keyword / vector
 ```
 
