@@ -85,7 +85,7 @@ Preload is what the single-search mode does at the full answer level. For develo
 | Store | Hold chunks and vectors, in memory or in SQLite | Yes |
 | Embedder | Turn text into vectors | Yes |
 | Retriever | Keyword, vector or hybrid search | Yes |
-| Tools | Search and read; users can add their own | Yes |
+| Tools | Search, outline and read; users can add their own | Yes |
 | Model adapter | Talk to a language model | Yes |
 | Agent | Run the tool loop, enforce limits, record a trace | Configurable |
 
@@ -141,7 +141,8 @@ answer = assistant.ask("How do I change card settings?", history=history)
 | Type | Fields |
 |---|---|
 | `Document` | `name`, `text`, `metadata`, `content_hash` |
-| `Chunk` | `id`, `document` (name), `heading_path` (list), `text`, `start_line`, `end_line`, `metadata` |
+| `Section` | `id`, `document` (name), `level`, `title`, `parent_id`, `position`, `heading_path` (list) |
+| `Chunk` | `id`, `document` (name), `section_id`, `heading_path` (list), `text`, `start_line`, `end_line`, `metadata` |
 | `SearchResult` | `chunk`, `score`, `rank`, `mode`, scores per method (keyword, vector) |
 | `Context` | `text` (formatted for the prompt), `results`, `token_count` |
 | `ToolResult` | `content` (text to send back), `results`, `is_error` |
@@ -228,7 +229,7 @@ Conditions on different fields are combined with AND. OR across fields and neste
 ### Rules
 
 - Filters are applied before ranking, so the top k always come from the allowed chunks.
-- The same filters apply to keyword and vector search, preload context and the read tool.
+- The same filters apply to keyword and vector search, preload context and the `outline` and `read` tools.
 - A missing field does not match, except under `not`.
 - Frontmatter is normalized: `tags: a, b` and a list are equivalent. Tags compare case-insensitively.
 - `info` lists metadata fields and their values. The CLI's `search` accepts filters.
@@ -272,6 +273,34 @@ you can change your settings ...
 - It is repeated on every piece of a split section.
 - It is part of the indexed and embedded text, so switching the option rebuilds the index.
 
+## Index structure
+
+Search works on a flat list of chunks. The index also keeps the tree of folders, documents and sections, so the model can navigate around what it finds.
+
+```
+docs/                          folder
+└── cards.md                   document
+    └── # Cards                section
+        ├── ## Card settings   section -> chunks 1, 2 (split because long)
+        └── ## Limits          section -> chunk 3
+```
+
+- A **section** belongs to a document, has a level, title, parent and position, and owns its chunks.
+- Pieces of a split section share their section.
+- In SQLite, sections are a table with a parent id.
+
+### Tools
+
+| Tool | Does | Default |
+|---|---|---|
+| `search` | Finds chunks | On |
+| `outline` | Table of contents for a folder or document | On, can be switched off |
+| `read` | A whole document, or one section with or without its subsections | On |
+
+- Filters apply to `outline` and `read` as to `search`.
+- `outline` can be switched off for small local models, which handle many tools worse.
+- Returning a parent section when several of its children match comes later, if tests show thin chunks are a problem.
+
 ## Configuration
 
 Defaults are starting values, to be tuned with the test set. The model and embedder are passed in as objects, not set as properties.
@@ -289,6 +318,7 @@ Defaults are starting values, to be tuned with the test set. The model and embed
 | | `max_context_tokens` | 3000 |
 | | `min_score` | off |
 | Agent | `retrieval_mode` (preload, agentic, both) | both |
+| | `outline_tool` | on |
 | | `max_steps` (model calls per question) | 5 |
 | | `max_searches` (searches per question) | 5 |
 | Time | `timeout` (whole question, in seconds) | 60 |
@@ -339,8 +369,8 @@ The core stays small. Provider SDKs, local embeddings and numeric acceleration a
 
 | Version | Content |
 |---|---|
-| 0.1 | First retrieval (sources including custom ones, chunking, both stores, keyword, vector and hybrid search), then the full answer level (both adapters, streaming, history, preload and preload + tools modes), context helper, filters, observability (result object, hooks, OpenTelemetry), CLI with index inspection |
-| 0.2 | Link and wikilink following, OR in filters, tags on headings |
+| 0.1 | First retrieval (sources including custom ones, chunking, both stores, keyword, vector and hybrid search), then the full answer level (both adapters, streaming, history, preload and preload + tools modes), context helper, filters, index tree with `outline` and section `read` tools, observability (result object, hooks, OpenTelemetry), CLI with index inspection |
+| 0.2 | Link and wikilink following, OR in filters, tags on headings, returning parent sections for sibling matches |
 | 0.3 | Vector index for large folders, reranking |
 
 ## Index inspection
