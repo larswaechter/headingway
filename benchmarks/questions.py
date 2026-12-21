@@ -5,15 +5,20 @@ rate and MRR overall and by question kind, and with ``--failures`` what was miss
 Needs no language model.
 
     python benchmarks/questions.py benchmarks/kalvesta --failures
+    python benchmarks/questions.py benchmarks/kalvesta --embedder bge-m3
+
+With an embedder (served by Ollama or another OpenAI-compatible server), it compares
+keyword, vector and hybrid search side by side.
 """
 
 from __future__ import annotations
 
 import argparse
+import time
 from pathlib import Path
 
-from marksift import Index
-from marksift.evaluation import evaluate_retrieval, load_cases
+from marksift import Index, OpenAICompatibleEmbedder
+from marksift.evaluation import RetrievalReport, evaluate_retrieval, load_cases
 
 
 def main() -> None:
@@ -22,20 +27,49 @@ def main() -> None:
     parser.add_argument("-k", type=int, default=5, help="results per search")
     parser.add_argument("--chunk-size", type=int, default=500)
     parser.add_argument("--failures", action="store_true", help="list missed questions")
+    parser.add_argument("--embedder", metavar="MODEL", help="e.g. bge-m3 in Ollama")
+    parser.add_argument("--embedder-url", default="http://localhost:11434/v1", metavar="URL")
     args = parser.parse_args()
 
-    index = Index(args.corpus / "docs", chunk_size=args.chunk_size)
+    embedder = (
+        OpenAICompatibleEmbedder(args.embedder, base_url=args.embedder_url)
+        if args.embedder
+        else None
+    )
+    index = Index(args.corpus / "docs", chunk_size=args.chunk_size, embedder=embedder)
+    started = time.perf_counter()
+    index.refresh()
+    indexed = time.perf_counter() - started
     cases = load_cases(args.corpus / "questions.yaml")
-    report = evaluate_retrieval(index, cases, k=args.k)
-    unscored = len(report.results) - len(report.scored)
-    print(f"{len(index.chunks())} chunks, {len(cases)} questions ({unscored} without evidence)\n")
-    print(report.summary("kind"))
+    modes = ["keyword", "vector", "hybrid"] if embedder else ["keyword"]
+    reports = {mode: evaluate_retrieval(index, cases, k=args.k, mode=mode) for mode in modes}
+
+    first = reports[modes[0]]
+    unscored = len(first.results) - len(first.scored)
+    print(f"{len(index.chunks())} chunks, {len(cases)} questions ({unscored} without evidence)")
+    print(f"embedder: {embedder.identifier if embedder else 'none'}, indexed in {indexed:.1f}s\n")
+    print(compare(reports, args.k))
     if args.failures:
-        print("\nMissed:")
-        for result in report.failures():
-            found = ", ".join("yes" if f else "no" for f in result.found)
-            top = ", ".join(r.chunk.section_id for r in result.results[:3]) or "nothing"
-            print(f"- {result.case.id}: evidence found {found}; top results {top}")
+        for mode, report in reports.items():
+            print(f"\nMissed ({mode}):")
+            for result in report.failures():
+                found = ", ".join("yes" if f else "no" for f in result.found)
+                top = ", ".join(r.chunk.section_id for r in result.results[:3]) or "nothing"
+                print(f"- {result.case.id}: evidence found {found}; top results {top}")
+
+
+def compare(reports: dict[str, RetrievalReport], k: int) -> str:
+    """recall@k / MRR per question kind, one column per search mode."""
+    first = next(iter(reports.values()))
+    kinds = ["all", *(key for key, r in first.by("kind").items() if key and r.scored)]
+    width = max(len(kind) for kind in kinds)
+    header = f"{'':<{width}}  {'cases':>5}" + "".join(f"  {mode:>13}" for mode in reports)
+    lines = [f"recall@{k} / MRR", header]
+    for kind in kinds:
+        row = [r if kind == "all" else r.by("kind")[kind] for r in reports.values()]
+        cells = "".join(f"  {r.recall_at_k:>6.2f} / {r.mrr:.2f}" for r in row)
+        lines.append(f"{kind:<{width}}  {len(row[0].scored):>5}{cells}")
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":

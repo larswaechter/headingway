@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TextIO
 
 from . import __version__
+from .embeddings import EmbeddingError, OpenAICompatibleEmbedder
 from .filters import Filter
 from .index import Index
 from .models import Chunk
@@ -23,7 +24,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.handler(args, sys.stdout)
-    except (OSError, ValueError, TypeError) as exc:
+    except (OSError, ValueError, TypeError, EmbeddingError) as exc:
         print(f"marksift: error: {exc}", file=sys.stderr)
         return 2
 
@@ -41,6 +42,17 @@ def _parser() -> argparse.ArgumentParser:
     common.add_argument("--chunk-overlap", type=int, default=50, metavar="TOKENS")
     common.add_argument(
         "--no-headings", action="store_true", help="do not start chunks with their heading path"
+    )
+    common.add_argument(
+        "--embedder",
+        metavar="MODEL",
+        help="embedding model for vector and hybrid search, e.g. bge-m3 in Ollama",
+    )
+    common.add_argument(
+        "--embedder-url",
+        default="http://localhost:11434/v1",
+        metavar="URL",
+        help="OpenAI-compatible server for --embedder (default: local Ollama)",
     )
 
     parser = argparse.ArgumentParser(
@@ -74,6 +86,9 @@ def _parser() -> argparse.ArgumentParser:
         metavar="FILTER",
         help='KEY=VALUE or a JSON object, e.g. \'{"tags": {"any": ["a", "b"]}}\' (repeatable)',
     )
+    search.add_argument(
+        "--mode", choices=["keyword", "vector", "hybrid"], help="default: hybrid with --embedder"
+    )
     search.add_argument("--full", action="store_true", help="show full chunk text")
     search.set_defaults(handler=_search)
     return parser
@@ -96,6 +111,11 @@ def _index(args: argparse.Namespace) -> Index:
         chunk_size=args.chunk_size,
         chunk_overlap=args.chunk_overlap,
         include_headings=not args.no_headings,
+        embedder=(
+            OpenAICompatibleEmbedder(args.embedder, base_url=args.embedder_url)
+            if args.embedder
+            else None
+        ),
     )
 
 
@@ -142,7 +162,7 @@ def _search(args: argparse.Namespace, out: TextIO) -> int:
     filters = Filter()
     for raw in args.filter or []:
         filters = filters & _parse_filter(raw)
-    results = _index(args).search(args.query, limit=args.limit, filters=filters)
+    results = _index(args).search(args.query, limit=args.limit, filters=filters, mode=args.mode)
     if not results:
         print("No matches.", file=out)
         return 0

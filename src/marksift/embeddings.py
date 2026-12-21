@@ -102,8 +102,9 @@ class OpenAICompatibleEmbedder:
                 payload = json.loads(response.read())
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode(errors="replace")[:300]
+            hint = f" With Ollama, run: ollama pull {self.model}" if exc.code == 404 else ""
             raise EmbeddingError(
-                f"{self.base_url} returned {exc.code} for model {self.model!r}: {detail}"
+                f"{self.base_url} returned {exc.code} for model {self.model!r}: {detail}{hint}"
             ) from exc
         except urllib.error.URLError as exc:
             raise EmbeddingError(

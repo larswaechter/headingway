@@ -18,7 +18,7 @@ import time
 
 from openai import OpenAI
 
-from marksift import DEFAULT_INSTRUCTIONS, Index
+from marksift import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
 
 THINKING = re.compile(r"<think>.*?</think>", re.DOTALL)
 
@@ -83,11 +83,18 @@ def main() -> None:
     parser.add_argument("--max-searches", type=int, default=5)
     parser.add_argument("--no-outline", action="store_true", help="offer only search and read")
     parser.add_argument("-v", "--verbose", action="store_true", help="print tool results")
+    parser.add_argument("--embedder", metavar="MODEL", help="Ollama embedding model, e.g. bge-m3")
     args = parser.parse_args()
 
-    index = Index(args.docs)
+    embedder = (
+        OpenAICompatibleEmbedder(args.embedder, base_url=args.base_url) if args.embedder else None
+    )
+    index = Index(args.docs, embedder=embedder)
     report = index.refresh()
-    print(f"Indexed {len(report.added)} documents, {len(index.chunks())} chunks.")
+    print(
+        f"Indexed {len(report.added)} documents, {len(index.chunks())} chunks, "
+        f"{index.search_mode} search."
+    )
     for skipped in report.skipped:
         print(f"  skipped {skipped.name}: {skipped.reason}")
     client = OpenAI(base_url=args.base_url, api_key="ollama")  # Ollama ignores the key

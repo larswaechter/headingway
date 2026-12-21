@@ -127,14 +127,17 @@ def contains_evidence(text: str, evidence: str) -> bool:
 
 
 def evaluate_retrieval(
-    index: Index, cases: Iterable[RetrievalCase], *, k: int = 5
+    index: Index, cases: Iterable[RetrievalCase], *, k: int = 5, mode: str | None = None
 ) -> RetrievalReport:
-    """Search each question and check whether the top k results contain its evidence."""
+    """Search each question and check whether the top k results contain its evidence.
+
+    ``mode`` overrides the index's search mode (keyword, vector or hybrid).
+    """
     if k < 1:
         raise ValueError("k must be at least 1")
     outcomes = []
     for case in cases:
-        results = tuple(index.search(case.question, limit=k, filters=case.filters))
+        results = tuple(index.search(case.question, limit=k, filters=case.filters, mode=mode))
         texts = [r.chunk.text for r in results]
         found = tuple(any(contains_evidence(t, e) for t in texts) for e in case.evidence)
         rank = next(
