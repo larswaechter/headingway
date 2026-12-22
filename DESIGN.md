@@ -296,7 +296,7 @@ The keyword gain on the dev questions did not hold on the test questions, and hy
 
 Optional, in 0.1: `Index(reranker=..., rerank_candidates=20)`. The search fetches the top 20 candidates, a cross-encoder reads the query with each and keeps the best `limit` in its order. `Reranker` is a protocol (`identifier`, `rerank(query, texts)`); `SentenceTransformerReranker` runs one in process (extra `local`). Filters and quoted phrases apply before reranking; `score` becomes the reranker's, `keyword_score` and `vector_score` stay. Searches report `reranked` and `rerank_seconds`.
 
-**`min_score` for sessions (2026-12-22).** `index.session(min_score=...)` drops weaker results in the `search` tool and in `session.context()`, as `index.context()` already could, so a model can be told that the docs have no answer. Off by default. It is meant for rerankers with comparable scores, such as a decision model (yes/no with a probability) behind the `Reranker` protocol; no separate filter option is needed for those. Steps report the number of dropped results as `below_min_score`. After a fallback to keywords the limit is ignored unless there is a reranker, because it was chosen for other scores. On Kalvesta, `bge-reranker-v2-m3` was no use for this: at the cost of 3 of 91 answerable questions, no limit caught any of the 36 unanswerable ones.
+**`min_score` for sessions (2026-12-22).** `index.session(min_score=...)` drops weaker results in the `search` tool and in `session.context()`, as `index.context()` already could, so a model can be told that the docs have no answer. Off by default. It is meant for rerankers with comparable scores, such as a decision model (yes/no with a probability) behind the `Reranker` protocol; no separate filter option is needed for those. Steps report the number of dropped results as `below_min_score`. The MCP server and the CLI do not offer it. After a fallback to keywords the limit is ignored unless there is a reranker, because it was chosen for other scores. On Kalvesta, `bge-reranker-v2-m3` was no use for this: at the cost of 3 of 91 answerable questions, no limit caught any of the 36 unanswerable ones.
 
 Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranking takes 1–4 s per search on a MacBook Air) and checked once on the test splits, `bge-reranker-v2-m3`, recall@5 / MRR:
 
@@ -312,7 +312,7 @@ Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranki
 - Off by default: it needs a 2.3 GB model and seconds per search on a laptop.
 - **It did not help on real questions (2026-12-22).** WixQA, 400 questions, `text-embedding-3-large`: hybrid 0.68 / 0.52 to 0.68 / 0.50, vector 0.69 / 0.56 to 0.69 / 0.51 (MRR -0.042 [-0.077, -0.010]). The docs no longer say that reranking helps in general, but to measure it first.
 - **Decision models** (yes/no with a probability) plug in through `Reranker`; `docs/guides/reranking.md` shows how, with a hosted one as the example. marksift ships none and depends on none. Measured with `jev-1.16.0` on the top 20 hybrid results:
-  - Four request shapes were compared on the 120 WixQA dev questions (`text-embedding-3-large`): candidates inside each question 0.68 / 0.56, or 0.69 / 0.58 with descriptions of yes and no; candidates in the shared state 0.75 / 0.66, or 0.74 / 0.66 with descriptions. The guide uses the shared state without descriptions.
+  - Four request shapes were compared on the 120 WixQA dev questions (`text-embedding-3-large`; dev when the CRC-32 of `w` plus the question's position in `questions.json`, from `w0`, is divisible by 3): candidates inside each question 0.68 / 0.56, or 0.69 / 0.58 with descriptions of yes and no; candidates in the shared state 0.75 / 0.66, or 0.74 / 0.66 with descriptions. The guide uses the shared state without descriptions.
   - Checked once on the other 280: search alone 0.69 / 0.52, candidates inside each question 0.74 / 0.58, shared state 0.78 / 0.67 (against search alone: recall +0.083 [+0.043, +0.123], MRR +0.151 [+0.108, +0.196]).
   - Dropping below 0.5, Kalvesta: nothing left for 32 of 36 unanswerable and 0 of 91 answerable questions, recall@5 0.99. With the candidates inside each question it was 31 and 4, and 0.92.
   - No separate filter option: on WixQA, dropping without a cap found no more articles than a shorter result list of the same length, while sorting did.
@@ -613,7 +613,7 @@ We build on OpenTelemetry, not on one vendor. Langfuse users point it at their o
 
 ### Search log
 
-`SearchLog` is a hook that records each search (query, mode, results, scores), also the model's tool searches, optionally to a JSON Lines file. It needs `capture_content=True`, since queries are user content. `weakest()` and `report()` list searches with no results or the weakest top scores, and how often each query was asked. Scores of different modes do not compare, so with several modes, as after an embedder outage, `report()` lists each mode separately and `weakest()` asks for `mode`. Idea taken from Embabel, which suggests logging queries to find weak documentation.
+`SearchLog` is a hook that records each search (query, mode, results, scores), also the model's tool searches, optionally to a JSON Lines file. It needs `capture_content=True`, since queries are user content. `weakest()` and `report()` list searches with no results or the weakest top scores, and how often each query was asked. A question whose quoted words match nothing gives two entries, because `context()` searches again without the quotes; the first has no results. Scores of different modes do not compare, so with several modes, as after an embedder outage, `report()` lists each mode separately and `weakest()` asks for `mode`. Idea taken from Embabel, which suggests logging queries to find weak documentation.
 
 Measured on Kalvesta (99 questions, bge-m3): the top score finds wording mismatches ("How heavy is the controller?" when the docs say "Weight") and filtered-out answers, but not unanswerable questions. Those ranked 44th to 82nd of 97 in hybrid mode, because they are close to related sections (a CFO question matches the leadership list). Retrieval scores measure similarity, not whether the answer is there. With the `Assistant`, answers with outcome `not_found` will be logged as well; that is the reliable signal.
 
@@ -754,7 +754,7 @@ Recall when the results may use 1,500 tokens:
 
 ### Public benchmarks
 
-None is markdown, so our own benchmark matters more. Later, for credibility:
+None is markdown, so our own benchmark matters more. **WixQA** is in use, converted to markdown (`benchmarks/wixqa`): 400 customer support questions, 200 of them condensed from chats by a model. It is scored by article instead of evidence text, because it names no passage, so its numbers do not compare with the other sets. Later, for credibility:
 
 - **BEIR** (retrieval only) as a sanity check for our search.
 - **FRAMES** (multi-step questions over 2-15 Wikipedia articles) to show the agent loop helps.

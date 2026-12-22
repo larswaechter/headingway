@@ -1,6 +1,6 @@
 # WixQA
 
-400 real questions to [Wix](https://www.wix.com)'s customer support and the 6,221 help articles that answer them, from [WixQA](https://huggingface.co/datasets/Wix/WixQA) ([paper](https://arxiv.org/abs/2505.08643)). FastAPI and The Turing Way have generated questions; this set shows how search does with what users really write.
+400 questions from [Wix](https://www.wix.com)'s customer support and the 6,221 help articles that answer them, from [WixQA](https://huggingface.co/datasets/Wix/WixQA) ([paper](https://arxiv.org/abs/2505.08643)). FastAPI and The Turing Way have generated questions; this set shows how search does with what users really ask.
 
 ```sh
 python benchmarks/wixqa/fetch.py  # downloads about 54 MB and converts the articles to markdown
@@ -21,6 +21,8 @@ About one in five needs two or three articles. WixQA's 6,221 generated questions
 WixQA names the articles that answer a question, not the passage. A result counts when it comes from one of them, so the numbers do not compare with the other sets, which look for the evidence text. Other articles may answer a question too, but count as misses.
 
 Two things differ from the original data: links keep only their text and images are left out, and quotation marks are removed from the questions, because `search()` would only return sections with exactly those words.
+
+The converter covers the HTML the articles normally use. It does not keep the outer table around a nested one, or the first number of a list that does not start at 1, and text after a list item outside any list can end up in that item. How many articles this affects has not been counted.
 
 ## Results
 

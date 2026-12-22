@@ -294,14 +294,15 @@ def main() -> None:
         if path:
             path.parent.mkdir(parents=True, exist_ok=True)
     # Every finished candidate is appended to a progress file, so a run that is stopped
-    # continues where it left off when started again with the same arguments.
+    # continues where it left off when started again with the same arguments and models.
     progress = args.out.with_name(args.out.stem + ".progress.jsonl")
     expected = {n: chunk.id for n, (chunk, _, _) in enumerate(candidates, start=1)}
     records: list[dict] = []
     if progress.exists():
         for line in progress.read_text(encoding="utf-8").splitlines():
             record = json.loads(line)
-            if expected.get(record.get("n")) == record.get("source"):
+            same_chunk = expected.get(record.get("n")) == record.get("source")
+            if same_chunk and record.get("models") == models:
                 records.append(record)
         print(f"Resuming: {len(records)} candidates already done ({progress})", flush=True)
     finished = {r["n"] for r in records}
@@ -316,7 +317,7 @@ def main() -> None:
             if n not in finished
         ]
         for done, future in enumerate(as_completed(futures), start=len(finished) + 1):
-            record = future.result()
+            record = {**future.result(), "models": models}
             records.append(record)
             log.write(json.dumps(record, ensure_ascii=False) + "\n")
             log.flush()

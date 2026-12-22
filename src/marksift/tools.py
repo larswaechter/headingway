@@ -265,7 +265,7 @@ class RetrievalSession:
                 history_messages=history_messages,
                 limit=limit,
                 max_tokens=max_tokens,
-                min_score=self._min_score(mode),
+                min_score=self._effective_min_score(fell_back=mode == "keyword"),
                 filters=self.filters,
                 mode=mode,
                 next_step=next_step,
@@ -442,7 +442,7 @@ class RetrievalSession:
             ) from exc
         if fell_back:
             details["fallback"] = "keyword"
-        min_score = self._min_score("keyword" if fell_back else None)
+        min_score = self._effective_min_score(fell_back)
         if min_score is not None:
             strong = [r for r in results if r.score >= min_score]
             if len(strong) < len(results):
@@ -480,10 +480,10 @@ class RetrievalSession:
             warnings.warn(f"marksift used keyword search instead: {exc}", stacklevel=3)
             return search("keyword"), True
 
-    def _min_score(self, mode: str | None) -> float | None:
-        """The limit for results of a search in ``mode``. None if the embedder failed and there
-        is no reranker: keyword scores are on another scale than the limit was chosen for."""
-        if mode == "keyword" and self.index.reranker is None:
+    def _effective_min_score(self, fell_back: bool) -> float | None:
+        """``min_score``, or None after a fallback to keywords without a reranker: keyword
+        scores are on another scale than the limit was chosen for."""
+        if fell_back and self.index.reranker is None:
             return None
         return self.min_score
 

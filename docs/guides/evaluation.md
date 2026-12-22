@@ -31,7 +31,7 @@ Write questions in YAML or JSON. Each has **evidence**: a short piece of text a 
 ### Collect questions
 
 1. **Start with 30 to 50 real questions,** from support tickets, search logs or what people ask your colleagues.
-2. **No users yet?** Ask two or three people who would use the app to write ten questions each, without looking at the docs. Then mark the text that answers each one.
+2. **Without users yet,** ask two or three people who would use the app to write ten questions each, without looking at the docs. Then mark the text that answers each one.
 3. **Treat [generated questions](#generate-questions) as a draft.** A model that writes a question from a passage often makes it easy to find that passage again, so edit them and don't rely on their score alone.
 4. **Have someone who knows the docs check each question.** Does the marked text really answer it, and does another page answer it too?
 5. **Keep adding to the set.** When search misses something in real use, add that question. The [search log](observability.md#search-log) lists the weakest searches.

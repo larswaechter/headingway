@@ -7,7 +7,7 @@ Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](
 - **Kalvesta:** 17 markdown files about an invented company, so a model cannot answer from training data, and 99 hand-written questions in 11 kinds: lookups, tables, code, deep headings, paraphrases, two files, conflicting pages, cross-language (German and English), internal documents, filtered and unanswerable questions.
 - **FastAPI:** 268 questions generated from FastAPI's real, code-heavy docs, about half of them in their own words rather than the docs'.
 - **The Turing Way:** 262 questions generated from a prose handbook on research practice, half of them from later parts of long, split sections.
-- **WixQA:** 400 real questions to Wix's customer support and 6,221 help articles, from a [public dataset](https://huggingface.co/datasets/Wix/WixQA).
+- **WixQA:** 400 questions from Wix's customer support, 200 written by users and 200 condensed from support chats by a model and checked by experts, and 6,221 help articles, from a [public dataset](https://huggingface.co/datasets/Wix/WixQA).
 - **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
 
 Generated questions tend to be easier than those of real users, because each was written from the passage that answers it. The authors of WixQA [measured this too](https://arxiv.org/abs/2505.08643): with keyword search, a model rated how much of the answer was found at 0.95 for generated questions, but 0.73 and 0.55 for real ones. Read the FastAPI and The Turing Way results as a comparison between search methods, not as the score to expect on your own docs.
@@ -49,8 +49,8 @@ WixQA, recall@5 / MRR:
 | | `text-embedding-3-large` | 0.34 / 0.24 | **0.67** / **0.52** | **0.67** / 0.49 |
 
 - **An embedder matters most here.** Users rarely use the words of the docs, so keyword search alone finds far fewer articles.
-- **Hybrid or vector?** With `text-embedding-3-large`, vector search ranked better, beyond chance, and found about as many articles. With the other two embedders, the differences are within chance. If you use a strong embedder, try `search_mode="vector"` on your own docs too.
-- **Weighted score fusion or RRF?** The default ranked better than [reciprocal rank fusion](guides/search.md#reciprocal-rank-fusion) with all three embedders: 0.58 / 0.42 against 0.57 / 0.38 with `bge-m3`, 0.65 / 0.51 against 0.59 / 0.45 with `text-embedding-3-small`, and 0.68 / 0.52 against 0.61 / 0.44 with `text-embedding-3-large`.
+- **Hybrid and vector search:** with `text-embedding-3-large`, vector search ranked better, beyond chance, and found about as many articles. With the other two embedders, the differences are within chance. If you use a strong embedder, try `search_mode="vector"` on your own docs too.
+- **Fusion method:** the default ranked better than [reciprocal rank fusion](guides/search.md#reciprocal-rank-fusion) with all three embedders: 0.58 / 0.42 against 0.57 / 0.38 with `bge-m3`, 0.65 / 0.51 against 0.59 / 0.45 with `text-embedding-3-small`, and 0.68 / 0.52 against 0.61 / 0.44 with `text-embedding-3-large`.
 - **Don't compare these numbers with the table above.** WixQA names the right articles, not the passage: a result counts when it comes from one of them, and other articles that answer the question count as misses.
 
 [How it was measured](https://github.com/larswaechter/marksift/tree/main/benchmarks/wixqa), with the script that downloads the articles and converts them to markdown.

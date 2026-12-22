@@ -23,7 +23,7 @@ All of them work the same way:
 
 ## Quality and cost
 
-That depends on your docs, your questions and the model, so [measure it](evaluation.md) before you turn it on, in the languages of your docs and users. What we found ([all numbers](../benchmarks.md#reranking)):
+How much reranking helps depends on your docs, your questions and the model, so [measure it](evaluation.md) before you turn it on, in the languages of your docs and users. What we found ([all numbers](../benchmarks.md#reranking)):
 
 | | Our own three test sets | 400 real support questions |
 |---|---|---|
@@ -39,8 +39,9 @@ Every search also runs the reranker on all candidates, which takes time and, wit
 `SentenceTransformerReranker` runs a cross-encoder in your process and needs the `local` extra. `BAAI/bge-reranker-v2-m3` is multilingual and about 2.3 GB; it downloads on first use:
 
 ```python
-from marksift import Index, SentenceTransformerReranker
+from marksift import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
 
+embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index(
     "docs",
     embedder=embedder,
@@ -129,4 +130,5 @@ If nothing is left, the model is told that nothing was found, instead of getting
 - **Not every reranker suits this.** In our tests, `bge-reranker-v2-m3` sorted well on these docs but scored some right sections close to 0, so no limit worked.
 - **Watch what is dropped:** steps report it as [`below_min_score`](observability.md).
 - **Don't return equal scores when the reranker fails.** They can fall below the limit, and an outage would look like "not in the docs". Raise the error instead.
+- **Python only:** the MCP server and the command line don't have this option.
 - **Without a reranker,** leave it off: the search's own scores don't compare across questions. If the embedder fails, a session ignores the limit, because keyword scores are on another scale.
