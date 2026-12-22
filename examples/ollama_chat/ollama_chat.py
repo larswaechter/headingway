@@ -43,7 +43,10 @@ def ask(
         )
         message = response.choices[0].message
         if not message.tool_calls:
-            return THINKING.sub("", message.content or "").strip()
+            answer = THINKING.sub("", message.content or "").strip()
+            for ref in session.unknown(answer):  # made up, or never shown to the model
+                print(f"  !! cites {ref}, which the tools did not return for this question")
+            return answer
 
         messages.append(
             {

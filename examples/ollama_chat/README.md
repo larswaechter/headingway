@@ -1,6 +1,6 @@
 # 🦙 Chat with your docs through Ollama
 
-A complete chat over a markdown folder with a local model, in under 130 lines. Nothing leaves your machine.
+A complete chat over a markdown folder with a local model, in about 130 lines. Nothing leaves your machine.
 
 It shows the main way to use marksift: **your code keeps the model call and the loop**, and marksift provides the tools and runs the model's tool calls. Ollama speaks the OpenAI Chat Completions format, so the example uses the `openai` package; LM Studio, vLLM and other OpenAI-compatible servers work the same way.
 
@@ -44,7 +44,7 @@ phone number is **+44 1632 960 418** [support/contact.md#support-teams].
 (38.7s)
 ```
 
-Each `->` line is a tool call the model made. The reference in square brackets is the section the answer came from.
+Each `->` line is a tool call the model made. The reference in square brackets is the section the answer came from. A line starting with `!!` warns that the answer cites a source the tools did not return for this question.
 
 ## ⚙️ Options
 
@@ -67,6 +67,7 @@ For each question, `ask()`:
 2. Sends the question with marksift's `DEFAULT_INSTRUCTIONS` and the tool definitions from `session.openai_tools()`.
 3. Runs every tool call the model makes with `session.execute()` and sends back the result.
 4. Repeats until the model answers without a tool call, or the step limit is reached.
+5. Checks the citations in the answer with `session.unknown()`. In a real app, you would remove such sources and link the others; see [Checking and linking citations](https://larswaechter.github.io/marksift/guides/model-loop/#checking-and-linking-citations).
 
 `<think>` blocks from reasoning models are removed from the answer. Only questions and answers are kept in the history; the model searches again when it needs the docs.
 
@@ -74,5 +75,6 @@ For each question, `ask()`:
 
 - **Slow answers:** how long a local model takes depends on the hardware; most of the time goes into thinking. Smaller models are faster but call tools less reliably.
 - **Questions with two parts** ("What does BL-307 mean, and which firmware raised the limit?") sometimes get only one search, and the model then says the second part is missing. Larger models search more thoroughly. Run with `-v` to see what the tools returned.
+- **Follow-up questions:** each question has its own session. If the model repeats a source from an earlier answer without looking it up again, you get the `!!` warning too.
 - **Restarts re-embed everything:** the example keeps the index in memory. For large folders, pass `index_path="docs.sqlite"` to `Index` in the script, so restarts only embed changed files.
 - **Other servers:** set `--base-url`, for example `http://localhost:1234/v1` for LM Studio. For the OpenAI API, also change the `api_key` in the script.

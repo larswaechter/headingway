@@ -38,7 +38,10 @@ def ask(
         )
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls:
-            return response.output_text.strip()
+            answer = response.output_text.strip()
+            for ref in session.unknown(answer):  # made up, or never shown to the model
+                print(f"  !! cites {ref}, which the tools did not return for this question")
+            return answer
 
         # Send the model's own output back as it is: its reasoning and its tool calls.
         items += response.output

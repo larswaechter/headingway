@@ -52,7 +52,7 @@ The **Grower** plan allows **600 API requests per minute**. Above that limit, yo
 (3.7s)
 ```
 
-Each `->` line is a tool call the model made. The references in square brackets are the sections the answer came from. The second question is a follow-up: the model understood "the Grower plan" from the conversation.
+Each `->` line is a tool call the model made. The references in square brackets are the sections the answer came from. A line starting with `!!` warns that the answer cites a source the tools did not return for this question. The second question is a follow-up: the model understood "the Grower plan" from the conversation.
 
 ## Options
 
@@ -74,11 +74,13 @@ For each question, `ask()`:
 2. Sends the question with marksift's `DEFAULT_INSTRUCTIONS` as `instructions` and the tool definitions from `session.openai_responses_tools()`.
 3. Appends the model's output to the input as it is (its reasoning and its tool calls), runs every tool call with `session.execute()`, and adds each result as a `function_call_output`.
 4. Repeats until the model answers without a tool call, or the step limit is reached.
+5. Checks the citations in the answer with `session.unknown()`. In a real app, you would remove such sources and link the others; see [Checking and linking citations](https://larswaechter.github.io/marksift/guides/model-loop/#checking-and-linking-citations).
 
 Only questions and answers are kept in the history; the model searches again when it needs the docs.
 
 ## Tips
 
 - **Costs:** a question takes one to three model calls. With `gpt-5.6-luna` that is a fraction of a cent. Embedding a folder with `text-embedding-3-small` costs a few cents per million tokens, and with `--index` it happens only once.
+- **Follow-up questions:** each question has its own session. If the model repeats a source from an earlier answer without looking it up again, you get the `!!` warning too.
 - **Restricting what users see:** pass `filters` to `index.session()`, for example `{"audience": "public"}`. The model cannot change them. See [Filters and access control](https://larswaechter.github.io/marksift/guides/filters/).
 - **Where your docs go:** the sections the model finds are sent to OpenAI as part of the conversation, and with `--embedder` every chunk is sent once for embedding. For docs that must not leave your machine, use [ollama_chat](../ollama_chat/).
