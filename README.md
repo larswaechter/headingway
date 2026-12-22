@@ -3,7 +3,7 @@
 # marksift
 
 **Agentic RAG over your markdown files.**<br>
-A Python library that gives your AI app tools to search, browse and read your docs, and cite their sources.<br>It works with the model and loop you already have, and needs no vector database.
+A Python library that gives your AI app tools to search, browse and read your docs, and cite their sources.<br>It works with the model and loop you already have.
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
