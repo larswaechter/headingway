@@ -1,6 +1,6 @@
 # Benchmarks
 
-Scripts that measure retrieval and answer quality. They pin their settings, so results can be reproduced. The [benchmarks page](https://larswaechter.github.io/marksift/benchmarks/#measured-versions) lists the commit behind each result.
+Scripts that measure retrieval and answer quality. They pin their settings, so results can be reproduced. The [benchmarks page](https://larswaechter.github.io/marksift/benchmarks/) names the commit below each table.
 
 | Script | Measures | Needs a model |
 |---|---|---|

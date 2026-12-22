@@ -5,11 +5,11 @@ description: Rerun marksift's benchmarks, compare the results with the published
 
 Rerun a benchmark and keep the published numbers right. The user may name one ("reranking", "agents"); otherwise find out which are outdated and ask which to run.
 
-`benchmarks/README.md` explains the scripts, metrics and question sets. `docs/benchmarks.md` ends with **Measured versions**, the commit behind each result.
+`benchmarks/README.md` explains the scripts, metrics and question sets. In `docs/benchmarks.md`, a line below each table names the date and the commit the results belong to (`grep -n "easured on" docs/benchmarks.md`).
 
 ## 1. Find what is outdated
 
-For each row of Measured versions, look for later changes that can move the result:
+For each of these commits, look for later changes that can move the result:
 
 ```sh
 git log --oneline <commit>..HEAD -- src/marksift benchmarks ':!benchmarks/**/README.md'
@@ -69,7 +69,7 @@ Tables: `docs/benchmarks.md`, `benchmarks/README.md`, `README.md` and `docs/inde
 - Update a table completely or not at all. If part of it was not rerun, say so next to it.
 - Leave numbers in `DESIGN.md` that describe an earlier decision, and add the new ones with a date.
 - Check ranges in the text ("up by 0.04 to 0.20") and which value is bold.
-- Update the rows in Measured versions **only for results that were rerun**, with the commit the code ran on.
+- Update the date and commit below a table **only for results that were rerun**, with the commit the code ran on. If only part of a table was rerun, name both.
 - Times depend on the hardware. Say that, and never name a personal computer.
 
 Run the checks from `.claude/CLAUDE.md`, `mypy` and `zensical build --clean --strict`. Show the user the new tables and ask before committing. Pushing publishes the numbers.
