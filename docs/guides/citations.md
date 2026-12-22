@@ -53,7 +53,7 @@ The anchors are the IDs you set in headings, such as `{ #install }`, and otherwi
 
 ## What the check covers
 
-- **It does not check whether the source supports the statement**, only that the model received it.
+- **It does not check whether the source supports the statement**, only that the model received it. In one of our tests, a model gave a pricing plan that doesn't exist the limit of a real one and cited the pricing table: a wrong answer with a valid source.
 - **Each question has its own session.** A source cited again from an earlier answer is unknown, unless the model looked it up again.
 - **Received** means that `search`, `read` or `session.context()` returned text from the section. Citing the section or document around it is fine too. Of a long page that `read` returns in parts, only the sections on the parts the model received count. Headings from `outline` don't count, because the model has not seen their text.
 - **Other spellings**, such as `[a.md#x, b.md#y]` or `[see a.md#x]`, are checked too, but the code above only links or removes a source that stands alone in its brackets.

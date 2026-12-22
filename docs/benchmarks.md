@@ -66,6 +66,18 @@ A model answering 70 Kalvesta questions with the `search`, `outline` and `read` 
 
 The time per question depends on the hardware for local models. Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer.
 
+### Questions without an answer
+
+30 more Kalvesta questions have no answer in the docs, most with a tempting wrong one nearby: the docs give the colour of the visitor badge for one office, and the question asks about another. `gpt-5.6-luna` answered them with hybrid search, up to twice each, and we read every answer:
+
+| | Tools only | [Preloading](guides/model-loop.md#preloading-the-first-results) + tools |
+|---|:---:|:---:|
+| Said that the docs don't answer it | 54 of 55 | 54 of 54 |
+| Tool calls per question | 3.0 | **1.6** |
+| Median seconds per question | 7.1 | **5.3** |
+
+One model on a small, tidy set of docs: test your own model with [questions your docs cannot answer](guides/evaluation.md#questions-your-docs-cannot-answer).
+
 ## Real documentation
 
 Indexed without errors or skipped files (keyword search, Python 3.14). Times depend on the hardware, so read them as a comparison between folder sizes:

@@ -195,6 +195,9 @@ def in_split(case_id: str, split: str) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("corpus", type=Path, nargs="?", help="folder with docs/ and questions.yaml")
+    parser.add_argument(
+        "--questions", default="questions.yaml", metavar="FILE", help="question file in the corpus"
+    )
     parser.add_argument("--model", default="qwen3:8b")
     parser.add_argument(
         "--base-url",
@@ -238,7 +241,7 @@ def main() -> None:
     index.refresh()
     cases = [
         c
-        for c in load_cases(args.corpus / "questions.yaml")
+        for c in load_cases(args.corpus / args.questions)
         if in_split(c.id, args.split) and (not args.only or c.id in args.only)
     ]
     client = OpenAI(base_url=args.base_url, api_key=None if is_openai(args.base_url) else "ollama")

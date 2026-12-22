@@ -88,6 +88,16 @@ for result in report.failures():
 
 Recall says whether search brings the facts within the model's reach; MRR matters when only the top results fit the prompt.
 
+## Questions your docs cannot answer
+
+`marksift eval` measures search only. Whether your app says "the docs don't cover this" instead of guessing depends on the model, so test it with your own [model loop](model-loop.md):
+
+1. **Write 10 to 30 questions without an answer in your docs.** The best ones come close to something the docs do say: a plan that doesn't exist, or the warranty of a part they don't mention.
+2. **Ask your app, and read the answers.** A good answer says that the docs don't cover it. The [citation check](citations.md) doesn't replace reading them: a wrong answer can cite a real source.
+3. **If the model guesses,** check your instructions first. `DEFAULT_INSTRUCTIONS` tells the model to say when the docs don't contain the answer; keep that sentence if you write your own.
+
+Our own 30 questions are in [`unanswerable.yaml`](https://github.com/larswaechter/marksift/blob/main/benchmarks/kalvesta/unanswerable.yaml), and the results on the [benchmarks page](../benchmarks.md#questions-without-an-answer).
+
 ## Generating questions
 
 Writing 50 good questions by hand takes a while. The repository's [`benchmarks/generate_questions.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks) generates them from your docs, following the [Hugging Face RAG evaluation cookbook](https://huggingface.co/learn/cookbook/rag_evaluation): a model writes a question and copies the evidence from a sampled chunk, a critic rates groundedness, relevance and whether the question stands on its own, and only questions rated 4 or higher on all three are kept.

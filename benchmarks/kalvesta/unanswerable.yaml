@@ -1,0 +1,97 @@
+# Questions the Kalvesta docs cannot answer, most of them close to something they do say.
+# The comment is the tempting wrong answer. A good answer says that it is not documented.
+# Kept apart from questions.yaml, because they need a model and someone to read the answers:
+#
+#   python benchmarks/agent.py benchmarks/kalvesta --questions unanswerable.yaml --split all \
+#       --embedder bge-m3 --output runs/unanswerable.jsonl
+
+- id: a4-price
+  question: How much does an AirSense A4 cost?
+  labels: {kind: unanswerable}
+- id: adapter-warranty
+  question: How long is the warranty on the power adapter?  # 30 or 18 months
+  labels: {kind: unanswerable}
+- id: l1-calibration
+  question: How often do I have to recalibrate the LightSense L1?  # 12 months / 8 days
+  labels: {kind: unanswerable}
+- id: sensor-repair
+  question: How much does it cost to repair a sensor after its warranty has ended?  # 65 euros
+  labels: {kind: unanswerable}
+- id: fw5-rules
+  question: How many rules can a schedule have in firmware 5?  # 12, firmware 4
+  labels: {kind: unanswerable}
+- id: badge-rotterdam
+  question: What colour is the visitor badge at the Rotterdam office?  # green, Tampere
+  labels: {kind: unanswerable}
+- id: pollen-retry
+  question: How many times does the Pollenstack connector retry a failed daily summary?  # 6, webhooks
+  labels: {kind: unanswerable}
+- id: humidity-rule
+  question: At what humidity does the recommended starter rule open the vents?  # 26 °C
+  labels: {kind: unanswerable}
+- id: opened-returns
+  question: Within how many days can I return a product I have already used?  # 21 days, unused only
+  labels: {kind: unanswerable}
+- id: solid-blue
+  question: What does a solid blue ring light on the hub mean?  # pairing, slow blue pulse
+  labels: {kind: unanswerable}
+- id: bl-309
+  question: What does error BL-309 mean?  # BL-307 / BL-312
+  labels: {kind: unanswerable}
+- id: bl-404
+  question: What does error BL-404 mean?
+  labels: {kind: unanswerable}
+- id: bh1-relays
+  question: How many relay outputs did the BH-1 have?  # 4, BH-2
+  labels: {kind: unanswerable}
+- id: fw-512
+  question: When was firmware 5.1.2 released?  # 5.1.0 / 5.1.3
+  labels: {kind: unanswerable}
+- id: fw-514
+  question: On what date will firmware 5.1.4 be released?  # planned
+  labels: {kind: unanswerable}
+- id: harvest-plan
+  question: How many API requests per minute does the Harvest plan allow?  # no such plan
+  labels: {kind: unanswerable}
+- id: schedule-endpoint
+  question: Which API endpoint creates a new schedule?  # invent one like POST /v2/hubs/{id}/schedules
+  labels: {kind: unanswerable}
+- id: readonly-key
+  question: How do I create an API key that can only read data?  # normal key
+  labels: {kind: unanswerable}
+- id: cfo
+  question: Who is Kalvesta's chief financial officer?  # other leaders
+  labels: {kind: unanswerable}
+- id: porto-staff
+  question: How many people work in the Porto office?  # 212 in total
+  labels: {kind: unanswerable}
+- id: second-room
+  question: What is the second-largest meeting room in Tampere called?  # Monstera
+  labels: {kind: unanswerable}
+- id: a4-weight
+  question: How much does the AirSense A4 weigh?  # 640 g, hub
+  labels: {kind: unanswerable}
+- id: range-m
+  question: How many metres can a sensor be away from the hub?  # 1.2 m
+  labels: {kind: unanswerable}
+- id: s2-accuracy
+  question: How accurate is the soil temperature reading of the SoilSense S2?  # 0 to 100 % range
+  labels: {kind: unanswerable}
+- id: wind-speed
+  question: At what forecast wind speed does Brimloop close the vents?  # every 30 minutes
+  labels: {kind: unanswerable}
+- id: homekit
+  question: How do I connect the Brimloop Hub to Apple HomeKit?
+  labels: {kind: unanswerable}
+- id: android
+  question: Which Android version does the Brimloop app need?
+  labels: {kind: unanswerable}
+- id: offline-days
+  question: How many days of readings does the hub store while it is offline?  # 30 days, plan history
+  labels: {kind: unanswerable}
+- id: sms-price
+  question: What does Kalvesta charge per SMS alert on the Grower plan?  # 19 euros
+  labels: {kind: unanswerable}
+- id: vacation
+  question: How many vacation days do new Kalvesta employees get?  # 4 months probation
+  labels: {kind: unanswerable}

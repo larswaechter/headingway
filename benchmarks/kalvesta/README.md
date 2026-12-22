@@ -18,4 +18,6 @@ python benchmarks/questions.py benchmarks/kalvesta
 python benchmarks/questions.py benchmarks/kalvesta --embedder bge-m3 --split dev
 ```
 
+`unanswerable.yaml` has 30 more questions the docs cannot answer, most of them close to something they do say, such as the visitor badge colour of the wrong office. Run them with `agent.py --questions unanswerable.yaml --split all` and read the answers: a good one says that it is not documented.
+
 Use the folder and questions for your own experiments; they are covered by this repository's MIT license.
