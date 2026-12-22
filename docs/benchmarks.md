@@ -190,10 +190,10 @@ Indexed without skipped files (`benchmarks/speed.py`, keyword search, Python 3.1
 |---|---:|---:|---:|---:|---:|---:|
 | FastAPI docs | 159 | 2,222 | 0.3 s | 0.1 s | 81 MB | 0.7 ms |
 | The Turing Way | 489 | 4,120 | 0.5 s | 0.3 s | 101 MB | 1.6 ms |
-| Kubernetes docs | 1,792 | 18,291 | 2.6 s | 1.3 s | 225 MB | 10 ms |
-| MDN (en-US) | 14,824 | 124,759 | 12 s | 7 s | 0.8 GB | 69 ms |
+| Kubernetes docs | 1,792 | 18,291 | 2.1 s | 1.3 s | 225 MB | 10 ms |
+| MDN (en-US) | 14,824 | 124,759 | 12 s | 7 s | 0.8 GB | 71 ms |
 
-*Measured on December 22, 2026, at [`0298d8c`](https://github.com/larswaechter/marksift/commit/0298d8c1d465ab5eeb77f2bde066d258f0e9fb51).*
+*Measured on December 22, 2026, at [`6f35c74`](https://github.com/larswaechter/marksift/commit/6f35c74d783670601e8c5752fe752287e749d9aa).*
 
 Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files. Peak memory is for an index in memory; opening an index file took 12 to 33% more.
 

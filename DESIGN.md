@@ -657,8 +657,8 @@ Indexed without skipped files (`benchmarks/speed.py`, keyword search, MacBook wi
 |---|---|---|---|---|---|---|---|
 | FastAPI docs | 159 | 2,222 | 0.4 M | 0.3 s | 0.3 s / 0.1 s | 81 / 95 MB | 0.7 ms |
 | The Turing Way | 489 | 4,120 | 0.9 M | 0.5 s | 0.6 s / 0.3 s | 101 / 113 MB | 1.6 ms |
-| Kubernetes docs | 1,792 | 18,291 | 4.1 M | 2.6 s | 2.9 s / 1.3 s | 225 / 278 MB | 10 ms |
-| MDN (en-US) | 14,824 | 124,759 | 15.1 M | 12 s | 13 s / 7 s | 845 / 1,121 MB | 69 ms |
+| Kubernetes docs | 1,792 | 18,291 | 4.1 M | 2.1 s | 2.4 s / 1.3 s | 225 / 278 MB | 10 ms |
+| MDN (en-US) | 14,824 | 124,759 | 15.1 M | 12 s | 14 s / 7 s | 846 / 1,121 MB | 71 ms |
 
 - **Search times** were 0.1, 3 and 9 ms before (FastAPI, Kubernetes, MDN), with queries that were not recorded. With the ten fixed queries, the code of 2026-12-21 is as slow as today's (MDN 68 against 70 ms). Common words make a query slow: 0.2 to 146 ms per query on MDN.
 - **Indexing got slower since 2026-12-21, and part of it is back:** Kubernetes went from 1.8 to 2.8 s, because files with HTML comments were parsed a second time to find comments in code. That parse now stops at the last comment and is skipped if nothing before it can be code: 2.2 s. The result is the same on all six corpora and on 3.4 million generated documents. MDN has few comments and stays at about 12 s (10.3 to 11.0 before).
