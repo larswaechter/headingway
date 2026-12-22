@@ -259,6 +259,23 @@ Using author heading IDs and leaving out HTML comments kept hybrid search as goo
 
 Hybrid stays the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow. In the small Kalvesta folder, vector search alone is slightly ahead (5 vs. 2 misses); the extra misses are paraphrases where the question shares a word like "controller" or "hub" with many chunks.
 
+**Real questions: WixQA (2026-12-22).** 400 questions from Wix's support tickets and chats over 6,221 help articles (32,761 chunks), scored by article because the dataset names no passage (`benchmarks/wixqa`). Quotes were removed from the questions. recall@5 / MRR:
+
+| Embedder | Keyword | Vector | Hybrid (score) | Hybrid (RRF) |
+|---|---|---|---|---|
+| `bge-m3` | 0.38 / 0.29 | 0.57 / 0.44 | 0.58 / 0.42 | 0.57 / 0.38 |
+| `text-embedding-3-small` | 0.38 / 0.29 | 0.65 / 0.52 | 0.65 / 0.51 | 0.59 / 0.45 |
+
+Hybrid minus the others, 95% bootstrap intervals:
+
+| | `bge-m3`, recall@5 | MRR | `text-embedding-3-small`, recall@5 | MRR |
+|---|---|---|---|---|
+| Keyword | +0.21 [+0.17, +0.25] | +0.13 [+0.09, +0.17] | +0.28 [+0.23, +0.33] | +0.23 [+0.19, +0.27] |
+| Vector | +0.010 [-0.025, +0.045] | -0.026 [-0.058, +0.005] | +0.007 [-0.022, +0.040] | -0.010 [-0.038, +0.018] |
+| RRF | +0.018 [-0.015, +0.050] | +0.034 [+0.014, +0.054] | +0.060 [+0.029, +0.090] | +0.062 [+0.038, +0.088] |
+
+Weighted score fusion stays the default: it ranks better than RRF on real questions too, with both embedders. Hybrid is not shown to be better than vector search on real questions. `keyword_weight` was not tuned on this set.
+
 ### Stemming (tried, not added)
 
 A prototype matched English word forms ("refund" and "Refunds") by adding a second BM25 score over word stems (plurals, `-ing`, `-ed`, final `-e`). Of three weights for that score plus full stemming, 0.3 was the best compromise on the dev questions and was checked once on the test questions (`bge-m3`, recall@5 / MRR):

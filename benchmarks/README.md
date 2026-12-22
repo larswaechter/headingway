@@ -6,6 +6,7 @@ Scripts that measure retrieval and answer quality. They pin their settings, so r
 |---|---|---|
 | `needle.py` | Finding planted facts by heading depth, position, question wording, and across two files | No |
 | `questions.py` | Questions over a corpus, by kind of question: recall@k, hit rate, MRR | No |
+| `wixqa/evaluate.py` | Real customer support questions over 6,221 help articles: recall@k, MRR | No |
 | `generate_questions.py` | Writes a question set for any markdown folder, for `questions.py` | Chat model |
 | `agent.py` | A model answering through the full tool loop: evidence found, citations, searches | Chat model (Ollama or OpenAI) |
 | `injection.py` | Whether a model obeys instructions planted in the documents, with and without the protective line in the instructions | Chat model (Ollama or OpenAI) |
@@ -113,6 +114,7 @@ Small models search once, with short keyword queries, and rarely search again; s
 - [kalvesta/](kalvesta/): 17 markdown files about an invented company, so a model cannot answer from training data. 99 hand-written questions in 11 kinds: lookup, table, code, deep (heading level 4), paraphrase, two-files, conflict (an archived page disagrees), cross-language (German questions on English pages and back), internal, filtered and unanswerable.
 - [fastapi/](fastapi/): 268 generated questions about FastAPI's real, code-heavy docs, fetched at a pinned commit by `fetch.sh`. Half the questions are in their own words.
 - [turing-way/](turing-way/): 262 generated questions about The Turing Way, a prose handbook on research practice, under CC BY 4.0. Half the questions come from later parts of split sections.
+- [wixqa/](wixqa/): 400 real questions to Wix's customer support over 6,221 help articles, fetched and converted by `fetch.py`. Scored by article, not by evidence, so it has its own script.
 - **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
 - **Your own docs:** generate questions, below.
 

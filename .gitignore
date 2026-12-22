@@ -29,3 +29,7 @@ benchmarks/turing-way/docs
 
 # Resume files of benchmarks/generate_questions.py
 *.progress.jsonl
+
+# WixQA, fetched by benchmarks/wixqa/fetch.py
+benchmarks/wixqa/docs
+benchmarks/wixqa/questions.json

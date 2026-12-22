@@ -1,0 +1,47 @@
+# WixQA
+
+400 real questions to [Wix](https://www.wix.com)'s customer support and the 6,221 help articles that answer them, from [WixQA](https://huggingface.co/datasets/Wix/WixQA) ([paper](https://arxiv.org/abs/2505.08643)). FastAPI and The Turing Way have generated questions; this set shows how search does with what users really write.
+
+```sh
+python benchmarks/wixqa/fetch.py  # downloads about 54 MB and converts the articles to markdown
+python benchmarks/wixqa/evaluate.py --embedder bge-m3 --index wixqa.sqlite
+```
+
+Embedding the 32,761 chunks takes a while with a local model, depending on the hardware. With `--index`, later runs reuse them. For OpenAI's models, add `--embedder-url https://api.openai.com/v1`; `text-embedding-3-small` costs about $0.08 (about 4 million tokens). Without `--embedder`, only keyword search is measured.
+
+## Questions
+
+- **Tickets (200):** questions users sent to support, answered by Wix's experts.
+- **Chats (200):** questions a model condensed from support chats, checked by experts.
+
+About one in five needs two or three articles. WixQA's 6,221 generated questions are not used.
+
+## Scoring
+
+WixQA names the articles that answer a question, not the passage. A result counts when it comes from one of them, so the numbers do not compare with the other sets, which look for the evidence text. Other articles may answer a question too, but count as misses.
+
+Two things differ from the original data: links keep only their text and images are left out, and quotation marks are removed from the questions, because `search()` would only return sections with exactly those words.
+
+## Results
+
+recall@5 / MRR. With `bge-m3`:
+
+| Questions | Keyword | Vector | Hybrid | Hybrid, `--fusion rrf` |
+|---|:---:|:---:|:---:|:---:|
+| All (400) | 0.38 / 0.29 | 0.57 / **0.44** | **0.58** / 0.42 | 0.57 / 0.38 |
+| Tickets (200) | 0.41 / 0.33 | 0.62 / **0.48** | **0.63** / 0.47 | 0.59 / 0.42 |
+| Chats (200) | 0.34 / 0.24 | 0.53 / **0.40** | **0.54** / 0.36 | **0.54** / 0.34 |
+
+With `text-embedding-3-small`:
+
+| Questions | Keyword | Vector | Hybrid | Hybrid, `--fusion rrf` |
+|---|:---:|:---:|:---:|:---:|
+| All (400) | 0.38 / 0.29 | **0.65** / **0.52** | **0.65** / 0.51 | 0.59 / 0.45 |
+| Tickets (200) | 0.41 / 0.33 | 0.67 / **0.58** | **0.69** / 0.57 | 0.62 / 0.48 |
+| Chats (200) | 0.34 / 0.24 | **0.62** / **0.47** | **0.62** / 0.45 | 0.57 / 0.42 |
+
+Over all questions, with 95% bootstrap intervals: hybrid search is clearly better than keyword search, and its differences to vector search are within chance. It ranks better than reciprocal rank fusion with both embedders. It also finds more articles with `text-embedding-3-small`, and about as many with `bge-m3`.
+
+## License
+
+WixQA is by Wix.com AI Research, under the MIT license. The articles and questions are not in this repository.

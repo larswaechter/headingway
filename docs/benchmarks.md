@@ -7,9 +7,10 @@ Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](
 - **Kalvesta:** 17 markdown files about an invented company, so a model cannot answer from training data, and 99 hand-written questions in 11 kinds: lookups, tables, code, deep headings, paraphrases, two files, conflicting pages, cross-language (German and English), internal documents, filtered and unanswerable questions.
 - **FastAPI:** 268 questions generated from FastAPI's real, code-heavy docs, about half of them in their own words rather than the docs'.
 - **The Turing Way:** 262 questions generated from a prose handbook on research practice, half of them from later parts of long, split sections.
+- **WixQA:** 400 real questions to Wix's customer support and 6,221 help articles, from a [public dataset](https://huggingface.co/datasets/Wix/WixQA).
 - **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
 
-Generated questions tend to be easier than those of real users, because each was written from the passage that answers it. Read the FastAPI and The Turing Way results as a comparison between search methods, not as the score to expect on your own docs.
+Generated questions tend to be easier than those of real users, because each was written from the passage that answers it. The authors of WixQA [measured this too](https://arxiv.org/abs/2505.08643): with keyword search, a model rated how much of the answer was found at 0.95 for generated questions, but 0.73 and 0.55 for real ones. Read the FastAPI and The Turing Way results as a comparison between search methods, not as the score to expect on your own docs.
 
 ## Retrieval
 
@@ -29,7 +30,27 @@ Recall@5 / MRR with `bge-m3` through Ollama:
 | Needle, same wording as the docs | **1.00** | 0.89 | **1.00** |
 | Needle, different wording | 0.39 | **0.61** | 0.58 |
 
-Hybrid is the default: it is the best on FastAPI, The Turing Way and the larger needle set, and it keeps exact matches that vector search alone loses as folders grow.
+Hybrid is the default: it is the best on FastAPI, The Turing Way and the larger needle set, and it keeps exact matches that vector search alone loses as folders grow. On [real support questions](#real-support-questions), it was level with vector search.
+
+### Real support questions
+
+WixQA, recall@5 / MRR:
+
+| Questions | Embedder | Keyword | Vector | Hybrid |
+|---|---|:---:|:---:|:---:|
+| All (400) | `bge-m3` | 0.38 / 0.29 | 0.57 / **0.44** | **0.58** / 0.42 |
+| | `text-embedding-3-small` | 0.38 / 0.29 | **0.65** / **0.52** | **0.65** / 0.51 |
+| From support tickets (200) | `bge-m3` | 0.41 / 0.33 | 0.62 / **0.48** | **0.63** / 0.47 |
+| | `text-embedding-3-small` | 0.41 / 0.33 | 0.67 / **0.58** | **0.69** / 0.57 |
+| From support chats (200) | `bge-m3` | 0.34 / 0.24 | 0.53 / **0.40** | **0.54** / 0.36 |
+| | `text-embedding-3-small` | 0.34 / 0.24 | **0.62** / **0.47** | **0.62** / 0.45 |
+
+- **An embedder matters most here.** Users rarely use the words of the docs, so keyword search alone finds far fewer articles.
+- **Hybrid or vector?** With both embedders, the differences between them are within chance, so try both on your own docs.
+- **Weighted score fusion or RRF?** The default ranked better than [reciprocal rank fusion](guides/search.md#reciprocal-rank-fusion) with both embedders: 0.58 / 0.42 against 0.57 / 0.38 with `bge-m3`, and 0.65 / 0.51 against 0.59 / 0.45 with `text-embedding-3-small`.
+- **Don't compare these numbers with the table above.** WixQA names the right articles, not the passage: a result counts when it comes from one of them, and other articles that answer the question count as misses.
+
+[How it was measured](https://github.com/larswaechter/marksift/tree/main/benchmarks/wixqa), with the script that downloads the articles and converts them to markdown.
 
 ### Other embedders
 
