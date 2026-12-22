@@ -40,6 +40,28 @@ session = index.session(filters={"audience": "public"})
 - Unknown operators raise a `ValueError`, so a typo never silently shows everything.
 - Filters apply before ranking, so the top results always come from the allowed chunks.
 
+## Document versions
+
+To keep the docs of several product versions in one index, name the versions in the frontmatter:
+
+```markdown
+---
+versions: ["4.9", "4.10"]
+---
+```
+
+Then filter by the version the user has:
+
+```python
+session = index.session(filters={"versions": {"any": ["4.10", "all"]}})
+```
+
+- **Write versions in quotes.** Without them, YAML reads `4.10` as the number 4.1.
+- **Mark pages that apply to every version** with `versions: ["all"]`. A page without the field does not match.
+- **Without a filter, search mixes the versions,** and the model may answer from the wrong one.
+
+marksift keeps no history: when a file changes, the old text is gone from the index. To answer questions about an earlier state, keep the old version as its own file.
+
 ## Application filters and model filters
 
 - **Application filters** are set in code on `search()`, `context()` and `session()`. The model never sees them and cannot change them, so use them for access control: one index, and each user gets the filter for what they may see.
