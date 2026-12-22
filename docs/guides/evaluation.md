@@ -4,7 +4,7 @@ Before you trust marksift with your docs, measure it on them: write down some qu
 
 ## Write questions
 
-Write questions in YAML or JSON. Each has **evidence**: a short piece of text a good result must contain.
+Write questions in YAML or JSON. Each has **evidence**: a short piece of text, copied from your docs, that answers the question. `marksift eval` checks whether one of the top results contains it.
 
 ```yaml
 - id: warranty
@@ -23,9 +23,12 @@ Write questions in YAML or JSON. Each has **evidence**: a short piece of text a 
   labels: {kind: filtered}               # no evidence: the answer is hidden from this user
 ```
 
+- **Someone who knows the docs adds the evidence.** marksift can't: it would take the text from its own search results, which only confirms what search already finds.
+- **Copy the text, don't write an answer.** If a table says `Weight | 640 g`, use that. "The controller weighs 640 grams" is not in the docs, so no result can contain it.
+- **Keep it short, but unique.** `640 g` alone may also be on another page.
 - Several evidence pieces mean the answer needs all of them.
 - A match ignores case, whitespace, `*`, backticks and link targets, so evidence copied from the rendered page matches the markdown.
-- Questions without evidence (unanswerable, or hidden by `filters`) are listed but not scored.
+- Questions without evidence (unanswerable, or hidden by `filters`) are counted but not scored.
 - `labels` are free-form; reports can be split by any of them.
 
 ### Collect questions
@@ -34,7 +37,7 @@ Write questions in YAML or JSON. Each has **evidence**: a short piece of text a 
 2. **Without users yet,** ask two or three people who would use the app to write ten questions each, without looking at the docs. Then mark the text that answers each one.
 3. **Treat [generated questions](#generate-questions) as a draft.** A model that writes a question from a passage often makes it easy to find that passage again, so edit them and don't rely on their score alone.
 4. **Have someone who knows the docs check each question.** Does the marked text really answer it, and does another page answer it too?
-5. **Keep adding to the set.** When search misses something in real use, add that question. A [search log](#questions-from-a-search-log) shows where to look.
+5. **Keep adding to the set.** When search misses something in real use, add that question. A [search log](#draft-questions-from-a-search-log) shows where to look.
 
 Cover the types of questions your users ask, for example:
 
@@ -46,7 +49,7 @@ Cover the types of questions your users ask, for example:
 
 Give each type its own label, so `--by` shows where search is weak.
 
-### Questions from a search log
+### Draft questions from a search log
 
 If your app writes a [search log](observability.md#search-log), turn its weakest searches into questions:
 
@@ -66,13 +69,13 @@ marksift log searches.jsonl --yaml > new.yaml
 Look up each question in your docs:
 
 - **The docs answer it:** add that text as `evidence`, so `marksift eval` tests the question from now on.
-- **They don't:** this may be a page to write. Without evidence, the question is listed but not scored.
+- **They don't:** this may be a page to write. Without evidence, the question is counted but not scored.
 
 Before you use the draft:
 
 - **Remove personal data.** It holds what your users typed.
 - **Reword the model's searches.** The `search` tool logs the model's search words, not the user's question.
-- **Add missing filters.** The log only knows that a search had a filter, not which one. The comment marks these searches.
+- **Add missing filters.** The log only knows that a search had a filter, not which one. The comment says how often: `asked 4x (1x with a filter)`.
 
 ## Run the evaluation
 

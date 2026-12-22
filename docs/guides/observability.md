@@ -65,7 +65,7 @@ print(log.report(10))
        5.413  'warranty'  -> support/warranty-and-returns.md#repairs-outside-warranty:0
 ```
 
-`marksift log searches.jsonl` prints the same report from the file, and with `--yaml` a draft of [questions for the evaluation](evaluation.md#questions-from-a-search-log).
+`marksift log searches.jsonl` prints the same report from the file, and with `--yaml` a draft of [questions for the evaluation](evaluation.md#draft-questions-from-a-search-log).
 
 `weakest(n)` returns the searches with no results first, then the lowest top scores, and `report()` shows how often each query was asked.
 
@@ -90,15 +90,7 @@ Spans go to the tracer provider your app configured, and attach to the trace tha
 
 ## Inspect the index
 
-When a search does not find what you expect, the CLI shows what is in the index and how a query scores, without a model:
-
-```sh
-marksift info docs                        # documents, chunks, metadata fields
-marksift chunks docs --document setup.md  # how a file was chunked
-marksift search docs "reset the hub" --full
-```
-
-The same in Python:
+When a search does not find what you expect, look at what is in the index and how a query scores. [Troubleshooting](../troubleshooting.md) shows how from the command line. In Python:
 
 ```python
 info = index.info()

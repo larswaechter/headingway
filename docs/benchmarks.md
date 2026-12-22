@@ -198,6 +198,6 @@ Indexed without skipped files (`benchmarks/speed.py`, keyword search, Python 3.1
 
 *Measured on December 22, 2026, at [`6f35c74`](https://github.com/larswaechter/marksift/commit/6f35c74d783670601e8c5752fe752287e749d9aa).*
 
-Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files. Peak memory is for an index in memory; opening an index file took 12 to 33% more.
+Everything, including document text, stays in memory, about 50 bytes per token. We have not tested larger folders than MDN, or vector search at that size. Peak memory is for an index in memory; opening an index file took 12 to 33% more.
 
 These runs used keyword search only; an embedder adds 4 bytes per dimension for each chunk. With stand-in vectors, The Turing Way peaks at about 160 MB with 1,024 dimensions (as `bge-m3`) and 280 MB with 3,072 (as `text-embedding-3-large`).

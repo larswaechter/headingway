@@ -42,6 +42,14 @@ The same from the command line:
 marksift search path/to/docs "card settings"
 ```
 
+Then check your docs for problems, such as files that can't be read, broken frontmatter or pages without text:
+
+```sh
+marksift check path/to/docs
+```
+
+See [`marksift check`](reference/cli.md#marksift-check) for everything it finds.
+
 ## Search by meaning
 
 Keyword search only finds the words you type, in the form you type them: "refund" does not find "Refunds". Nor does it know synonyms: "How long is the guarantee?" does not find a section called "Warranty". Add an embedder for **hybrid search**, which combines meaning and exact words:

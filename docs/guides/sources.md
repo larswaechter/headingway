@@ -28,7 +28,7 @@ index = Index(
 )
 ```
 
-- `FolderSource(path, include=..., exclude=..., prefix=None)`. With `prefix`, names start with it (`docs/setup.md`). Use one when you combine sources: two documents with the same name, such as `README.md` in both, raise a `ValueError`. Hidden files and folders and `node_modules` are excluded by default; passing `exclude` replaces those defaults, so repeat them as above. Links that lead outside the folder are skipped.
+- `FolderSource(path, include=..., exclude=..., prefix=None)`. With `prefix`, names start with it (`docs/setup.md`). Use one when you combine sources: two documents with the same name, such as `README.md` in both, raise a `ValueError`. Hidden files and folders and `node_modules` are excluded by default; passing `exclude` replaces those defaults, so repeat them as above. Links to files outside the folder are skipped, and links to folders are not followed.
 - `FileSource(paths, root=None)`. Names are relative to `root`, or by default to the closest folder that contains all the files.
 
 Document names are used in references and citations, so keep them stable.
@@ -156,7 +156,9 @@ for skipped in report.skipped:
 
 Refresh compares content hashes: only new and changed documents are chunked and embedded again, and removed ones are deleted. With an [index file](../how-it-works.md#storage), this makes restarts and refreshes fast. A refresh without changes takes 0.02 s for FastAPI's docs (159 files) and 2 s for MDN (14,824 files).
 
-Files that are not valid UTF-8 or cannot be read are skipped and listed in `report.skipped`. There is no file watcher: call `refresh()` when your content changes, for example on a schedule or after a deploy. The [MCP server](mcp.md) refreshes by itself.
+Files that are not valid UTF-8, files and folders that cannot be read, and links that lead outside the folder are skipped and listed in `report.skipped`. If the main folder itself cannot be read, `refresh()` raises an error and the index stays as it was.
+
+There is no file watcher: call `refresh()` when your content changes, for example on a schedule or after a deploy. The [MCP server](mcp.md) refreshes by itself.
 
 ## Chunking
 
