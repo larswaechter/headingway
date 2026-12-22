@@ -15,6 +15,14 @@ A Python library that gives your AI app tools to search, browse and read your do
 > [!NOTE]
 > 🚧 Early development, not on PyPI yet.
 
+## 🎯 Who is it for?
+
+Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
+
+- 🔒 **Your app decides what each user may see**, and the model cannot widen it
+- 📎 **Answers you can trace:** every result comes with its source, and marksift spots citations to sources the model never received
+- 📏 **Measured, not guessed:** `marksift eval` shows how often search finds the right section in your own docs
+
 ## 🚀 Quick start
 
 ```sh
@@ -68,14 +76,6 @@ Answer:    The free Seedling plan allows 60 API requests per minute. Requests ab
            limit receive an HTTP 429 status code, along with a Retry-After header indicating
            how many seconds to wait. [cloud/plans.md#plan-overview] [cloud/api.md#rate-limits]
 ```
-
-## 🎯 Who is it for?
-
-Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
-
-- 🔒 **Your app decides what each user may see**, and the model cannot widen it
-- 📎 **Answers you can trace:** every result comes with its source, and marksift spots citations to sources the model never received
-- 📏 **Measured, not guessed:** `marksift eval` shows how often search finds the right section in your own docs
 
 ## 💡 What is agentic RAG?
 

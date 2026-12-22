@@ -14,7 +14,7 @@ Generated questions tend to be easier than those of real users, because each was
 
 ## Retrieval
 
-Recall@5 / MRR with `bge-m3` through Ollama:
+Recall@5 / MRR with `bge-m3` through Ollama; a single number is recall@5:
 
 | Test | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
@@ -61,7 +61,9 @@ WixQA, recall@5 / MRR:
 
 ### Embedder comparison
 
-| Hybrid search, all questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
+Recall@5 / MRR with hybrid search, on all questions of each set:
+
+| Questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
 |---|:---:|:---:|:---:|
 | Kalvesta (91) | 0.95 / 0.87 | 0.98 / 0.86 | **0.99 / 0.89** |
 | FastAPI (268) | 0.90 / 0.77 | 0.93 / 0.81 | **0.94 / 0.83** |
@@ -87,7 +89,7 @@ With `bge-m3` as the embedder and `BAAI/bge-reranker-v2-m3` reranking the top 20
 
 *Measured on December 22, 2026, at [`a54d4cc`](https://github.com/larswaechter/marksift/commit/a54d4cc208204d389d2933158b27694a2b153edf).*
 
-**On real support questions, the same reranker did not help.** All 400 WixQA questions, with `text-embedding-3-large`, scored [by article](#real-support-questions):
+**On real support questions, the same reranker did not help.** Recall@5 / MRR on all 400 WixQA questions, with `text-embedding-3-large`, scored [by article](#real-support-questions):
 
 | Search | Without reranker | With reranker |
 |---|:---:|:---:|

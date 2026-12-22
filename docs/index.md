@@ -5,6 +5,16 @@
 !!! note "Early development"
     marksift is not on PyPI yet. Install it from GitHub, as shown in [Getting started](getting-started.md). Names may still change before 0.1.
 
+## Who is it for?
+
+Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
+
+- **Your app decides what each user may see**, and the model cannot widen it.
+- **Answers you can trace:** every result comes with its source, and marksift spots citations to sources the model never received.
+- **Measured, not guessed:** `marksift eval` shows how often search finds the right section in your own docs.
+
+marksift is a library, not a framework: your app keeps the model, the prompt and the loop. marksift indexes the docs, provides the tools and runs the tool calls.
+
 ## Quick start
 
 ```sh
@@ -56,16 +66,6 @@ Answer:    The free Seedling plan allows 60 API requests per minute. Requests ab
 ```
 
 Your app can [check these sources and turn them into links](guides/citations.md). The [example chats](examples.md) show the whole loop.
-
-## Who is it for?
-
-Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
-
-- **Your app decides what each user may see**, and the model cannot widen it.
-- **Answers you can trace:** every result comes with its source, and marksift spots citations to sources the model never received.
-- **Measured, not guessed:** `marksift eval` shows how often search finds the right section in your own docs.
-
-marksift is a library, not a framework: your app keeps the model, the prompt and the loop. marksift indexes the docs, provides the tools and runs the tool calls.
 
 ## What is agentic RAG?
 
