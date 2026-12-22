@@ -18,7 +18,7 @@ index.search("ERR_402", mode="keyword")
 
 ### Results
 
-`search()` returns up to `limit` results (default `top_k`, 5), best first. Each `SearchResult` holds the `chunk` (text, document, heading path, lines, metadata), its `rank` and `score`, and the parts of the score: `keyword_score`, `vector_score` and, with a [reranker](#reranking), `rerank_score`. Scores only compare within one query.
+`search()` returns up to `limit` results (default `top_k`, 5), best first. Each `SearchResult` holds the `chunk` (text, document, heading path, lines, metadata), its `rank` and `score`, and the parts of the score: `keyword_score`, `vector_score` and, with a [reranker](reranking.md), `rerank_score`. Scores only compare within one query.
 
 ### Which mode?
 
@@ -153,65 +153,4 @@ In short, from tests on three sets of docs ([all numbers](../benchmarks.md#other
 
 ## Reranking
 
-Search scores each chunk without reading it together with the question. A **reranker** (a cross-encoder) does: it reads the question and one chunk at a time and scores how well the chunk answers it. That is too slow for every chunk, so marksift reranks only the best candidates of the normal search:
-
-```text
-question -> hybrid search -> top 20 candidates -> reranker -> best 5
-```
-
-```python
-from marksift import Index, SentenceTransformerReranker
-
-index = Index(
-    "docs",
-    embedder=embedder,
-    reranker=SentenceTransformerReranker("BAAI/bge-reranker-v2-m3"),
-    rerank_candidates=20,  # default
-)
-```
-
-- Everything uses it: `search()`, `context()`, the `search` tool and the MCP server (`--reranker`).
-- Filters and quoted phrases apply before reranking.
-- `SearchResult.score` becomes the reranker's score; `keyword_score` and `vector_score` keep the search's own.
-- `SentenceTransformerReranker` runs in your process and needs the `local` extra. `BAAI/bge-reranker-v2-m3` is multilingual and about 2.3 GB; it downloads on first use.
-- For a hosted reranker, implement the `Reranker` protocol: an `identifier` and `rerank(query, texts)`, returning one score per text, higher for better:
-
-    ```python
-    class HostedReranker:
-        identifier = "my-reranker"
-
-        def __init__(self, client):
-            self.client = client  # your provider's client
-
-        def rerank(self, query, texts):
-            try:
-                return self.client.scores(query, list(texts))
-            except Exception:
-                return [0.0] * len(texts)  # equal scores keep the search's order
-    ```
-
-    An error raised in `rerank()` makes the search fail; there is no fallback as for embedders.
-
-**Does it help?** That depends on your docs and questions, so measure it before you turn it on ([all numbers](../benchmarks.md#reranking)). With `BAAI/bge-reranker-v2-m3`:
-
-- **On our own three test sets,** it raised recall@5 by 0.03 to 0.09 and MRR by 0.04 to 0.22. It mainly moved the right section to the top, and helped most with questions in other words than the docs.
-- **On 400 real support questions,** with a stronger embedder, it found no more of the right articles, and with vector search it ranked them worse.
-
-The cost is time: every search also runs the reranker on all candidates. How long that takes depends on the hardware, the model and the length of the chunks; a GPU helps a lot. Use it where answers matter more than speed, and measure it on the hardware you will run it on.
-
-### Noticing that the docs have no answer
-
-Search always returns its best matches, even when the docs don't cover the question. If your reranker's scores mean the same for every question, such as the probabilities of a [decision model](decision-models.md), `min_score` can drop the weak ones:
-
-```python
-session = index.session(min_score=0.5)  # the search tool and session.context()
-context = index.context(question, min_score=0.5)  # classic RAG
-```
-
-If nothing is left, the model is told that nothing was found, instead of getting sections that don't answer the question.
-
-- **Choose the limit on your own questions,** including some your docs can't answer. A limit that is too high hides good sections, and the right one differs between models and docs.
-- **Not every reranker suits this.** In our tests, `bge-reranker-v2-m3` sorted well but scored some right sections close to 0, so no limit worked.
-- **Watch what is dropped:** steps report it as [`below_min_score`](observability.md).
-- **Returning equal scores when the reranker fails,** as in the example above, can fall below the limit and look like "not in the docs". Raise the error instead.
-- **Without a reranker,** leave it off: the search's own scores don't compare across questions. If the embedder fails, a session ignores the limit, because keyword scores are on another scale.
+A **reranker** reads the question together with each of the best results and sorts them again. That is slower, but can move the right section to the top. See [Reranking](reranking.md).

@@ -39,7 +39,7 @@ After a failed refresh, the index stays as it was, and calling `refresh()` again
 ## Search is slow
 
 - With an embedder, install the `fast` extra: vector search is many times faster with numpy.
-- A [reranker](guides/search.md#reranking) reads 20 candidates per search. Lower `rerank_candidates`, or run it on a GPU.
+- A [reranker](guides/reranking.md) reads 20 candidates per search. Lower `rerank_candidates`, or run it on a GPU.
 - The first search builds the index. Call `refresh()` when your app starts, and use `index_path` so later starts are fast.
 
 ## The model answers badly

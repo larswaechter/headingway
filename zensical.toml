@@ -20,7 +20,7 @@ nav = [
   { "Index your docs" = [
     "guides/sources.md",
     "guides/search.md",
-    "guides/decision-models.md",
+    "guides/reranking.md",
   ] },
   { "Connect your model" = [
     "guides/model-loop.md",

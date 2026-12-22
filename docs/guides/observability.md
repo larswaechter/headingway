@@ -19,7 +19,7 @@ def log_step(step):
 
 | Kind | Details | With `capture_content=True` also |
 |---|---|---|
-| `search` | `mode`, `limit`, `filtered` (whether a filter was set), `results` (chunk ids), `scores`; for hybrid search `fusion`; with a [reranker](search.md#reranking) `reranked` (number of candidates) and `rerank_seconds` | `query` |
+| `search` | `mode`, `limit`, `filtered` (whether a filter was set), `results` (chunk ids), `scores`; for hybrid search `fusion`; with a [reranker](reranking.md) `reranked` (number of candidates) and `rerank_seconds` | `query` |
 | `context` | `results` (section references), `tokens`, `left_out`, `below_min_score` (results dropped by `min_score`); for `session.context()` also `fallback`, `error` | `query` |
 | `tool_call` | `ok`, `results` (chunk ids, if a search found any), `below_min_score`, `fallback`, `error` | `arguments`, `content` |
 

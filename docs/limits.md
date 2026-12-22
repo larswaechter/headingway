@@ -31,4 +31,4 @@ Yes. Give each user's session the [filter](guides/filters.md) for what they may 
 Write or generate questions with the text that answers them, and run `marksift eval`. See [Measuring quality](guides/evaluation.md).
 
 **Why are answers wrong when the right section exists?**
-Usually the search did not find it, or the model did not search again. Check what the search returned with `marksift search` or a [search log](guides/observability.md#search-log); hybrid search, a better embedder or a [reranker](guides/search.md#reranking) often help. See [Troubleshooting](troubleshooting.md).
+Usually the search did not find it, or the model did not search again. Check what the search returned with `marksift search` or a [search log](guides/observability.md#search-log); hybrid search, a better embedder or a [reranker](guides/reranking.md) often help. See [Troubleshooting](troubleshooting.md).

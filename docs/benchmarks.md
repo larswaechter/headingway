@@ -90,11 +90,11 @@ These numbers were measured with `bge-m3`, before the same changes.
 
 Only the lower MRR with vector search is beyond chance. The embedder is stronger here than in the table above, so the questions are not the only difference. Measure a reranker on your own questions before you turn it on.
 
-Reranking makes each search slower; how much depends on the hardware. See [Reranking](guides/search.md#reranking).
+Reranking makes each search slower; how much depends on the hardware. See [Reranking](guides/reranking.md).
 
 ### Decision models
 
-`jev-1.16.0` by TypeSafe, used as a reranker for the top 20 results as in [our guide](guides/decision-models.md). Measured in December 2026 with a one-off script that is not in the repository.
+`jev-1.16.0` by TypeSafe, used as a reranker for the top 20 results as in [our guide](guides/reranking.md#a-decision-model). Measured in December 2026 with a one-off script that is not in the repository.
 
 **Sorting real support questions:** recall@5 / MRR on 280 WixQA questions that were not used to choose settings, hybrid search with `text-embedding-3-large`, scored [by article](#real-support-questions):
 

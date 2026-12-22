@@ -35,7 +35,7 @@ A session holds the limits and filters for one question. Create a new one for ev
 | `max_results` | 10 | Cap on the `limit` the model may ask for |
 | `timeout` | none | Seconds for the whole question; later tool calls tell the model to answer now. A call that is already running is not interrupted |
 | `outline_tool` | `True` | Offer the `outline` tool. Small local models often do better with only `search` and `read` |
-| `min_score` | off | Drop weaker results in the `search` tool and in `session.context()`. Made for [rerankers](search.md#noticing-that-the-docs-have-no-answer) |
+| `min_score` | off | Drop weaker results in the `search` tool and in `session.context()`. Made for [rerankers](reranking.md#noticing-that-the-docs-have-no-answer) |
 | `max_read_tokens` | 2000 | How much text `read` and `outline` return at once. `read` gives longer text in parts; `outline` says how many headings it left out |
 
 `execute()` never raises because of what the model sent. Unknown tools, bad arguments, unknown references and exhausted limits come back as a `ToolResult` with `is_error=True` and a message the model can act on.
