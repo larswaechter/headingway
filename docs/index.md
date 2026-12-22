@@ -5,6 +5,58 @@
 !!! note "Early development"
     marksift is not on PyPI yet. Install it from GitHub, as shown in [Getting started](getting-started.md). Names may still change before 0.1.
 
+## Quick start
+
+```sh
+pip install "git+https://github.com/larswaechter/marksift.git"
+```
+
+```python
+from marksift import Index
+
+index = Index("path/to/docs")  # a folder of markdown files
+
+# Search it yourself:
+for result in index.search("reset the hub"):
+    print(result.chunk.id, round(result.score, 2))
+
+# Or give your model the tools:
+session = index.session()
+tools = session.openai_responses_tools()  # or openai_tools(), anthropic_tools()
+
+# When the model calls a tool, run it and send result.content back:
+result = session.execute("search", {"query": "reset the hub"})
+print(result.content)
+```
+
+This uses keyword search, which needs no model but only finds the exact words: "refund" does not find "Refunds", and "guarantee" does not find "Warranty". Add an embedder to search by meaning too:
+
+```python
+from marksift import OpenAICompatibleEmbedder
+
+embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")  # Ollama
+index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
+```
+
+To limit what a user may see, give their session a [filter](guides/filters.md) on your files' frontmatter, such as `index.session(filters={"audience": "public"})`. Files without that field are then hidden.
+
+## Example answer
+
+`gpt-5.6-luna` on the docs of [Kalvesta](benchmarks.md#test-sets), a company we made up for testing. The answer needs two files and cites both:
+
+```text
+Question:  How many API requests per minute can I make on the free plan, and what status
+           code do I get above that?
+
+Search:    free plan API requests per minute status code rate limit exceeded
+
+Answer:    The free Seedling plan allows 60 API requests per minute. Requests above that
+           limit receive an HTTP 429 status code, along with a Retry-After header indicating
+           how many seconds to wait. [cloud/plans.md#plan-overview] [cloud/api.md#rate-limits]
+```
+
+Your app can [check these sources and turn them into links](guides/citations.md). The [example chats](examples.md) show the whole loop.
+
 ## Who is it for?
 
 Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
@@ -23,6 +75,19 @@ marksift is a library, not a framework: your app keeps the model, the prompt and
 
 marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 
+## Search quality
+
+How much of the text that answers a question is in the top 5 results (recall@5), with `bge-m3` as the embedder:
+
+| Questions | Keyword | Vector | Hybrid |
+|---|:---:|:---:|:---:|
+| Kalvesta, 91 hand-written questions | 0.71 | **0.98** | 0.95 |
+| FastAPI docs, 268 generated questions | 0.85 | 0.78 | **0.90** |
+| The Turing Way, 262 generated questions | 0.87 | 0.88 | **0.94** |
+| WixQA, 400 customer support questions | 0.38 | 0.57 | **0.58** |
+
+WixQA is scored differently, by article, so don't compare it with the others. [Benchmarks](benchmarks.md) has all results, and `marksift eval` [measures your own docs](guides/evaluation.md).
+
 ## Features
 
 - **Markdown first:** chunks follow your headings; tables, code blocks and frontmatter stay intact.
@@ -33,27 +98,6 @@ marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 - **Access control with filters** on frontmatter and paths, which the model can narrow but never widen.
 - **Light:** two dependencies, in memory or one SQLite file.
 - **Measurable:** retrieval metrics, a search log for questions your docs answer badly, and OpenTelemetry tracing.
-
-## Quick start
-
-```python
-from marksift import Index
-
-index = Index("path/to/docs")  # a folder of markdown files
-
-# Search it yourself:
-for result in index.search("reset the hub"):
-    print(result.chunk.id, round(result.score, 2))
-
-# Or give your model the tools, limited to what this user may see
-# (here: files with `audience: public` in their frontmatter):
-session = index.session(filters={"audience": "public"})
-tools = session.openai_responses_tools()  # or openai_tools(), anthropic_tools()
-
-# When the model calls a tool, run it and send result.content back:
-result = session.execute("search", {"query": "reset the hub"})
-print(result.content)
-```
 
 ## Next steps
 

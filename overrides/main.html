@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% set home = page.canonical_url == config.site_url %}
+{% if home %}
+  {% set full_title = "marksift: agentic RAG over markdown files in Python" %}
+{% elif not page.title %}
+  {% set full_title = config.site_name %}
+{% else %}
+  {% set full_title = (page.title | striptags) ~ " - " ~ config.site_name %}
+{% endif %}
+
+{% block htmltitle %}
+  <title>{{ full_title }}</title>
+{% endblock %}
+
+{% block extrahead %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ full_title | e }}">
+  <meta property="og:description" content="{{ config.site_description | e }}">
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  <meta name="twitter:card" content="summary">
+{% endblock %}

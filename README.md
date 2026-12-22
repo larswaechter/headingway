@@ -15,6 +15,60 @@ A Python library that gives your AI app tools to search, browse and read your do
 > [!NOTE]
 > 🚧 Early development, not on PyPI yet.
 
+## 🚀 Quick start
+
+```sh
+pip install "git+https://github.com/larswaechter/marksift.git"
+```
+
+```python
+from marksift import Index
+
+index = Index("path/to/docs")  # a folder of markdown files
+
+# Search it yourself:
+for result in index.search("reset the hub"):
+    print(result.chunk.id, round(result.score, 2))
+
+# Or give your model the tools:
+session = index.session()
+tools = session.openai_responses_tools()  # or openai_tools(), anthropic_tools()
+
+# When the model calls a tool, run it and send result.content back:
+result = session.execute("search", {"query": "reset the hub"})
+print(result.content)
+```
+
+This uses keyword search, which needs no model but only finds the exact words: "refund" does not find "Refunds", and "guarantee" does not find "Warranty". Add an embedder to search by meaning too:
+
+```python
+from marksift import OpenAICompatibleEmbedder
+
+embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")  # Ollama
+index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
+```
+
+Or from the command line: `marksift search path/to/docs "card settings"`.
+
+📖 **Documentation:** [larswaechter.github.io/marksift](https://larswaechter.github.io/marksift/) has guides for model loops, filters, sources, MCP and more, plus the API reference.
+
+📓 **New here?** The [tour notebook](examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model and measuring quality, with every output saved, so you can read it right here on GitHub.
+
+## 💬 Example answer
+
+`gpt-5.6-luna` on the docs of [Kalvesta](benchmarks/kalvesta/), a company we made up for testing. The answer needs two files and cites both:
+
+```text
+Question:  How many API requests per minute can I make on the free plan, and what status
+           code do I get above that?
+
+Search:    free plan API requests per minute status code rate limit exceeded
+
+Answer:    The free Seedling plan allows 60 API requests per minute. Requests above that
+           limit receive an HTTP 429 status code, along with a Retry-After header indicating
+           how many seconds to wait. [cloud/plans.md#plan-overview] [cloud/api.md#rate-limits]
+```
+
 ## 🎯 Who is it for?
 
 Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
@@ -39,39 +93,12 @@ marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 - 🤖 **Tools for your agent:** `search`, `outline` and `read`, for your own model loop or over MCP
 - 🪶 **Light:** two dependencies, in memory or one SQLite file
 
-## 🚀 Quick start
-
-```sh
-git clone https://github.com/larswaechter/marksift.git
-cd marksift && pip install -e .
-```
-
-```python
-from marksift import Index, OpenAICompatibleEmbedder
-
-index = Index("path/to/docs")  # keyword search, no model needed
-
-for result in index.search("card settings"):
-    print(result.chunk.id, result.chunk.heading_path)
-
-# Add an embedder for hybrid search, and an index file so restarts are instant
-embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
-index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
-index.search("how long is the guarantee?")  # finds the "Warranty" section
-```
-
-Or from the command line: `marksift search path/to/docs "card settings"`.
-
-📖 **Documentation:** [larswaechter.github.io/marksift](https://larswaechter.github.io/marksift/) has guides for model loops, filters, sources, MCP and more, plus the API reference.
-
-📓 **New here?** The [tour notebook](examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model and measuring quality, with every output saved, so you can read it right here on GitHub.
-
 ## 🛠️ Use it with your model
 
 You keep your model call and loop; marksift provides the tools and runs the tool calls:
 
 ```python
-session = index.session(filters={"audience": "public"})  # only files marked `audience: public`
+session = index.session()
 tools = session.openai_tools()  # or anthropic_tools(), openai_responses_tools()
 
 # for each tool call the model makes:
@@ -81,11 +108,13 @@ messages.append({"role": "tool", "tool_call_id": call.id, "content": result.cont
 
 `openai_tools()` fits Ollama, vLLM and other servers with the Chat Completions format; OpenAI's current models take tools only through the Responses API, with `openai_responses_tools()`. The [model loop guide](https://larswaechter.github.io/marksift/guides/model-loop/) has complete loops for each.
 
+To limit what a user may see, pass a [filter](https://larswaechter.github.io/marksift/guides/filters/) on your files' frontmatter, such as `index.session(filters={"audience": "public"})`. Files without that field are then hidden.
+
 No tool loop? `index.context(question)` returns the top results, with sources, ready to add to a prompt.
 
 - 🦙 **Local model:** [examples/ollama_chat](examples/ollama_chat/) is a complete chat with Ollama.
 - 🤖 **OpenAI:** [examples/openai_responses](examples/openai_responses/) is a complete chat with the Responses API.
-- 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- marksift mcp ./docs --embedder bge-m3` (after `pip install -e ".[mcp]"`).
+- 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- marksift mcp ./docs --embedder bge-m3` ([setup](https://larswaechter.github.io/marksift/guides/mcp/)).
 
 ## 🏗️ How it works
 
@@ -144,13 +173,17 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 | Kalvesta, 91 answerable questions       |  0.71   | **0.98** |   0.95   |
 | FastAPI docs, 268 generated questions   |  0.85   |   0.78   | **0.90** |
 | The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.94** |
+| WixQA, 400 customer support questions   |  0.38   |   0.57   | **0.58** |
 | Needle test, 100 files                  |  0.58   |   0.62   | **0.68** |
+
+WixQA is scored by article instead of by the text that answers the question, so don't compare it with the others.
 
 Measure your own docs with `marksift eval`, find unanswered questions with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
 
 ## 🧑‍💻 Development
 
 ```sh
+git clone https://github.com/larswaechter/marksift.git && cd marksift
 pip install -e . --group dev
 pytest && ruff check . && ruff format --check . && mypy
 ```

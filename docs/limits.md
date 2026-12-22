@@ -16,6 +16,10 @@
 
 No. marksift keeps the index in memory or in one SQLite file. For documentation, hundreds to tens of thousands of chunks, comparing every vector takes milliseconds with numpy, which the `fast` extra installs. See [Storage](how-it-works.md#storage).
 
+### Why not just give the agent grep?
+
+For a coding agent that works in its own folder, grep is often enough. marksift is for apps that answer users: it can search by meaning, ranks the results, shows each user only what they may see, and lets you check the sources an answer cites. We have not measured the two against each other.
+
 ### Which model can I use?
 
 Any model with tool calling, for the tools; any model at all with [`context()`](guides/context.md). There are tool definitions for OpenAI's Responses API, Chat Completions servers such as Ollama and vLLM, the Anthropic API, and plain JSON Schema for everything else.
