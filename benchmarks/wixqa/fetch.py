@@ -146,6 +146,7 @@ def main() -> None:
         {
             "source": source,
             "question": row["question"],
+            "answer": row["answer"],
             "articles": [names[i] for i in row["article_ids"]],
         }
         for source, folder in (("ticket", "wixqa_expertwritten"), ("chat", "wixqa_simulated"))

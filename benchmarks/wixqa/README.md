@@ -67,6 +67,19 @@ Over all questions, with 95% bootstrap intervals:
 
 The reranker does not help here: it finds no more articles, and with vector search it ranks them worse.
 
+## Answers
+
+`answers.py` lets a model answer the questions with the tools and with one `context()` call, and checks the answers against those of Wix's experts:
+
+```sh
+python benchmarks/wixqa/answers.py --count 100 --workers 4 --index wixqa.sqlite \
+    --embedder text-embedding-3-small --embedder-url https://api.openai.com/v1
+```
+
+It uses `gpt-5.6-luna` and needs `OPENAI_API_KEY`. 100 questions cost about $0.45, checking included, once the articles are embedded. The results are on the [benchmarks page](https://larswaechter.github.io/marksift/benchmarks/#agentic-vs-classic-rag).
+
+The model that checks sees the expert's answer and its articles, but is not told which way an answer was made. With only the expert's answer, it marked answers as wrong that the articles support. Asked twice about the same 15 answers, it gave the same verdict for 13.
+
 ## License
 
 WixQA is by Wix.com AI Research, under the MIT license. The articles and questions are not in this repository.

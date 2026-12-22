@@ -40,6 +40,8 @@ With no results, the text tells the model to say it could not find the answer.
 | Questions needing two documents | Only if one search finds both | The model searches again |
 | Works with any model | Yes | Needs tool calling |
 
+On 100 real support questions, the tools gave 75% correct answers and `context()` 46%, for about a third of the cost and time. With `limit=20` and `max_tokens=12000`, `context()` reached 59%, so try higher limits before you switch. See [Agentic vs. classic RAG](../benchmarks.md#agentic-vs-classic-rag).
+
 ## Options
 
 | Option | Default | Meaning |

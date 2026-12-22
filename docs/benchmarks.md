@@ -141,6 +141,33 @@ A model answering 70 Kalvesta questions with the `search`, `outline` and `read` 
 
 The time per question depends on the hardware for local models, and on the provider's servers for hosted ones. Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer.
 
+### Agentic vs. classic RAG
+
+Is it worth letting the model search for itself? `gpt-5.6-luna` answered 100 random [WixQA questions](#real-support-questions) in three ways, with hybrid search and `text-embedding-3-small`:
+
+- **Agentic RAG:** the model uses the tools, with up to five searches.
+- **Classic RAG:** one [`context()`](guides/context.md) call with its defaults, the top 5 results.
+- **Classic RAG, large:** the same with `limit=20` and `max_tokens=12000`.
+
+**How the answers were evaluated:** `gpt-5.6-luna` also checked all 300 answers against those of Wix's experts, without being told which way an answer was made.
+
+| | Agentic RAG | Classic RAG, large | Classic RAG |
+|---|:---:|:---:|:---:|
+| Correct | **75%** | 59% | 46% |
+| Partly correct | 21% | 29% | 36% |
+| Wrong | **4%** | 12% | 17% |
+| Said that the docs don't answer it | 0% | 0% | 1% |
+| Searches per question | 2.4 | 1 | 1 |
+| Median seconds per question | 8.6 | 3.6 | **3.2** |
+| Input / output tokens per question | 5,619 / 424 | 3,230 / 263 | **886 / 212** |
+| Model cost per 1,000 questions | $1.22 | $0.96 | **$0.43** |
+
+*Measured on December 22, 2026, at [`8cbe151`](https://github.com/larswaechter/marksift/commit/8cbe1513aa1ff44b5214ac1ac1bf2d4230ff4528), with `benchmarks/wixqa/answers.py`. Prices of December 2026.*
+
+The agent answered 29 percentage points more questions correctly than classic RAG (95% interval 18 to 40), for about three times the cost and time. More results alone also helped: large classic RAG gained 13 points (4 to 21).
+
+**The lead over large classic RAG is probably smaller than the 16 points in the table** (7 to 26). The model checked its own answers, and the agent's were longer. A second look at 14 of the 28 questions where only one of the two was marked correct: the agent was ahead in 12, but in 5 of these both answers were about equally good. This is one model on one set of support articles, so [compare both on your own questions](guides/context.md#context-or-tools).
+
 ### Unanswerable questions
 
 30 separate Kalvesta questions have no answer in the docs, most with a tempting wrong one nearby: the docs give the colour of the visitor badge for one office, and the question asks about another. `gpt-5.6-luna` answered them with hybrid search, up to twice each, and we read every answer:

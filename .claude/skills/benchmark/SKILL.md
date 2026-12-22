@@ -37,6 +37,7 @@ Never download a model: ask the user to run `ollama pull` or the Hugging Face do
 | Fusion | add `--fusion rrf` |
 | Needle test | `python benchmarks/needle.py --sizes 100 --embedder bge-m3` |
 | Real support questions | `python benchmarks/wixqa/evaluate.py --embedder bge-m3 --index FILE` |
+| Agentic vs. classic RAG | `python benchmarks/wixqa/answers.py --count 100 --workers 4 --embedder text-embedding-3-small --embedder-url https://api.openai.com/v1 --index FILE --output FILE` (paid, about $0.45) |
 | Speed and memory | `python benchmarks/speed.py <docs folders>`, with nothing else running; `--dimensions 1024` for the memory of vectors |
 | Agents | `python benchmarks/agent.py benchmarks/kalvesta --embedder bge-m3 --output FILE`, `python benchmarks/claude_code.py benchmarks/kalvesta --embedder bge-m3 --index FILE --output FILE` |
 

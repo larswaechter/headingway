@@ -93,6 +93,26 @@ Preload is what the single-search mode does at the full answer level. For develo
   - **The model sometimes settles too early.** When the top 5 missed the evidence on The Turing Way (21 questions), it answered without another search in 38% of the cases. Evidence was found only without preloading for 8 questions, and only with it for 3. Read by hand, most of those 8 answers were still right from other passages; about three were worse. The one Kalvesta question behind the drop to 0.96 was answered correctly from another section. The benefit is speed and cost, not quality, so preloading stays optional. Weaker models are not measured, but a single try points the same way: with keyword search and 3 preloaded results, `qwen3:8b` said the docs do not mention the hub's weight; without preloading it searched and found it.
   - **It did not make the model guess (2026-12-22).** 30 questions Kalvesta's docs cannot answer (`unanswerable.yaml`), most with a tempting wrong answer nearby, `gpt-5.6-luna`, hybrid search with `bge-m3`, up to 2 runs each, answers read by hand. The model said that it is not documented in 54 of 55 runs with tools only and in 54 of 54 with preloading, with 3.0 → 1.6 tool calls and a median of 7.1 → 5.3 s. The one wrong answer gave a made-up "Harvest" plan the limit of the Grower plan. It cited the right section, so the citation check cannot catch it. One strong model on a small, tidy corpus, with questions and verdicts from the same author; small models are not measured. Measured with a script outside the repository. After a review, three questions were replaced (one was already in `questions.yaml`, one reworded another, one could be answered from the docs), so the result belongs to the original 30.
 
+### Agentic vs. classic RAG
+
+Measured on 2026-12-22 with `benchmarks/wixqa/answers.py`: 100 random WixQA questions, `gpt-5.6-luna` answering and checking, hybrid search with `text-embedding-3-small`.
+
+| | Agentic RAG | Classic RAG, large | Classic RAG |
+|---|:---:|:---:|:---:|
+| Correct | **75%** | 59% | 46% |
+| Partly correct | 21% | 29% | 36% |
+| Wrong | **4%** | 12% | 17% |
+| Said that the docs don't answer it | 0% | 0% | 1% |
+| Searches per question | 2.4 | 1 | 1 |
+| Median seconds per question | 8.6 | 3.6 | **3.2** |
+| Input / output tokens per question | 5,619 / 424 | 3,230 / 263 | **886 / 212** |
+| Model cost per 1,000 questions | $1.22 | $0.96 | **$0.43** |
+
+- Correct answers, with 95% bootstrap intervals: agent minus classic RAG +0.29 [0.18, 0.40], agent minus large +0.16 [0.07, 0.26], large minus classic RAG +0.13 [0.04, 0.21].
+- **It is not only finding more.** Large classic RAG received an article WixQA names for 88% of the questions, the agent for 82%, classic RAG for 71%.
+- **The lead over large is probably overstated.** A second look at 14 of the 28 questions where only one of the two was marked correct: the agent was ahead in 12, 7 of them clearly, 5 about equal. On the 49 questions where its answer was at most 20% longer, it was correct in 36, large in 33.
+- The defaults of `context()` were not changed: one model on one corpus, and 20 results cost more than twice as much.
+
 ## Chatbot requirements
 
 | Need | Design |

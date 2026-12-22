@@ -7,6 +7,7 @@ Scripts that measure retrieval and answer quality. They pin their settings, so r
 | `needle.py` | Finding planted facts by heading depth, position, question wording, and across two files | No |
 | `questions.py` | Questions over a corpus, by kind of question: recall@k, hit rate, MRR | No |
 | `wixqa/evaluate.py` | Real customer support questions over 6,221 help articles: recall@k, MRR | No |
+| `wixqa/answers.py` | Answers of the agent and of classic RAG to the same support questions, checked against expert answers | OpenAI model |
 | `speed.py` | Indexing speed, search time and peak memory for any markdown folders | No |
 | `generate_questions.py` | Writes a question set for any markdown folder, for `questions.py` | Chat model |
 | `agent.py` | A model answering through the full tool loop: evidence found, citations, searches | Chat model (Ollama or OpenAI) |
