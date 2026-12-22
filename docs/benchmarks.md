@@ -155,12 +155,12 @@ The version of marksift each result belongs to. Later commits can change the num
 
 | Result | Commit | Date |
 |---|---|---|
-| Retrieval: Kalvesta, FastAPI, The Turing Way | [`b1c44a3`](https://github.com/larswaechter/marksift/commit/b1c44a3e113531b4b56982a047599cc84c47af7a) | 2026-12-22 |
+| Retrieval: Kalvesta, FastAPI, The Turing Way | [`a54d4cc`](https://github.com/larswaechter/marksift/commit/a54d4cc208204d389d2933158b27694a2b153edf) | 2026-12-22 |
 | Retrieval: needle test | [`2dc4272`](https://github.com/larswaechter/marksift/commit/2dc4272e01fa7af6c05d803e5503220029fc97ec) | 2026-12-22 |
 | Real support questions: `bge-m3`, `text-embedding-3-small` | [`869b830`](https://github.com/larswaechter/marksift/commit/869b830e06b91c7e27b8643f3ebe85ffc6d68e9c) | 2026-12-22 |
 | Real support questions: `text-embedding-3-large` | [`b238e9f`](https://github.com/larswaechter/marksift/commit/b238e9f5e98792be8e79ad88764bd264dbff4492) | 2026-12-22 |
-| Embedder comparison | [`b1c44a3`](https://github.com/larswaechter/marksift/commit/b1c44a3e113531b4b56982a047599cc84c47af7a) | 2026-12-22 |
-| Reranking: our own question sets | [`b1c44a3`](https://github.com/larswaechter/marksift/commit/b1c44a3e113531b4b56982a047599cc84c47af7a) | 2026-12-22 |
+| Embedder comparison | [`a54d4cc`](https://github.com/larswaechter/marksift/commit/a54d4cc208204d389d2933158b27694a2b153edf) | 2026-12-22 |
+| Reranking: our own question sets | [`a54d4cc`](https://github.com/larswaechter/marksift/commit/a54d4cc208204d389d2933158b27694a2b153edf) | 2026-12-22 |
 | Reranking: real support questions | [`fe2eaf1`](https://github.com/larswaechter/marksift/commit/fe2eaf1f008b15da48c55087e0be3b38f129971a) | 2026-12-22 |
 | Decision models | [`ff4993f`](https://github.com/larswaechter/marksift/commit/ff4993fca39caf4028b8efa286cc15ebbaeb8b65) | 2026-12-22 |
 | Agents | [`df51f2d`](https://github.com/larswaechter/marksift/commit/df51f2d9d140fa135eb0c81669f297a4d9dcf2ba) | 2026-12-21 |
@@ -168,4 +168,4 @@ The version of marksift each result belongs to. Later commits can change the num
 | Indexing speed and memory | [`8571fec`](https://github.com/larswaechter/marksift/commit/8571fec859fe3b82bb412850c12b5b9547d9e3fc) | 2026-12-21 |
 | Memory with an embedder | [`545cc89`](https://github.com/larswaechter/marksift/commit/545cc899e01c981db58713cf8b0a6234e57055ee) | 2026-12-21 |
 
-FastAPI's and The Turing Way's chunk counts are from `b1c44a3`.
+FastAPI's and The Turing Way's chunk counts are from `a54d4cc`.
