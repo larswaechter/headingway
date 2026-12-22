@@ -1,6 +1,11 @@
 <div align="center">
 
-# headingway
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="headingway" height="64">
+  </picture>
+</h1>
 
 **Agentic RAG over your markdown files.**<br>
 A Python library that gives your AI app tools to search, browse and read your docs, and cite their sources.<br>It works with the model and loop you already have.

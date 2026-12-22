@@ -50,7 +50,8 @@ nav = [
 
 [project.theme]
 language = "en"
-custom_dir = "overrides"  # page titles and link previews
+custom_dir = "overrides"  # page titles, link previews and the logo
+favicon = "assets/favicon.svg"
 features = [
   "content.action.edit",
   "content.code.annotate",
