@@ -7,6 +7,8 @@ import json
 import os
 import sqlite3
 import sys
+import warnings
+from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
@@ -15,7 +17,7 @@ from . import __version__
 from .embeddings import EmbeddingError, OpenAICompatibleEmbedder
 from .evaluation import RetrievalReport, evaluate_retrieval, load_cases
 from .evaluation.metrics import _unfindable
-from .filters import Filter
+from .filters import FRONTMATTER_ERROR, Filter
 from .index import FUSIONS, Index
 from .models import Chunk
 from .rerankers import SentenceTransformerReranker
@@ -23,6 +25,8 @@ from .search import SEARCH_MODES
 from .sources import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, FileSource, FolderSource
 
 PREVIEW_LINES = 3
+CHECK_LINES = 10  # findings listed per problem
+LONG_SECTION_CHUNKS = 4
 SERVERS = {"openai": "https://api.openai.com/v1", "ollama": "http://localhost:11434/v1"}
 
 
@@ -110,6 +114,16 @@ def _parser() -> argparse.ArgumentParser:
     chunks.add_argument("--document", metavar="NAME", help="only chunks of this document")
     chunks.add_argument("--full", action="store_true", help="show full chunk text")
     chunks.set_defaults(handler=_chunks)
+
+    check = commands.add_parser(
+        "check", parents=[common], help="find files and sections that search or citations miss"
+    )
+    check.add_argument(
+        "--all",
+        action="store_true",
+        help=f"list everything found, not only the first {CHECK_LINES} per problem",
+    )
+    check.set_defaults(handler=_check)
 
     search = commands.add_parser(
         "search", parents=[common], help="show what a query finds, with scores"
@@ -271,6 +285,74 @@ def _chunks(args: argparse.Namespace, out: TextIO) -> int:
         print(f"{chunk.id}  lines {chunk.lines}  {chunk.token_count} tokens", file=out)
         _print_body(chunk, out, full=args.full)
     return 0
+
+
+def _check(args: argparse.Namespace, out: TextIO) -> int:
+    index = _index(args)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message=".*; metadata ignored")  # listed below
+        index.refresh()
+    sections = index.sections()
+    chunks = Counter(c.section_id for c in index.chunks())
+    names = [s.document for s in sections if s.level == 0]  # each document starts with one
+    if not names and not index.info().skipped:
+        raise ValueError(f"No markdown files found in {args.path}")
+
+    skipped = [f"{item.name}: {item.reason}" for item in index.info().skipped]
+    documents = [d for name in names if (d := index.document(name))]
+    broken = [
+        f"{d.name}: {d.metadata[FRONTMATTER_ERROR]}"
+        for d in documents
+        if FRONTMATTER_ERROR in d.metadata
+    ]
+    with_text = {s.document for s in sections if chunks[s.id]}
+    empty = [name for name in names if name not in with_text]
+    long = [
+        f"{s.id}: {chunks[s.id]} chunks, lines {s.start_line}-{s.end_line}"
+        for s in sorted(sections, key=lambda s: -chunks[s.id])
+        if chunks[s.id] > LONG_SECTION_CHUNKS
+    ]
+    same: dict[tuple[str, tuple[str, ...]], list[str]] = {}
+    for s in sections:
+        if s.level > 0:
+            same.setdefault((s.document, s.heading_path), []).append(str(s.start_line))
+    repeated = [
+        f"{document}: {' > '.join(path)}, lines {', '.join(lines)}"
+        for (document, path), lines in same.items()
+        if len(lines) > 1
+    ]
+
+    print(f"Documents checked: {len(names)}", file=out)
+    for title, advice, found in [
+        ("Files not indexed", "Search cannot find them.", skipped),
+        (
+            "Broken frontmatter",
+            "It is ignored, and filters on its fields hide the document.",
+            broken,
+        ),
+        ("Documents without text", "Search cannot find them.", empty),
+        (
+            f"Sections of more than {LONG_SECTION_CHUNKS} chunks",
+            "A citation points to the whole section. Subheadings make it more precise.",
+            long,
+        ),
+        (
+            "Repeated headings in a document",
+            "Readers and models cannot tell these sections apart by their headings.",
+            repeated,
+        ),
+    ]:
+        if not found:
+            continue
+        print(f"\n{title}: {len(found)}\n{advice}", file=out)
+        shown = found if args.all else found[:CHECK_LINES]
+        for line in shown:
+            print(f"  {line}", file=out)
+        if len(shown) < len(found):
+            print(f"  ... {len(found) - len(shown)} more, see --all", file=out)
+    if not any([skipped, broken, empty, long, repeated]):
+        print("No problems found.", file=out)
+    return 1 if skipped or broken else 0
 
 
 def _search(args: argparse.Namespace, out: TextIO) -> int:

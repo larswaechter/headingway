@@ -139,6 +139,7 @@ Path("docs/manual.md").write_text(markdown, encoding="utf-8")
 
 - **Plain text extraction is not enough.** In our test, MarkItDown turned the headings of a PDF into normal text, so the whole file became one section.
 - **Check the result** with `marksift chunks docs --document manual.md`, above all the headings and tables.
+- **Check all files at once** with [`marksift check docs`](../reference/cli.md#marksift-check). It lists files without text and very long sections, where the conversion may have lost the headings.
 - **Citations name a heading, not a page,** because page numbers are lost.
 
 ## Refresh the index

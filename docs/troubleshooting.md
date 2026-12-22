@@ -4,6 +4,7 @@ Start with the command line, which shows what is in the index without a model:
 
 ```sh
 marksift info docs                        # documents, metadata fields, skipped files
+marksift check docs                       # files and sections with problems
 marksift chunks docs --document setup.md  # how a file was split
 marksift search docs "reset the hub"      # what a query finds
 ```
@@ -14,7 +15,7 @@ marksift search docs "reset the hub"      # what a query finds
 - **The type differs.** `version: 2` in frontmatter is a number, so `{"version": "2"}` does not match it. See [Operators](guides/filters.md#operators).
 - **The query contains quotes.** Quoted words must appear in the text. Remove the quotes.
 - **Keyword search needs the same word form:** "refund" does not find "Refunds". Add an [embedder](guides/search.md#embedders).
-- **The file is not in the index.** Only `.md` files are read by default; [convert other formats](guides/sources.md#other-file-formats) first. Files that could not be read are listed under *Skipped*, and in `index.info().skipped`.
+- **The file is not in the index.** Only `.md` files are read by default; [convert other formats](guides/sources.md#other-file-formats) first. [`marksift check`](reference/cli.md#marksift-check) lists files that could not be read, and so does `index.info().skipped`.
 
 ## New content does not show up
 

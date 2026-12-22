@@ -698,6 +698,10 @@ Retrieval and answers are measured separately, to show which part caused a failu
 
 `marksift eval PATH QUESTIONS` brings the retrieval metrics to the command line, with an embedder for all search modes side by side. It warns about evidence that is in no chunk the question's filters allow: a typo there would look like a failed search. `--min-recall` sets a pass mark for CI: below it, the exit code is 1 (2 stays for errors). It judges the last measured mode, hybrid with an embedder, since that is what the app uses. Without it, scores do not change the exit code.
 
+### Problems in the docs
+
+`marksift check PATH` (2026-12-22) lists problems in the docs themselves: files that were not indexed, broken frontmatter, documents without text, sections of more than 4 chunks and repeated headings in a document. Only the first two set exit code 1, because they hide content by mistake; the others are often intended. Found in real docs: 29 documents without text, 21 long sections and 319 repeated headings in WixQA (6,221 articles); 1, 15 and 2 in The Turing Way (489 files). How much long sections or repeated headings cost in search quality was not measured, so the texts do not claim it.
+
 ### Corpora
 
 - **Real markdown docs** whose license allows reuse (for example Kubernetes or FastAPI docs). Check each license before adding anything to the repository.

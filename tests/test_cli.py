@@ -44,6 +44,39 @@ def test_chunks(docs, capsys):
     assert "faq.md" not in out
 
 
+def test_check_lists_problems_in_the_docs(docs, capsys):
+    (docs / "broken.md").write_text("---\ntags: [\n---\n# Broken\n\nText.\n")
+    (docs / "title.md").write_text("---\nlang: en\n---\n# Only a title\n")
+    words = "\n\n".join(f"Sentence number {n} about the hub." for n in range(400))
+    (docs / "long.md").write_text(f"# Long\n\n{words}\n\n## Short\n\nText.\n")
+    (docs / "twice.md").write_text("# A\n\n## Limits\n\nOne.\n\n## Limits\n\nTwo.\n")
+    code, out, err = run(capsys, "check", docs)
+    assert (code, err) == (1, "")  # no second report of the frontmatter as a warning
+    assert out.startswith("Documents checked: 6\n")
+    assert "Files not indexed: 1\n" in out and "  bad.md: not valid UTF-8\n" in out
+    assert "Broken frontmatter: 1\n" in out and "  broken.md: invalid YAML" in out
+    assert "Documents without text: 1\n" in out and "  title.md\n" in out
+    assert "Sections of more than 4 chunks: 1\n" in out and "  long.md#long: " in out
+    assert "Repeated headings in a document: 1\n" in out
+    assert "  twice.md: A > Limits, lines 3, 7\n" in out
+
+
+def test_check_exit_code_and_length(tmp_path, capsys):
+    (tmp_path / "good.md").write_text("# Good\n\nText.\n")
+    assert run(capsys, "check", tmp_path) == (0, "Documents checked: 1\nNo problems found.\n", "")
+    for n in range(12):
+        (tmp_path / f"title{n:02}.md").write_text("# Only a title\n")
+    code, out, _ = run(capsys, "check", tmp_path)
+    assert code == 0  # hints do not fail a CI run
+    assert "title09.md\n  ... 2 more, see --all\n" in out and "title10.md" not in out
+    assert "title11.md" in run(capsys, "check", tmp_path, "--all")[1]
+
+
+def test_check_without_markdown_files_is_an_error(tmp_path, capsys):
+    code, _, err = run(capsys, "check", tmp_path)
+    assert code == 2 and "No markdown files found" in err
+
+
 def test_search_with_scores_and_filter(docs, capsys):
     code, out, _ = run(capsys, "search", docs, "settings", "--filter", "tags=cards")
     assert code == 0

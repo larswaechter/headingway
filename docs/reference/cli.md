@@ -5,6 +5,7 @@ The `marksift` command inspects and searches a folder or file, measures search q
 ```sh
 marksift info PATH                 # documents, chunks and metadata in the index
 marksift chunks PATH               # list the stored chunks
+marksift check PATH                # find files and sections that search or citations miss
 marksift search PATH QUERY         # show what a query finds, with scores
 marksift eval PATH QUESTIONS       # measure how often search finds the answers
 marksift mcp PATH                  # serve search, outline and read to MCP clients
@@ -43,6 +44,24 @@ Counts of documents, sections, chunks and tokens, the store and embedder, files 
 |---|---|
 | `--document NAME` | Only chunks of this document |
 | `--full` | Show the full chunk text |
+
+## `marksift check`
+
+Finds problems in the docs themselves:
+
+| Problem | Why it matters |
+|---|---|
+| Files not indexed, such as broken links or text that is not UTF-8 | Search cannot find them |
+| Broken frontmatter | It is ignored, and [filters](../guides/filters.md) on its fields hide the document |
+| Documents without text, such as only a heading | Search cannot find them |
+| Sections of more than 4 chunks, about 2,000 tokens by default | A citation points to the whole section. Subheadings make it more precise |
+| Repeated headings in a document | Readers and models cannot tell these sections apart by their headings |
+
+| Option | Meaning |
+|---|---|
+| `--all` | List everything found, not only the first 10 per problem |
+
+The exit code is 1 if files were not indexed or frontmatter is broken, so you can run it in the CI of your docs. The other problems are hints and don't change it.
 
 ## `marksift search`
 
