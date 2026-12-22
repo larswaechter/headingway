@@ -19,9 +19,9 @@ A Python library that gives your AI app tools to search, browse and read your do
 
 Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
 
-- 🔒 Your app decides what each user may see, and the model cannot widen it
-- 📎 Every result comes with its source, so answers can cite it and your app can link to it
-- 🏠 Any model and embedder, including local ones
+- 🔒 **Your app decides what each user may see**, and the model cannot widen it
+- 📎 **Answers you can trace:** every result comes with its source, and marksift spots citations to sources the model never received
+- 📏 **Measured, not guessed:** `marksift eval` shows how often search finds the right section in your own docs
 
 ## 💡 What is agentic RAG?
 
@@ -34,7 +34,8 @@ marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 ## ✨ Features
 
 - 📂 **Markdown first:** chunks follow your headings; tables, code blocks and frontmatter stay intact
-- 🔤 **Keyword, vector or hybrid search** with any embedder, local or hosted
+- 🔤 **Keyword, vector or hybrid search**
+- 🏠 **Any model and embedder**, including local ones
 - 🤖 **Tools for your agent:** `search`, `outline` and `read`, for your own model loop or over MCP
 - 🪶 **Light:** two dependencies, in memory or one SQLite file
 

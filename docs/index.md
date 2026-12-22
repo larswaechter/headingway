@@ -10,8 +10,8 @@
 Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
 
 - **Your app decides what each user may see**, and the model cannot widen it.
-- **Every result comes with its source**, so answers can cite it and your app can link to it.
-- **Any model and embedder**, including local ones.
+- **Answers you can trace:** every result comes with its source, and marksift spots citations to sources the model never received.
+- **Measured, not guessed:** `marksift eval` shows how often search finds the right section in your own docs.
 
 marksift is a library, not a framework: your app keeps the model, the prompt and the loop. marksift indexes the docs, provides the tools and runs the tool calls.
 
@@ -26,7 +26,8 @@ marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 ## Features
 
 - **Markdown first:** chunks follow your headings; tables, code blocks and frontmatter stay intact.
-- **Keyword, vector or hybrid search** with any embedder, local or hosted, and optional reranking.
+- **Keyword, vector or hybrid search**, with optional reranking.
+- **Any model and embedder**, including local ones.
 - **Citations:** every result carries a reference to its section, so answers can link to their sources.
 - **Tools for your agent:** `search`, `outline` and `read`, for your own model loop or over MCP.
 - **Access control with filters** on frontmatter and paths, which the model can narrow but never widen.
