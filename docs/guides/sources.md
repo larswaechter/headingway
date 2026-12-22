@@ -44,6 +44,7 @@ source = TextSource(
     {"faq/cards.md": "# Cards\n\n...", "faq/refunds.md": "# Refunds\n\n..."},
     metadata={"faq/cards.md": {"audience": "public", "product": "cards"}},
 )
+
 index = Index(source)
 ```
 
@@ -68,6 +69,7 @@ class HelpCenterSource:
             if article.body is None:
                 yield SkippedDocument(article.slug, "no body")
                 continue
+
             yield Document(
                 name=f"help/{article.slug}.md",
                 text=article.body,
@@ -87,6 +89,7 @@ The index loads its sources on first use. Call `refresh()` after documents chang
 ```python
 report = index.refresh()
 print(report.added, report.changed, report.removed)
+
 for skipped in report.skipped:
     print(skipped.name, skipped.reason)
 ```

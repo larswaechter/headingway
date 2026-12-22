@@ -64,8 +64,9 @@ Quote phrases for exact matches: `marksift search docs '"ERR_402"'`.
 | `--mode MODE` | Measure only `keyword`, `vector` or `hybrid` |
 | `--by LABEL` | Also split the results by this label (repeatable). Questions without it are shown as `(none)` |
 | `--failures` | List the questions whose evidence was not found, by the measured mode or, with several, by hybrid search |
+| `--min-recall R` | Exit with 1 if recall@k is below `R` (0 to 1), for the same mode as `--failures`. For CI |
 
-It warns on stderr about evidence that is in no chunk the question's `filters` allow, usually a typo in the questions. The exit code is 0 whatever the scores are.
+It warns on stderr about evidence that is in no chunk the question's `filters` allow, usually a typo in the questions. Low scores don't change the exit code unless you set `--min-recall`.
 
 ## `marksift mcp`
 

@@ -46,6 +46,16 @@ kind: paraphrase             24  0.46 / 0.30  0.96 / 0.81  0.88 / 0.77
 
 This is our own test set, Kalvesta, shortened. Without `--embedder`, only keyword search is measured. Add `--failures` to list the questions whose evidence was not found, with the sections search returned instead. If no chunk the question may find contains the evidence, usually because of a typo, the command warns you. Use the same embedder, chunk and reranker settings as your app; see the [CLI reference](../reference/cli.md#marksift-eval).
 
+### In CI
+
+With `--min-recall`, the command exits with 1 when recall is too low, so a CI run fails when a change to your docs or settings makes search worse:
+
+```sh
+marksift eval docs questions.yaml --min-recall 0.9
+```
+
+The limit applies to hybrid search if you pass an embedder, otherwise to keyword search; `--mode` picks another one. Set it a little below your current score.
+
 ### From Python
 
 ```python
@@ -54,6 +64,7 @@ from marksift.evaluation import evaluate_retrieval, load_cases
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("docs", embedder=embedder, index_path="docs.sqlite")
+
 cases = load_cases("questions.yaml")
 
 for mode in ["keyword", "vector", "hybrid"]:
@@ -119,6 +130,7 @@ docs = [d for d in FolderSource("docs").documents() if isinstance(d, Document)]
 needles = plant_needles(docs, repeat=3)  # 4 depths x 3 positions x 3, two questions each
 
 index = Index(TextSource({d.name: d.text for d in needles.documents}), embedder=embedder)
+
 report = evaluate_retrieval(index, needles.cases)
 print(report.summary("wording", "depth", "position"))
 ```

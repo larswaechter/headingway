@@ -1,6 +1,6 @@
 # 🦙 Chat with your docs through Ollama
 
-A complete chat over a markdown folder with a local model, in about 130 lines. Nothing leaves your machine.
+A complete chat over a markdown folder with a local model, in about 140 lines. Nothing leaves your machine.
 
 It shows the main way to use marksift: **your code keeps the model call and the loop**, and marksift provides the tools and runs the model's tool calls. Ollama speaks the OpenAI Chat Completions format, so the example uses the `openai` package; LM Studio, vLLM and other OpenAI-compatible servers work the same way.
 
@@ -56,6 +56,7 @@ Each `->` line is a tool call the model made. The reference in square brackets i
 | `--base-url` | `http://localhost:11434/v1` | OpenAI-compatible server for both models |
 | `--max-steps` | `6` | Model calls per question. The last one gets no tools, so the model has to answer |
 | `--max-searches` | `5` | Searches per question |
+| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preloading the first results](https://larswaechter.github.io/marksift/guides/model-loop/#preloading-the-first-results) |
 | `--no-outline` | off | Offer only the `search` and `read` tools |
 | `-v`, `--verbose` | off | Print what each tool returned |
 
@@ -75,6 +76,7 @@ For each question, `ask()`:
 
 - **Slow answers:** how long a local model takes depends on the hardware; most of the time goes into thinking. Smaller models are faster but call tools less reliably.
 - **Questions with two parts** ("What does BL-307 mean, and which firmware raised the limit?") sometimes get only one search, and the model then says the second part is missing. Larger models search more thoroughly. Run with `-v` to see what the tools returned.
+- **Preloading with small models:** with `--preload`, a small model may say the docs don't cover a question instead of searching again. If that happens, leave it off.
 - **Follow-up questions:** each question has its own session. If the model repeats a source from an earlier answer without looking it up again, you get the `!!` warning too.
 - **Restarts re-embed everything:** the example keeps the index in memory. For large folders, pass `index_path="docs.sqlite"` to `Index` in the script, so restarts only embed changed files.
 - **Other servers:** set `--base-url`, for example `http://localhost:1234/v1` for LM Studio. For the OpenAI API, also change the `api_key` in the script.

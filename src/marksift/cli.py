@@ -143,6 +143,12 @@ def _parser() -> argparse.ArgumentParser:
     evaluate.add_argument(
         "--failures", action="store_true", help="list the questions whose evidence was not found"
     )
+    evaluate.add_argument(
+        "--min-recall",
+        type=float,
+        metavar="R",
+        help="exit with 1 if recall is below this, from 0 to 1, e.g. to fail a CI run",
+    )
     evaluate.set_defaults(handler=_eval)
 
     mcp = commands.add_parser(
@@ -277,6 +283,8 @@ def _search(args: argparse.Namespace, out: TextIO) -> int:
 
 
 def _eval(args: argparse.Namespace, out: TextIO) -> int:
+    if args.min_recall is not None and not 0 <= args.min_recall <= 1:
+        raise ValueError("--min-recall must be between 0 and 1")
     cases = load_cases(args.questions)
     scored = sum(bool(case.evidence) for case in cases)
     if not scored:
@@ -304,6 +312,15 @@ def _eval(args: argparse.Namespace, out: TextIO) -> int:
             f"evidence {evidence!r}, so no search can find it",
             file=sys.stderr,
         )
+
+    recall = reports[modes[-1]].recall_at_k
+    if args.min_recall is not None and recall < args.min_recall:
+        print(
+            f"marksift: recall@{args.k} of {modes[-1]} search is {recall:.3f}, "
+            f"below --min-recall {args.min_recall:g}",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 

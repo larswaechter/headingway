@@ -40,6 +40,7 @@ async def refresh_every(seconds: float) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await index.arefresh()  # load before the first request
+
     task = asyncio.create_task(refresh_every(300))
     yield
     task.cancel()
@@ -68,6 +69,7 @@ async def ask(question: Question, user: dict = Depends(current_user)) -> dict:
     session = index.session(filters=filters_for(user), timeout=30)
     tools = session.openai_responses_tools()
     items: list = [{"role": "user", "content": question.text}]
+
     for step in range(6):
         response = await client.responses.create(
             model="gpt-5.6-luna",
@@ -75,15 +77,18 @@ async def ask(question: Question, user: dict = Depends(current_user)) -> dict:
             input=items,
             **({} if step == 5 else {"tools": tools}),
         )
+
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls:
             return {"answer": response.output_text}
+
         items += response.output
         for call in calls:
             result = await session.aexecute(call.name, call.arguments)
             items.append(
                 {"type": "function_call_output", "call_id": call.call_id, "output": result.content}
             )
+
     return {"answer": "No answer within the step limit."}
 ```
 
@@ -123,6 +128,7 @@ Searches keep answering from the current index while a refresh embeds new chunks
 
     index_file = Path(tempfile.mkdtemp()) / "docs.sqlite"
     shutil.copy("docs.sqlite", index_file)
+
     index = Index("docs", embedder=embedder, index_path=index_file)
     ```
 

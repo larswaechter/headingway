@@ -28,10 +28,14 @@ def ask(
 ) -> str:
     session = index.session(max_searches=args.max_searches, outline_tool=not args.no_outline)
     tools = session.openai_tools()
+    context = session.context(question, limit=args.preload, history=history)  # 0: off, empty
+    if context.refs:
+        print(f"  -> preloaded {', '.join(context.refs)}")
+    prompt = f"{context.text}\n\nQuestion: {question}" if context.text else question
     messages = [
         {"role": "system", "content": DEFAULT_INSTRUCTIONS},
         *history,
-        {"role": "user", "content": question},
+        {"role": "user", "content": prompt},
     ]
     for step in range(args.max_steps):
         last_step = step == args.max_steps - 1
@@ -84,6 +88,9 @@ def main() -> None:
     parser.add_argument("--base-url", default="http://localhost:11434/v1")
     parser.add_argument("--max-steps", type=int, default=6, help="model calls per question")
     parser.add_argument("--max-searches", type=int, default=5)
+    parser.add_argument(
+        "--preload", type=int, default=0, metavar="N", help="give the model the top N results first"
+    )
     parser.add_argument("--no-outline", action="store_true", help="offer only search and read")
     parser.add_argument("-v", "--verbose", action="store_true", help="print tool results")
     parser.add_argument("--embedder", metavar="MODEL", help="Ollama embedding model, e.g. bge-m3")

@@ -51,6 +51,7 @@ from marksift import Index, OpenAICompatibleEmbedder, SearchLog
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("docs", embedder=embedder, capture_content=True)
+
 log = SearchLog("searches.jsonl")  # optional file, in JSON Lines
 index.on_event(log)
 
@@ -101,8 +102,10 @@ info = index.info()
 print(info.documents, info.chunks, info.metadata)  # metadata: fields and common values
 
 doc = index.document("setup.md")  # text and metadata, or None
+
 for section in index.sections("setup.md"):  # the heading tree
     print("  " * section.level, section.title, section.id)
+
 for chunk in index.chunks("setup.md"):  # exactly what search sees
     print(chunk.id, chunk.token_count, chunk.heading_path)
 

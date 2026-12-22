@@ -1,6 +1,6 @@
 # Chat with your docs through OpenAI
 
-A complete chat over a markdown folder with OpenAI's current models, in about 100 lines.
+A complete chat over a markdown folder with OpenAI's current models, in about 120 lines.
 
 It shows the main way to use marksift: **your code keeps the model call and the loop**, and marksift provides the tools and runs the model's tool calls. OpenAI's current models accept tools only through the **Responses API**, so the tool definitions come from `session.openai_responses_tools()`. For Ollama and other servers with the older Chat Completions format, see [ollama_chat](../ollama_chat/).
 
@@ -64,6 +64,7 @@ Each `->` line is a tool call the model made. The references in square brackets 
 | `--index` | none | Keep the index in this SQLite file, so restarts only embed changed files |
 | `--max-steps` | `6` | Model calls per question. The last one gets no tools, so the model has to answer |
 | `--max-searches` | `5` | Searches per question |
+| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preloading the first results](https://larswaechter.github.io/marksift/guides/model-loop/#preloading-the-first-results) |
 | `-v`, `--verbose` | off | Print what each tool returned |
 
 ## How it works

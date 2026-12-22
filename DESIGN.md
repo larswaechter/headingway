@@ -89,7 +89,7 @@ Preload is what the single-search mode does at the full answer level. For develo
     | Input tokens | 1,653 → 1,175 | 3,680 → 2,967 |
     | Median time | 3.3 s → 1.4 s | 3.6 s → 1.6 s |
 
-  - **The model sometimes settles too early.** When the top 5 missed the evidence on The Turing Way (21 questions), it answered without another search in 38% of the cases. Evidence was found only without preloading for 8 questions, and only with it for 3. Read by hand, most of those 8 answers were still right from other passages; about three were worse. The one Kalvesta question behind the drop to 0.96 was answered correctly from another section. The benefit is speed and cost, not quality, so preloading stays optional. Not measured: weaker models.
+  - **The model sometimes settles too early.** When the top 5 missed the evidence on The Turing Way (21 questions), it answered without another search in 38% of the cases. Evidence was found only without preloading for 8 questions, and only with it for 3. Read by hand, most of those 8 answers were still right from other passages; about three were worse. The one Kalvesta question behind the drop to 0.96 was answered correctly from another section. The benefit is speed and cost, not quality, so preloading stays optional. Weaker models are not measured, but a single try points the same way: with keyword search and 3 preloaded results, `qwen3:8b` said the docs do not mention the hub's weight; without preloading it searched and found it.
 
 ## Chatbot requirements
 
@@ -609,7 +609,7 @@ Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Pyt
 
 Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality and comparisons with other libraries follow once the `Assistant` exists.
 
-`marksift eval PATH QUESTIONS` brings the retrieval metrics to the command line, with an embedder for all search modes side by side. It warns about evidence that is in no chunk the question's filters allow: a typo there would look like a failed search. It has no pass mark; the exit code is 0 whatever the scores are.
+`marksift eval PATH QUESTIONS` brings the retrieval metrics to the command line, with an embedder for all search modes side by side. It warns about evidence that is in no chunk the question's filters allow: a typo there would look like a failed search. `--min-recall` sets a pass mark for CI: below it, the exit code is 1 (2 stays for errors). It judges the last measured mode, hybrid with an embedder, since that is what the app uses. Without it, scores do not change the exit code.
 
 ### Corpora
 

@@ -7,6 +7,7 @@ from marksift import Index
 
 index = Index("docs")
 question = "How long is the warranty on the hub?"
+
 context = index.context(question)  # add filters=... to limit what this user may see
 
 messages = [

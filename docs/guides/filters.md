@@ -7,6 +7,7 @@ from marksift import Index
 
 index = Index("docs")
 index.search("refunds", filters={"tags": {"any": ["billing", "cards"]}, "lang": "de"})
+
 session = index.session(filters={"audience": "public"})
 ```
 

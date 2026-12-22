@@ -26,7 +26,11 @@ def ask(
 ) -> str:
     session = index.session(max_searches=args.max_searches)
     tools = session.openai_responses_tools()
-    items: list = [*history, {"role": "user", "content": question}]
+    context = session.context(question, limit=args.preload, history=history)  # 0: off, empty
+    if context.refs:
+        print(f"  -> preloaded {', '.join(context.refs)}")
+    prompt = f"{context.text}\n\nQuestion: {question}" if context.text else question
+    items: list = [*history, {"role": "user", "content": prompt}]
     for step in range(args.max_steps):
         last_step = step == args.max_steps - 1
         response = client.responses.create(
@@ -63,6 +67,9 @@ def main() -> None:
     parser.add_argument("--model", default="gpt-5.6-luna")
     parser.add_argument("--max-steps", type=int, default=6, help="model calls per question")
     parser.add_argument("--max-searches", type=int, default=5)
+    parser.add_argument(
+        "--preload", type=int, default=0, metavar="N", help="give the model the top N results first"
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="print tool results")
     parser.add_argument(
         "--embedder", metavar="MODEL", help="OpenAI embedding model, e.g. text-embedding-3-small"

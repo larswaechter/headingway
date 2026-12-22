@@ -258,3 +258,12 @@ def test_eval_warns_when_a_questions_filters_hide_the_evidence(docs, questions, 
     )
     _, _, err = run(capsys, "eval", docs, questions)
     assert "no chunk that its filters allow contains the evidence '402'" in err
+
+
+def test_eval_fails_below_the_minimum_recall(docs, questions, capsys):
+    code, out, err = run(capsys, "eval", docs, questions, "--min-recall", "0.9")
+    assert code == 1 and "0.83 / 1.00" in out  # the scores are still printed
+    assert "recall@5 of keyword search is 0.833, below --min-recall 0.9" in err
+    assert run(capsys, "eval", docs, questions, "--min-recall", "0.8")[0] == 0
+    code, _, err = run(capsys, "eval", docs, questions, "--min-recall", "90")
+    assert code == 2 and "between 0 and 1" in err

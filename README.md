@@ -49,6 +49,7 @@ cd marksift && pip install -e .
 from marksift import Index, OpenAICompatibleEmbedder
 
 index = Index("path/to/docs")  # keyword search, no model needed
+
 for result in index.search("card settings"):
     print(result.chunk.id, result.chunk.heading_path)
 
