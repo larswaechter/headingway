@@ -103,9 +103,9 @@ Agent, 70 Kalvesta dev questions, hybrid search:
 | Model | found | cited | searches per question | sec |
 |---|:---:|:---:|:---:|:---:|
 | qwen3:8b (Ollama) | 0.85 | 0.80 | 1.0 | 39 |
-| Claude Sonnet (Claude Code) | **1.00** | **1.00** | 1.2 | 4.8 |
+| Claude Sonnet 5.6 (Claude Code) | **1.00** | **1.00** | 1.2 | 7.5 |
 
-Small models search once, with short keyword queries, and rarely search again; strong models reword and follow up. These results are from December 21, 2026, before later changes to the instructions, the tools and search. Kalvesta no longer separates strong setups, which is why `generate_questions.py` exists.
+Small models search once, with short keyword queries, and rarely search again; strong models reword and follow up. The `qwen3:8b` results are from December 21, 2026, before later changes to the instructions, the tools and search. Kalvesta no longer separates strong setups, which is why `generate_questions.py` exists.
 
 ## 🗂️ Corpora
 

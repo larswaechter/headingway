@@ -121,9 +121,9 @@ A model answering 70 Kalvesta questions with the `search`, `outline` and `read` 
 | Model | Evidence found | Cited correctly | Searches per question | Seconds per question |
 |---|:---:|:---:|:---:|:---:|
 | qwen3:8b (Ollama, local) | 0.85 | 0.80 | 1.0 | 39 |
-| Claude Sonnet (Claude Code, over MCP) | **1.00** | **1.00** | 1.2 | 4.8 |
+| Claude Sonnet 5.6 (Claude Code, over MCP) | **1.00** | **1.00** | 1.2 | 7.5 |
 
-The time per question depends on the hardware for local models. Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer. These results are from December 21, 2026, before later changes to the instructions, the tools and search.
+The time per question depends on the hardware for local models, and on the provider's servers for hosted ones. Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer. The `qwen3:8b` results are from December 21, 2026, before later changes to the instructions, the tools and search.
 
 ### Unanswerable questions
 
@@ -163,7 +163,8 @@ The version of marksift each result belongs to. Later commits can change the num
 | Reranking: our own question sets | [`a54d4cc`](https://github.com/larswaechter/marksift/commit/a54d4cc208204d389d2933158b27694a2b153edf) | 2026-12-22 |
 | Reranking: real support questions | [`fe2eaf1`](https://github.com/larswaechter/marksift/commit/fe2eaf1f008b15da48c55087e0be3b38f129971a) | 2026-12-22 |
 | Decision models | [`ff4993f`](https://github.com/larswaechter/marksift/commit/ff4993fca39caf4028b8efa286cc15ebbaeb8b65) | 2026-12-22 |
-| Agents | [`df51f2d`](https://github.com/larswaechter/marksift/commit/df51f2d9d140fa135eb0c81669f297a4d9dcf2ba) | 2026-12-21 |
+| Agents: `qwen3:8b` | [`df51f2d`](https://github.com/larswaechter/marksift/commit/df51f2d9d140fa135eb0c81669f297a4d9dcf2ba) | 2026-12-21 |
+| Agents: Claude Sonnet 5.6 | [`7b8b7b0`](https://github.com/larswaechter/marksift/commit/7b8b7b01ed2eb0fe83af476b62034dbbf20d9a10) | 2026-12-22 |
 | Unanswerable questions | [`86ea542`](https://github.com/larswaechter/marksift/commit/86ea542192b5a0a0eba9211c32d46cd701944b1a) | 2026-12-22 |
 | Indexing speed and memory | [`8571fec`](https://github.com/larswaechter/marksift/commit/8571fec859fe3b82bb412850c12b5b9547d9e3fc) | 2026-12-21 |
 | Memory with an embedder | [`545cc89`](https://github.com/larswaechter/marksift/commit/545cc899e01c981db58713cf8b0a6234e57055ee) | 2026-12-21 |
