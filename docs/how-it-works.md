@@ -6,6 +6,7 @@ flowchart TB
     chunker["<b>Markdown chunker</b><br/>frontmatter · heading tree · chunks"]
     embedder["<b>Embedder</b> (optional)<br/>Ollama · OpenAI · Hugging Face"]
     store["<b>Store</b><br/>in memory or one SQLite file"]
+    reranker["<b>Reranker</b> (optional)<br/>local · decision model · your own"]
 
     subgraph app["Your app"]
         direction LR
@@ -21,15 +22,18 @@ flowchart TB
     chunker -. chunks .-> embedder
     embedder -. vectors .-> store
     store --> app
+    store -. top 20 .-> reranker
+    reranker -. best 5 .-> app
     context --> model
     session <-->|tool calls| model
 ```
 
 1. **Sources** yield documents: markdown files from a folder, or text from a database or API.
 2. The **chunker** reads each document's frontmatter as metadata, builds its tree of headings and cuts it into chunks.
-3. An optional **embedder** turns each chunk into a vector, for search by meaning.
+3. An optional **embedder** turns each chunk, and later each search query, into a vector, for search by meaning.
 4. The **store** keeps documents, sections, chunks and vectors, in memory or in one SQLite file.
-5. Your app searches directly, builds a prompt with `context()`, or gives the model tools with `session()`.
+5. An optional **[reranker](guides/reranking.md)** reads the best search results together with the query and sorts them again.
+6. Your app searches directly, builds a prompt with `context()`, or gives the model tools with `session()`.
 
 ## Chunks
 

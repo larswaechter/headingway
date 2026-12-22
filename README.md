@@ -98,6 +98,7 @@ flowchart TB
     chunker["⚙️ <b>Markdown chunker</b><br/>frontmatter · heading tree · chunks"]
     embedder["🧠 <b>Embedder</b> (optional)<br/>Ollama · OpenAI · Hugging Face"]
     store["💾 <b>Store</b><br/>in memory or one SQLite file"]
+    reranker["🔀 <b>Reranker</b> (optional)<br/>local · decision model · your own"]
 
     subgraph app["🔎 Your app"]
         direction LR
@@ -113,6 +114,8 @@ flowchart TB
     chunker -. chunks .-> embedder
     embedder -. vectors .-> store
     store --> app
+    store -. top 20 .-> reranker
+    reranker -. best 5 .-> app
     context --> model
     session <-->|tool calls| model
 ```
