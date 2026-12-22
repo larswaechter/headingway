@@ -129,5 +129,6 @@ python benchmarks/questions.py runs/mydocs --split all --by kind --by wording --
 ```
 
 - `--backend claude-code` uses Claude Code (no API key, counts towards your plan's usage limits); the default uses a local model through Ollama. Claude writes better questions much faster: in a trial on FastAPI's docs it kept 6 of 6 candidates, all in its own words, where qwen3:8b kept 4, three of them reusing the docs' wording.
+- By default one model writes and rates the questions. `--critic-model` lets another model on the same server rate them, since a model may be too kind to its own questions.
 - Each question is labelled `kind` (`split-part` or `single`), `wording` (`docs` if most of its words appear in the chunk, otherwise `own`), `source` and `part`. `--by` groups results by any label.
 - Every rejected candidate goes to `--rejected` with its reason. Read a sample of kept and rejected questions before trusting the numbers.

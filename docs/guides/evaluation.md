@@ -28,6 +28,24 @@ Write questions in YAML or JSON. Each has **evidence**: a short piece of text a 
 - Questions without evidence (unanswerable, or hidden by `filters`) are listed but not scored.
 - `labels` are free-form; reports can be split by any of them.
 
+### Where to get questions
+
+1. **Start with 30 to 50 real questions,** from support tickets, search logs or what people ask your colleagues.
+2. **No users yet?** Ask two or three people who would use the app to write ten questions each, without looking at the docs. Then mark the text that answers each one.
+3. **Treat [generated questions](#generating-questions) as a draft.** A model that writes a question from a passage often makes it easy to find that passage again, so edit them and don't rely on their score alone.
+4. **Have someone who knows the docs check each question.** Does the marked text really answer it, and does another page answer it too?
+5. **Keep adding to the set.** When search misses something in real use, add that question. The [search log](observability.md#search-log) lists the weakest searches.
+
+Cover the types of questions your users ask, for example:
+
+- **Simple facts,** also from tables and code
+- **Other words** than the docs use, or another language
+- **Two pages** needed for one answer
+- **An outdated page** that says something else than the current one
+- **No answer** in the docs, or one this user may not see
+
+Give each type its own label, so `--by` shows where search is weak.
+
 ## Running it
 
 ```sh
@@ -113,9 +131,10 @@ python benchmarks/generate_questions.py docs --out questions.yaml -n 150
 
 - Generating the FastAPI and The Turing Way sets (about 300 candidates each, 260 kept) cost about $0.20 each with `gpt-5.6-luna`.
 - Each question is labelled with its wording: `own` when it uses other words than the docs, `docs` when it mostly copies them. Own-wording questions are the harder and more realistic ones.
+- By default the same model writes and rates the questions. Pass `--critic-model` to have another model on the same server rate them.
 - An interrupted run resumes where it stopped. Rejected candidates are written to `--rejected` with the reason, so the filter can be checked.
 
-Read a sample of the generated questions before trusting the numbers, and mix them with questions real users asked.
+Read and edit the generated questions before trusting the numbers, and mix them with [questions from real people](#where-to-get-questions).
 
 ## Comparing settings
 
@@ -150,5 +169,4 @@ print(report.summary("wording", "depth", "position"))
 ## Good practice
 
 - **Keep a third of the questions aside** and tune settings only on the rest; check the held-back third once at the end.
-- **Include hard questions:** paraphrases, questions needing two documents, questions in another language, and questions the docs cannot answer.
-- **Use your search log:** the [weakest searches](observability.md#search-log) of real users make good test questions.
+- **Include hard questions,** not only simple facts: see [Where to get questions](#where-to-get-questions).

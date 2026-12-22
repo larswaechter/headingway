@@ -9,6 +9,8 @@ Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](
 - **The Turing Way:** 262 questions generated from a prose handbook on research practice, half of them from later parts of long, split sections.
 - **Needle test:** generated markdown with invented facts planted at different heading depths and positions, plus facts split over two files. It shows blind spots and regressions, not real-world quality.
 
+Generated questions tend to be easier than those of real users, because each was written from the passage that answers it. Read the FastAPI and The Turing Way results as a comparison between search methods, not as the score to expect on your own docs.
+
 ## Retrieval
 
 Recall@5 / MRR with `bge-m3` through Ollama:
