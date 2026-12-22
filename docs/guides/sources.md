@@ -1,6 +1,6 @@
 # Sources and chunking
 
-## Folders and files
+## Markdown files
 
 A path is the simplest source. A folder includes every `.md` file in it and its subfolders; a file path indexes that one file:
 
@@ -33,7 +33,7 @@ index = Index(
 
 Document names are used in references and citations, so keep them stable.
 
-## Text from a database, CMS or API
+## Text in memory
 
 `TextSource` indexes markdown held in memory:
 
@@ -50,11 +50,11 @@ index = Index(source)
 
 Frontmatter in the text works too; metadata you pass wins over frontmatter with the same key.
 
-`TextSource` keeps the texts it was given, so `refresh()` finds nothing new in it. For content that changes while your app runs, write your own source, which loads the current content on every refresh.
+`TextSource` keeps the texts it was given, so `refresh()` finds nothing new in it. For content that changes while your app runs, write a [custom source](#custom-sources), which loads the current content on every refresh.
 
 ## Custom sources
 
-Anything with a `documents()` method that yields `Document` objects is a source. Yield a `SkippedDocument` for content that cannot be loaded, so it is reported instead of failing the whole index:
+To load content from a database, CMS or API, write your own source: any object with a `documents()` method that yields `Document` objects. Yield a `SkippedDocument` for content that cannot be loaded, so it is reported instead of failing the whole index:
 
 ```python
 from marksift import Document, SkippedDocument
@@ -82,6 +82,65 @@ class HelpCenterSource:
 - Names must be unique within the source.
 - Frontmatter in the text is read here too; metadata you set wins over frontmatter with the same key. Leaving a field out of `metadata` does not remove it: set another value, or remove it from the text.
 
+## Other file formats
+
+marksift reads only markdown, so convert HTML, Word or PDF files first and index the result. Any converter works, as long as it keeps the **headings**: they decide where chunks start, what `outline` shows and what an answer can cite.
+
+Convert into a folder rather than on every refresh. It runs once, you can check and correct the result, and marksift only processes files that changed. When you delete an original file, delete its converted copy too, or it stays in the index.
+
+### HTML and Word
+
+[MarkItDown](https://github.com/microsoft/markitdown) keeps headings, lists and tables:
+
+```sh
+pip install "markitdown[docx]"
+```
+
+```python
+from pathlib import Path
+
+from markitdown import MarkItDown
+
+from marksift import Index
+
+source, target = Path("website"), Path("docs/website")
+converter = MarkItDown()
+
+for path in source.rglob("*.html"):  # or "*.docx"
+    markdown = converter.convert_local(path).markdown
+
+    file = target / path.relative_to(source).with_suffix(".md")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(markdown, encoding="utf-8")
+
+index = Index("docs")
+```
+
+Menus and footers of a web page end up in the text too, and then match searches on every page. If you can, convert only the main content, or use the files your site is built from: they are often markdown already.
+
+### PDF
+
+A PDF stores how a page looks, not what is a heading, so use a converter that recognizes headings from the layout. [Docling](https://github.com/docling-project/docling) does this with models that run on your machine and download on first use:
+
+```sh
+pip install docling
+```
+
+```python
+from pathlib import Path
+
+from docling.document_converter import DocumentConverter
+
+converter = DocumentConverter()
+markdown = converter.convert("manual.pdf").document.export_to_markdown()
+
+Path("docs/manual.md").write_text(markdown, encoding="utf-8")
+```
+
+- **Plain text extraction is not enough.** In our test, MarkItDown turned the headings of a PDF into normal text, so the whole file became one section.
+- **Check the result** with `marksift chunks docs --document manual.md`, above all the headings and tables.
+- **Citations name a heading, not a page,** because page numbers are lost.
+
 ## Refresh the index
 
 The index loads its sources on first use. Call `refresh()` after documents change:
@@ -98,7 +157,9 @@ Refresh compares content hashes: only new and changed documents are chunked and 
 
 Files that are not valid UTF-8 or cannot be read are skipped and listed in `report.skipped`. There is no file watcher: call `refresh()` when your content changes, for example on a schedule or after a deploy. The [MCP server](mcp.md) refreshes by itself.
 
-## Chunk settings
+## Chunking
+
+### Chunk settings
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -129,7 +190,7 @@ index = Index("docs", count_tokens=count_tokens)
 
 Use a named function: the index notices a different counter by its name, so swapping one lambda for another does not rebuild it.
 
-## Custom chunkers
+### Custom chunkers
 
 A chunker turns a `Document` into a `ChunkResult`: its sections (the heading tree) and its chunks. Writing one from scratch is rarely needed; wrapping `MarkdownChunker` covers most cases. This one drops chunks that only hold a template placeholder, such as MDN's `{{Compat}}`:
 

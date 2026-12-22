@@ -2,7 +2,7 @@
 
 ## Limits
 
-- **Markdown only.** HTML, PDF or Word documents need converting to markdown first; pass the result through a [`TextSource` or your own source](guides/sources.md#text-from-a-database-cms-or-api).
+- **Markdown only.** HTML, Word and PDF files need [converting to markdown](guides/sources.md#other-file-formats) first.
 - **Everything stays in memory**, also with an index file: about 50 bytes per token of docs, plus the vectors if you use an embedder. Those take 4 bytes per dimension for each chunk, so 10,000 chunks with 1,536 dimensions need about 60 MB. That is fine up to tens of thousands of files. See [Benchmarks](benchmarks.md#indexing-speed-and-memory).
 - **One writer per index file.** Several processes must not refresh the same file. See [Web app](guides/web-app.md#multiple-processes).
 - **Keyword search does not know word forms.** "refund" does not find "Refunds". With an [embedder](guides/search.md#embedders), hybrid search finds both.
