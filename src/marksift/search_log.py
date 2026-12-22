@@ -16,7 +16,11 @@ from .models import Step
 
 @dataclass(frozen=True, slots=True)
 class LoggedSearch:
-    """One search: the query, how it was run, and the chunks and scores it returned."""
+    """One search: the query, how it was run, and the chunks and scores it returned.
+
+    ``mode`` is the search mode, or ``"hybrid-rrf"`` for hybrid search with
+    ``fusion="rrf"``, whose scores are on another scale.
+    """
 
     query: str
     mode: str
@@ -77,10 +81,13 @@ class SearchLog:
                     stacklevel=2,
                 )
             return
+        mode = str(details.get("mode", ""))
+        if details.get("fusion") == "rrf":
+            mode += "-rrf"
         self.add(
             LoggedSearch(
                 query=str(details["query"]),
-                mode=str(details.get("mode", "")),
+                mode=mode,
                 started_at=step.started_at,
                 results=tuple(details.get("results", ())),
                 scores=tuple(float(s) for s in details.get("scores", ())),

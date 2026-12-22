@@ -512,6 +512,11 @@ def test_a_long_read_counts_only_the_parts_the_model_received():
         ("[read the faq first]", [], []),
         ("[_a.md#a_] [__b.md__] [_faq_]", ["a.md#a", "b.md", "faq"], []),
         ("[_no.md#x_] [_index.md#x]", [], ["no.md#x", "_index.md#x"]),
+        ("[**_a.md#a_**] [`_b.md_`] [_faq_, _a.md_]", ["a.md#a", "b.md", "faq", "a.md"], []),
+        ("[_see a.md#a_] [_b.md#b_.]", ["a.md#a", "b.md#b"], []),
+        ("[_a.md#a, b.md_] [__see no.md#x__]", ["a.md#a", "b.md"], ["no.md#x"]),
+        ("[_my_notes_.md#my_notes_] [_a.md]", ["_my_notes_.md#my_notes_"], ["_a.md"]),
+        ("[__init__.md#x] [no_.md]", [], ["__init__.md#x", "no_.md"]),
         (
             "[nope.md.] [nope2.md?] [see n3.md: x] [n4.md:3-5]",
             [],
@@ -519,14 +524,18 @@ def test_a_long_read_counts_only_the_parts_the_model_received():
         ),
         ("[no.md#x.] [a.md.old#x]", [], ["no.md#x", "a.md.old#x"]),
         ("[https://example.com/page#pricing] [https://example.com/a.md]", [], []),
+        ("[www.example.com/page#pricing] [see www.example.com/a.md]", [], []),
+        ("[https://example.com/a,no.md#x] [www.md#x]", [], ["no.md#x", "www.md#x"]),
+        ("[https://example.com/?a=1&amp;b=2#pricing]", [], []),
         ('[1] [sic] [issue #12] x["k#v"] [\n  a, # note\n]', [], []),
     ],
 )
 def test_citation_spellings(answer, cited, unknown):
     names = {"a.md": "A", "b.md": "B", "terms, fees.md": "T", "app/[slug].md": "S", "faq": "Q"}
+    names["_my_notes_.md"] = "My_notes_"
     index = Index(TextSource({name: f"# {title}\n\nhub\n" for name, title in names.items()}))
     session = index.session()
-    session.execute("search", {"query": "hub"})
+    session.execute("search", {"query": "hub", "limit": 10})
     assert session.cited(answer) == cited
     assert session.unknown(answer) == unknown
 
@@ -586,7 +595,8 @@ def test_context_survives_a_failing_embedder(mode):
             raise EmbeddingError("down")
 
     source = TextSource({"a.md": "# A\n\nhub\n"})
-    session = Index(source, embedder=Embedder(), search_mode=mode).session()
+    index = Index(source, embedder=Embedder(), search_mode=mode, capture_content=True)
+    session = index.session()
     with pytest.warns(UserWarning, match="down"):
         context = session.context("hub")
     if mode == "hybrid":
@@ -594,18 +604,34 @@ def test_context_survives_a_failing_embedder(mode):
     else:
         assert context.text == ""  # the model starts with the tools
         assert session.trace[-1].details["error"] == "EmbeddingError"
+    assert session.trace[-1].details["query"] == context.query == "hub"
 
 
-def test_a_heading_without_its_text_does_not_count_as_received():
-    text = "# Big\n\n" + "word " * 60 + "\n\n## Next\n\n" + "later " * 60
+def test_citation_check_is_fast_on_long_brackets(index):
+    session = index.session()
+    session.execute("search", {"query": "limit"})
+    started = time.perf_counter()
+    for part in (",_a", "_a_,", "_", "a_.", "www.", "a://", "_a ", "*_"):
+        session.unknown("[" + part * 20_000 + "]")
+    assert time.perf_counter() - started < 5
+
+
+@pytest.mark.parametrize(
+    "heading", ["## Next", "Next\n----", "Next\nstill it\n----", "## Next\n\n```sh"]
+)
+def test_a_heading_without_its_text_does_not_count_as_received(heading):
+    text = "# Big\n\n" + "word " * 60 + f"\n\n{heading}\n\n" + "later " * 60
+    if "```" in heading:
+        text += "\n```\n"
     session = Index(TextSource({"b.md": text})).session(max_read_tokens=100)
     first = session.execute("read", {"path": "b.md"}).content
-    assert "## Next" in first and "later" not in first
-    assert session.unknown("[b.md#next]") == ["b.md#next"]
+    assert heading in first and "later" not in first
+    ref = "b.md#next-still-it" if "still" in heading else "b.md#next"
+    assert session.unknown(f"[{ref}]") == [ref]
     part = 2
     while not session.execute("read", {"path": "b.md", "part": part}).is_error:
         part += 1
-    assert session.cited("[b.md#next]") == ["b.md#next"]
+    assert session.cited(f"[{ref}]") == [ref]
 
 
 def test_context_does_not_require_quotes_from_the_previous_question(index):

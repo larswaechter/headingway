@@ -43,8 +43,8 @@ Hook = Callable[[Step], None]
 _INDEX_KEY = "index"
 _EMBED_AT_ONCE = 256  # texts per embedder call; finished calls survive a failed refresh
 SEARCH_MODES = ("keyword", "vector", "hybrid")
-# How hybrid search combines both searches, with the default keyword weight of each.
-KEYWORD_WEIGHTS = {"score": 0.3, "rrf": 1.0}
+# The ways hybrid search can combine both searches, each with its default keyword weight.
+FUSIONS = {"score": 0.3, "rrf": 1.0}
 _RRF_K = 60  # the usual constant: a higher one makes the first ranks count less
 
 
@@ -125,10 +125,10 @@ class Index:
             raise ValueError("Index needs at least one source")
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
-        if fusion not in KEYWORD_WEIGHTS:
-            raise ValueError(f"fusion must be one of {', '.join(KEYWORD_WEIGHTS)}, not {fusion!r}")
+        if fusion not in FUSIONS:
+            raise ValueError(f"fusion must be one of {', '.join(FUSIONS)}, not {fusion!r}")
         if keyword_weight is None:
-            keyword_weight = KEYWORD_WEIGHTS[fusion]
+            keyword_weight = FUSIONS[fusion]
         if keyword_weight < 0:
             raise ValueError("keyword_weight must be at least 0")
         if rerank_candidates < 1:
@@ -272,6 +272,8 @@ class Index:
         else:
             results = self._hybrid(parsed, fetch, compiled)
         details: dict[str, object] = {"mode": mode, "limit": limit, "filtered": bool(compiled)}
+        if mode == "hybrid":
+            details["fusion"] = self.fusion
         if reranker:
             rerank_clock = time.perf_counter()
             details["reranked"] = len(results)
@@ -340,11 +342,12 @@ class Index:
         rank them among its best.
 
         With ``fusion="rrf"``, only the ranks in the two lists count, so a weak keyword
-        match counts as much as a strong one.
+        match counts as much as a strong one. The lists then always have 50 chunks (more
+        only for a larger ``limit``): longer lists would change the order at the top.
         """
         assert self.embedder is not None
         embedded = self.embedder.embed_query(query.text)
-        candidates = max(limit * 5, 50)
+        candidates = max(limit if self.fusion == "rrf" else limit * 5, 50)
         by_keyword = self._keyword(query, candidates, filters)
         by_vector = self._vector(query, candidates, filters, embedded)
         chunks = {r.chunk.id: r.chunk for r in [*by_vector, *by_keyword]}

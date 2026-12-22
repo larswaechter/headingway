@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from ._frontmatter import body_start
-from ._text import split_lines, without_comments
+from ._text import parse_blocks, split_lines, without_comments
 from .chunking import _split_long
 from .embeddings import EmbeddingError
 from .filters import Filter, FilterSpec
@@ -65,8 +65,13 @@ _LOOKS_LIKE_REF = re.compile(
     rf"|(?<!{_WORD})(?<![\"'])(?:{_WORD}|\[{_WORD}*\])+#(?:{_WORD}|#)+(?<![.:!?])",
     re.IGNORECASE,
 )
-_UNDERSCORES = re.compile(r"(?<![^\s,;(])(__?)(\S+?)\1(?![^\s,;)])")  # _emphasis_
-_URL = re.compile(r"\b\w+://\S+")
+# Where _emphasis_ or __emphasis__ can start and end.
+_EMPHASIS = (
+    r"(?<![^\s,;(*`])(?P<start>__?)(?=[^\s_])"
+    r"|(?<=[^\s_])(?P<end>__?)(?=[.:!?]*(?:[\s,;)*`]|\Z))"
+)
+# A comma ends a web address, so that a reference after it is still checked.
+_URL = re.compile(r"(?:\b\w+://|(?<![\w/.-])www\.(?=[\w-]+\.))[^\s,]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,13 +237,19 @@ class RetrievalSession:
             history_messages: How many earlier user messages to add to the search query.
             max_tokens: Token budget for the instruction and the sections together.
         """
-        from .context import ONLY_READ, SEARCH_AGAIN, Context, search_context
+        from .context import (
+            ONLY_READ,
+            SEARCH_AGAIN,
+            Context,
+            context_query,
+            context_step,
+            search_context,
+        )
 
         if limit is not None and limit < 0:
             raise ValueError("limit must be at least 0")
-        nothing = Context(text="", query="")
         if limit == 0 or not self._count_search():
-            return nothing
+            return Context(text="", query="")
         next_step = SEARCH_AGAIN if self.remaining_searches else ONLY_READ
         started, clock = time.time(), time.perf_counter()
 
@@ -259,9 +270,9 @@ class RetrievalSession:
         try:
             (context, step), fell_back = self._with_fallback(run)
         except EmbeddingError as exc:
-            context = nothing
-            details = {"results": [], "tokens": 0, "left_out": 0, "error": type(exc).__name__}
-            step = Step("context", "context", started, time.perf_counter() - clock, details)
+            context = Context(text="", query=context_query(question, history, history_messages))
+            step = context_step(self.index, context, started, time.perf_counter() - clock)
+            step.details["error"] = type(exc).__name__
         else:
             if fell_back:
                 step.details["fallback"] = "keyword"
@@ -862,10 +873,12 @@ def _citations(answer: str, returned: set[str]) -> tuple[list[str], list[str]]:
     names = "|".join(re.escape(ref) for ref in sorted(returned, key=len, reverse=True))
     # Not inside a longer reference: a.md is not cited by docs/a.md, a.md#x or a.md.txt.
     known_ref = re.compile(rf"(?<![\w/.#-])(?:{names})(?![\w/#-]|\.\w)") if names else None
+    # Returned references first, so that underscores in their names are not emphasis.
+    emphasis = re.compile(f"{known_ref.pattern}|{_EMPHASIS}" if known_ref else _EMPHASIS)
     known: list[str] = []
     unknown: list[str] = []
     for text in _BRACKETS.findall(_plain_ref(answer)):
-        text = _UNDERSCORES.sub(lambda m: m[0] if m[0] in returned else m[2], text)
+        text = _without_emphasis(text, emphasis)
         if known_ref:
             alone = {part.strip(" `*") for part in [text, *re.split("[,;]", text)]}
             for ref in known_ref.findall(text):
@@ -877,10 +890,30 @@ def _citations(answer: str, returned: set[str]) -> tuple[list[str], list[str]]:
     return list(dict.fromkeys(known)), list(dict.fromkeys(unknown))
 
 
+def _without_emphasis(text: str, pattern: re.Pattern[str]) -> str:
+    """The text without pairs of underscores that ``pattern`` finds around words."""
+    remove: list[tuple[int, int]] = []
+    opened: dict[str, tuple[int, int]] = {}
+    for match in pattern.finditer(text):
+        if match["start"]:
+            opened.setdefault(match["start"], match.span())
+        elif match["end"] and (start := opened.pop(match["end"], None)):
+            remove += [start, match.span()]
+    for left, right in sorted(remove, reverse=True):
+        text = text[:left] + text[right:]
+    return text
+
+
 def _heading_lines(text: str) -> int:
-    """How many lines the heading at the start of a section takes: 2 if it is underlined."""
+    """How many lines at the start of a section are not yet its text: the heading, which can
+    take several lines if it is underlined, and the opening line of a code block."""
+    tokens = parse_blocks(text.split("\n\n", 1)[0])
+    count = tokens[0].map[1] if tokens and tokens[0].map else 1
     lines = text.split("\n")
-    return 2 if len(lines) > 1 and re.fullmatch(r"\s*(=+|-+)\s*", lines[1]) else 1
+    following = next((i for i in range(count, len(lines)) if lines[i].strip()), None)
+    if following is not None and re.match(r" {0,3}(```|~~~)", lines[following]):
+        return following + 1
+    return count
 
 
 def _paginate(text: str, budget: int, count: Any) -> list[tuple[str, set[int]]]:

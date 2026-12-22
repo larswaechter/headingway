@@ -65,6 +65,8 @@ It adds up `1 / (60 + rank)` from the keyword and the vector results. `keyword_w
 
 RRF only looks at ranks, so a section that merely shares words like "how long is the" with the question counts as much as a real match. With OpenAI's `text-embedding-3-small`, the default was ahead too, except for recall on The Turing Way, where the two were level. To compare them on your own docs, run [`marksift eval`](evaluation.md) once with `--fusion rrf` and once without.
 
+**RRF scores are small:** at most about 0.033 with equal weights. They follow from the ranks alone, so they say little about how well a section matches: don't use them for `min_score` or to look for weak searches in the [search log](observability.md#search-log). `keyword_score` and `vector_score` still hold the scores of both searches.
+
 ## Embedders
 
 ### A server with an OpenAI-style API

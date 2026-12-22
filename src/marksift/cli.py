@@ -16,7 +16,7 @@ from .embeddings import EmbeddingError, OpenAICompatibleEmbedder
 from .evaluation import RetrievalReport, evaluate_retrieval, load_cases
 from .evaluation.metrics import _unfindable
 from .filters import Filter
-from .index import KEYWORD_WEIGHTS, Index
+from .index import FUSIONS, Index
 from .models import Chunk
 from .rerankers import SentenceTransformerReranker
 from .sources import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, FileSource, FolderSource
@@ -59,7 +59,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     common.add_argument(
         "--fusion",
-        choices=list(KEYWORD_WEIGHTS),
+        choices=list(FUSIONS),
         default="score",
         help="how hybrid search combines keywords and vectors: by score (default, recommended) "
         "or by rank (reciprocal rank fusion)",

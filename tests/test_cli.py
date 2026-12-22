@@ -206,30 +206,33 @@ def test_eval_lists_failures(docs, questions, capsys):
     assert "hidden: profile settings\n  missing  no such text\n  found    faq.md#faq" in out
 
 
+class FakeEmbedder:
+    identifier = "fake"
+    max_input_tokens = None
+
+    def __init__(self, model, **options):
+        pass
+
+    def embed_documents(self, texts):
+        return [self.embed_query(t) for t in texts]
+
+    def embed_query(self, text):
+        return [1.0, float("ERR_402" in text)]
+
+
+def test_fusion_option(docs, capsys, monkeypatch):
+    monkeypatch.setattr("marksift.cli.OpenAICompatibleEmbedder", FakeEmbedder)
+    search = ["search", docs, "ERR_402", "--embedder", "m"]
+    assert "0.033" in run(capsys, *search, "--fusion", "rrf")[1]  # 2 / 61: first in both lists
+    assert "0.033" not in run(capsys, *search)[1]
+
+
 def test_eval_compares_all_modes_with_an_embedder(docs, questions, capsys, monkeypatch):
-    import marksift.cli
-
-    class Embedder:
-        identifier = "fake"
-        max_input_tokens = None
-
-        def __init__(self, model, **options):
-            pass
-
-        def embed_documents(self, texts):
-            return [self.embed_query(t) for t in texts]
-
-        def embed_query(self, text):
-            return [1.0, float("ERR_402" in text)]
-
-    monkeypatch.setattr(marksift.cli, "OpenAICompatibleEmbedder", Embedder)
+    monkeypatch.setattr("marksift.cli.OpenAICompatibleEmbedder", FakeEmbedder)
     _, out, _ = run(capsys, "eval", docs, questions, "--embedder", "m")
     assert out.splitlines()[2].split()[-3:] == ["keyword", "vector", "hybrid"]
     _, out, _ = run(capsys, "eval", docs, questions, "--embedder", "m", "--mode", "hybrid")
     assert out.splitlines()[2].split()[-2:] == ["questions", "hybrid"]
-    search = ["search", docs, "ERR_402", "--embedder", "m"]
-    assert "0.033" in run(capsys, *search, "--fusion", "rrf")[1]  # 2 / 61: first in both lists
-    assert "0.033" not in run(capsys, *search)[1]
 
 
 @pytest.mark.parametrize(

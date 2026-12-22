@@ -19,7 +19,7 @@ def log_step(step):
 
 | Kind | Details | With `capture_content=True` also |
 |---|---|---|
-| `search` | `mode`, `limit`, `filtered` (whether a filter was set), `results` (chunk ids), `scores`; with a [reranker](search.md#reranking) `reranked` (number of candidates) and `rerank_seconds` | `query` |
+| `search` | `mode`, `limit`, `filtered` (whether a filter was set), `results` (chunk ids), `scores`; for hybrid search `fusion`; with a [reranker](search.md#reranking) `reranked` (number of candidates) and `rerank_seconds` | `query` |
 | `context` | `results` (section references), `tokens`, `left_out`; for `session.context()` also `fallback`, `error` | `query` |
 | `tool_call` | `ok`, `results` (chunk ids, if a search found any), `fallback`, `error` | `arguments`, `content` |
 
@@ -67,7 +67,7 @@ print(log.report(10))
 
 `weakest(n)` returns the searches with no results first, then the lowest top scores, and `report()` shows how often each query was asked.
 
-- **Several modes:** scores of different modes do not compare. If the log has more than one, for example keyword searches from an embedder outage, `report()` lists each mode separately, and `weakest()` needs `mode="hybrid"`.
+- **Several modes:** scores of different modes do not compare. If the log has more than one, for example keyword searches from an embedder outage, `report()` lists each mode separately, and `weakest()` needs `mode="hybrid"`. Hybrid searches with [`fusion="rrf"`](search.md#reciprocal-rank-fusion) are logged as `hybrid-rrf`, because their scores are on another scale.
 - **After a restart:** `SearchLog("searches.jsonl")` starts empty and appends to the file. `SearchLog.load("searches.jsonl")` reads the earlier searches back first.
 - **The file** holds what users typed and grows without limit; rotating and deleting it is up to you. In memory, the last 10,000 searches are kept (`max_entries`).
 

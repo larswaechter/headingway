@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -57,6 +58,24 @@ def test_scores_of_different_modes_are_not_mixed():
     with pytest.raises(ValueError, match="several modes"):
         log.weakest()
     assert [e.query for e in log.weakest(mode="hybrid")] == ["b"]
+
+
+def test_searches_with_rrf_are_a_mode_of_their_own():
+    log = SearchLog()
+    embedder = SimpleNamespace(
+        identifier="fake",
+        max_input_tokens=None,
+        embed_documents=lambda texts: [[1.0] for _ in texts],
+        embed_query=lambda text: [1.0],
+    )
+    for fusion in ("score", "rrf"):
+        source = TextSource({"a.md": "# A\n\nwarranty\n"})
+        index = Index(source, embedder=embedder, fusion=fusion, capture_content=True)
+        index.on_event(log)
+        index.search("warranty")
+        index.search("warranty", mode="keyword")
+    assert [e.mode for e in log.entries] == ["hybrid", "keyword", "hybrid-rrf", "keyword"]
+    assert "Weakest hybrid-rrf searches:" in log.report()
 
 
 def test_file_round_trip(tmp_path):

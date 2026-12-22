@@ -130,6 +130,16 @@ def test_rrf_ranks_by_position_in_both_lists():
     assert results[0].keyword_score and results[0].vector_score
 
 
+def test_rrf_top_results_do_not_depend_on_the_limit():
+    # The match is first by keyword and 61st by meaning: longer lists would include both ranks.
+    docs = {f"n{i:02}.md": f"# N{i}\n\nnear text\n" for i in range(60)}
+    docs["match.md"] = "# Code\n\nfind BL-307\n"
+    index = Index(TextSource(docs), embedder=FixedEmbedder(), fusion="rrf")
+    runs = [index.search("find BL-307", limit=limit)[:5] for limit in (5, 20, 50)]
+    assert runs[0] == runs[1] == runs[2]
+    assert len(index.search("find BL-307", limit=61)) == 61
+
+
 def test_fusion_settings():
     assert make_index().fusion == "score" and make_index().keyword_weight == 0.3
     assert make_index(fusion="rrf").keyword_weight == 1

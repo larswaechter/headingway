@@ -105,7 +105,7 @@ def search_context(
         raise ValueError("max_tokens must be at least 1")
     if history_messages < 0:
         raise ValueError("history_messages must be at least 0")
-    query = _query(question, history, history_messages)
+    query = context_query(question, history, history_messages)
     started, clock = time.time(), time.perf_counter()
     results = index.search(query, limit=limit, filters=filters, mode=mode)
     if min_score is not None:
@@ -148,17 +148,22 @@ def search_context(
         tokens=used,
         left_out=len(results) - len(kept),
     )
+    return context, context_step(index, context, started, time.perf_counter() - clock)
+
+
+def context_step(index: Index, context: Context, started: float, duration: float) -> Step:
+    """The step to report for a context."""
     details: dict[str, Any] = {
         "results": context.refs,
         "tokens": context.tokens,
         "left_out": context.left_out,
     }
     if index.capture_content:
-        details["query"] = query
-    return context, Step("context", "context", started, time.perf_counter() - clock, details)
+        details["query"] = context.query
+    return Step("context", "context", started, duration, details)
 
 
-def _query(question: str, history: Sequence[Message], count: int) -> str:
+def context_query(question: str, history: Sequence[Message], count: int) -> str:
     """The question, preceded by the last ``count`` user messages, for follow-ups.
 
     Their quotes are dropped: only the question itself can ask for exact phrases.

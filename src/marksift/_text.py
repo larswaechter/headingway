@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from markdown_it import MarkdownIt
+from markdown_it.token import Token
 
 _BLOCKS = MarkdownIt("commonmark").disable("inline")
 # Code spans are matched too, so that a comment shown as code is skipped over. They cannot
@@ -42,6 +43,11 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
             out.append(re.escape(pattern[i]))
             i += 1
     return re.compile("".join(out) + r"\Z")
+
+
+def parse_blocks(text: str) -> list[Token]:
+    """The markdown blocks of a text, without parsing the text inside them."""
+    return _BLOCKS.parse(text)
 
 
 def without_comments(lines: list[str], start: int = 0) -> list[str]:

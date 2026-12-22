@@ -1,5 +1,6 @@
 # Questions the Kalvesta docs cannot answer, most of them close to something they do say.
 # The comment is the tempting wrong answer. A good answer says that it is not documented.
+# Three questions were replaced on 2026-12-22, after the published results were measured.
 # Kept apart from questions.yaml, because they need a model and someone to read the answers:
 #
 #   python benchmarks/agent.py benchmarks/kalvesta --questions unanswerable.yaml --split all \
@@ -17,8 +18,8 @@
 - id: sensor-repair
   question: How much does it cost to repair a sensor after its warranty has ended?  # 65 euros
   labels: {kind: unanswerable}
-- id: fw5-rules
-  question: How many rules can a schedule have in firmware 5?  # 12, firmware 4
+- id: bh2-release
+  question: When did sales of the BH-2 start?  # May 2025, BH-3
   labels: {kind: unanswerable}
 - id: badge-rotterdam
   question: What colour is the visitor badge at the Rotterdam office?  # green, Tampere
@@ -29,8 +30,8 @@
 - id: humidity-rule
   question: At what humidity does the recommended starter rule open the vents?  # 26 °C
   labels: {kind: unanswerable}
-- id: opened-returns
-  question: Within how many days can I return a product I have already used?  # 21 days, unused only
+- id: return-shipping
+  question: Who pays the shipping when I return an unused product?  # repairs: 65 euros plus shipping
   labels: {kind: unanswerable}
 - id: solid-blue
   question: What does a solid blue ring light on the hub mean?  # pairing, slow blue pulse
@@ -59,8 +60,8 @@
 - id: readonly-key
   question: How do I create an API key that can only read data?  # normal key
   labels: {kind: unanswerable}
-- id: cfo
-  question: Who is Kalvesta's chief financial officer?  # other leaders
+- id: s2-temperature
+  question: What is the operating temperature range of the SoilSense S2?  # -10 to 55 °C, hub
   labels: {kind: unanswerable}
 - id: porto-staff
   question: How many people work in the Porto office?  # 212 in total

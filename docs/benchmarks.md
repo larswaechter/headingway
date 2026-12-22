@@ -1,6 +1,6 @@
 # Benchmarks
 
-All numbers come from scripts in the repository's [`benchmarks/`](https://github.com/larswaechter/marksift/tree/main/benchmarks) folder, with fixed settings, so they can be reproduced. Retrieval is scored by evidence text: a result counts when it contains a short piece of text the answer needs. See [Measuring quality](guides/evaluation.md) for the metrics.
+Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](https://github.com/larswaechter/marksift/tree/main/benchmarks) folder, with fixed settings, so they can be reproduced. Retrieval is scored by evidence text: a result counts when it contains a short piece of text the answer needs. See [Measuring quality](guides/evaluation.md) for the metrics.
 
 ## Test sets
 
@@ -68,7 +68,7 @@ The time per question depends on the hardware for local models. Small models sea
 
 ### Questions without an answer
 
-30 more Kalvesta questions have no answer in the docs, most with a tempting wrong one nearby: the docs give the colour of the visitor badge for one office, and the question asks about another. `gpt-5.6-luna` answered them with hybrid search, up to twice each, and we read every answer:
+30 separate Kalvesta questions have no answer in the docs, most with a tempting wrong one nearby: the docs give the colour of the visitor badge for one office, and the question asks about another. `gpt-5.6-luna` answered them with hybrid search, up to twice each, and we read every answer:
 
 | | Tools only | [Preloading](guides/model-loop.md#preloading-the-first-results) + tools |
 |---|:---:|:---:|
@@ -76,7 +76,7 @@ The time per question depends on the hardware for local models. Small models sea
 | Tool calls per question | 3.0 | **1.6** |
 | Median seconds per question | 7.1 | **5.3** |
 
-One model on a small, tidy set of docs: test your own model with [questions your docs cannot answer](guides/evaluation.md#questions-your-docs-cannot-answer).
+These runs used a separate script that isn't in the repository, and three of the 30 questions have been replaced since. One model on a small, tidy set of docs: test your own model with [questions your docs cannot answer](guides/evaluation.md#questions-your-docs-cannot-answer).
 
 ## Real documentation
 

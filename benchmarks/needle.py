@@ -16,6 +16,7 @@ from pathlib import Path
 
 from marksift import Index, OpenAICompatibleEmbedder, TextSource
 from marksift.evaluation import evaluate_retrieval, plant_chains, plant_needles, synthetic_haystack
+from marksift.index import FUSIONS
 
 
 def main() -> None:
@@ -27,9 +28,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--embedder", metavar="MODEL", help="e.g. bge-m3 in Ollama")
     parser.add_argument("--embedder-url", default="http://localhost:11434/v1", metavar="URL")
-    parser.add_argument(
-        "--keyword-weight", type=float, default=0.3, help="weight of keyword matches in hybrid"
-    )
+    parser.add_argument("--fusion", choices=list(FUSIONS), default="score")
+    parser.add_argument("--keyword-weight", type=float, help="weight of keyword matches in hybrid")
     parser.add_argument(
         "--index-dir", type=Path, metavar="DIR", help="cache each index as a SQLite file here"
     )
@@ -51,6 +51,7 @@ def main() -> None:
         index = Index(
             TextSource(chains.documents),
             embedder=embedder,
+            fusion=args.fusion,
             keyword_weight=args.keyword_weight,
             index_path=index_path,
         )
