@@ -1,6 +1,8 @@
 # headingway
 
-**Agentic RAG over your markdown files.** A Python library that gives your AI app tools to search, browse and read your docs, and cite their sources. It works with the model and loop you already have.
+**Navigate knowledge.**
+
+Agentic RAG over your markdown files: a Python library that gives your AI app tools to search, browse and read your docs, and cite their sources. It works with the model and loop you already have.
 
 !!! note "Early development"
     headingway is not on PyPI yet. Install it from GitHub, as shown in [Getting started](getting-started.md). Names may still change before 0.1.
