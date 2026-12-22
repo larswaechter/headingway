@@ -161,12 +161,12 @@ def run(client: OpenAI, args: argparse.Namespace, index: Index, question: dict, 
     }
 
 
-def interval(differences: list[int], samples: int = 10_000) -> tuple[float, float]:
+def interval(differences: list[int]) -> tuple[float, float]:
     """95% bootstrap interval of the mean."""
     rng = random.Random(0)
     n = len(differences)
-    means = sorted(sum(rng.choices(differences, k=n)) / n for _ in range(samples))
-    return means[int(samples * 0.025)], means[int(samples * 0.975)]
+    means = sorted(sum(rng.choices(differences, k=n)) / n for _ in range(10_000))
+    return means[250], means[9_750]
 
 
 def summarize(rows: list[dict]) -> str:
