@@ -119,7 +119,7 @@ def _parser() -> argparse.ArgumentParser:
     chunks.set_defaults(handler=_chunks)
 
     check = commands.add_parser(
-        "check", parents=[common], help="find files and sections that search or citations miss"
+        "check", parents=[common], help="find problems in your docs, such as broken frontmatter"
     )
     check.add_argument(
         "--all",
@@ -307,7 +307,7 @@ def _chunks(args: argparse.Namespace, out: TextIO) -> int:
 def _check(args: argparse.Namespace, out: TextIO) -> int:
     index = _index(args)
     with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message=".*; metadata ignored")  # listed below
+        warnings.filterwarnings("ignore", message="(?s:.*); metadata ignored")  # listed below
         index.refresh()
     sections = index.sections()
     chunks = Counter(c.section_id for c in index.chunks())
@@ -340,8 +340,8 @@ def _check(args: argparse.Namespace, out: TextIO) -> int:
     ]
 
     print(f"Documents checked: {len(names)}", file=out)
-    for title, advice, found in [
-        ("Files not indexed", "Search cannot find them.", skipped),
+    problems = [
+        ("Files and folders not indexed", "Search cannot find them.", skipped),
         (
             "Broken frontmatter",
             "It is ignored, and filters on its fields hide the document.",
@@ -358,7 +358,8 @@ def _check(args: argparse.Namespace, out: TextIO) -> int:
             "Readers and models cannot tell these sections apart by their headings.",
             repeated,
         ),
-    ]:
+    ]
+    for title, advice, found in problems:
         if not found:
             continue
         print(f"\n{title}: {len(found)}\n{advice}", file=out)
@@ -367,7 +368,7 @@ def _check(args: argparse.Namespace, out: TextIO) -> int:
             print(f"  {line}", file=out)
         if len(shown) < len(found):
             print(f"  ... {len(found) - len(shown)} more, see --all", file=out)
-    if not any([skipped, broken, empty, long, repeated]):
+    if not any(found for _, _, found in problems):
         print("No problems found.", file=out)
     return 1 if skipped or broken else 0
 
@@ -469,24 +470,28 @@ def _log(args: argparse.Namespace, out: TextIO) -> int:
     if not args.yaml:
         print(log.report(args.n), file=out)
         return 0
-    if not log.entries:
+    entries = [e for e in log.entries if e.query.strip()]  # eval needs a question
+    if not entries:
         raise ValueError(f"{args.file}: no searches logged")
-    asked = Counter(query_key(e.query) for e in log.entries)
+    asked = Counter(query_key(e.query) for e in entries)
+    filtered = Counter(query_key(e.query) for e in entries if e.filtered)
     weakest: dict[str, LoggedSearch] = {}
-    for mode in sorted({e.mode for e in log.entries}):  # their scores do not compare
-        for entry in log.weakest(args.n, mode=mode):
-            weakest.setdefault(query_key(entry.query), entry)
+    for mode in sorted({e.mode for e in entries}):  # their scores do not compare
+        ranked = {query_key(e.query): e for e in log.weakest(len(log), mode=mode)}
+        new = [key for key in ranked if key and key not in weakest]
+        weakest.update((key, ranked[key]) for key in new[: args.n])
     print("# Add the text that answers each question as evidence.", file=out)
     print("# Leave it empty if the docs do not answer the question.", file=out)
     for key, entry in weakest.items():
-        note = f"asked {asked[key]}x, "
+        note = f"asked {asked[key]}x"
+        if filtered[key]:
+            note += f" ({filtered[key]}x with a filter)"
+        note += ", "
         if entry.top_score is None:
             note += f"{entry.mode} search found nothing"
         else:
             section = entry.results[0].rsplit(":", 1)[0]
             note += f"{entry.mode} score {entry.top_score:.3f}, found: {section}"
-        if entry.filtered:
-            note += " (with a filter: add it as filters)"
         # A line break in a file name would end the comment.
         note = "".join(c if c.isprintable() else " " for c in note)
         case = [{"question": entry.query, "evidence": []}]

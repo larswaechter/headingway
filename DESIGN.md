@@ -439,6 +439,7 @@ Conditions on different fields are combined with AND. OR across fields and neste
 - Filters are applied before ranking, so the top k always come from the allowed chunks.
 - The same filters apply to keyword and vector search, preload context and the `outline` and `read` tools.
 - A missing field does not match, except under `not`.
+- **Frontmatter without a closing `---` counts as broken (2026-12-22),** if a field follows the first line. Before, it was read as text, and a page meant to be `audience: internal` passed `{"audience": {"not": "internal"}}`. A `---` divider at the top of a page is still allowed.
 - Frontmatter is normalized: `tags: a, b` and a list are equivalent. Tags compare case-insensitively.
 - `info` lists metadata fields and their values. The CLI's `search` accepts filters.
 
@@ -655,7 +656,7 @@ We build on OpenTelemetry, not on one vendor. Langfuse users point it at their o
 
 `SearchLog` is a hook that records each search (query, mode, results, scores), also the model's tool searches, optionally to a JSON Lines file. It needs `capture_content=True`, since queries are user content. `weakest()` and `report()` list searches with no results or the weakest top scores, and how often each query was asked. A question whose quoted words match nothing gives two entries, because `context()` searches again without the quotes; the first has no results. Scores of different modes do not compare, so with several modes, as after an embedder outage, `report()` lists each mode separately and `weakest()` asks for `mode`. Idea taken from Embabel, which suggests logging queries to find weak documentation.
 
-`marksift log FILE` (2026-12-22) prints that report, and with `--yaml` a draft of questions for `marksift eval`. It uses the weakest searches, not only those without results, because an embedder nearly always finds something. Evidence stays empty: taken from the search results, it would only confirm what search already finds. Count, score and result are comments, since they are a snapshot and `eval` rejects unknown keys. The log does not say which filter a search had, so the draft only marks those searches.
+`marksift log FILE` (2026-12-22) prints that report, and with `--yaml` a draft of questions for `marksift eval`. It uses the weakest searches, not only those without results, because an embedder nearly always finds something. Evidence stays empty: taken from the search results, it would only confirm what search already finds. Count, score and result are comments, since they are a snapshot and `eval` rejects unknown keys. The log does not say which filter a search had, so the draft only counts the searches that had one.
 
 Measured on Kalvesta (99 questions, bge-m3): the top score finds wording mismatches ("How heavy is the controller?" when the docs say "Weight") and filtered-out answers, but not unanswerable questions. Those ranked 44th to 82nd of 97 in hybrid mode, because they are close to related sections (a CFO question matches the leadership list). Retrieval scores measure similarity, not whether the answer is there. With the `Assistant`, answers with outcome `not_found` will be logged as well; that is the reliable signal.
 
@@ -683,7 +684,7 @@ Indexed without skipped files (`benchmarks/speed.py`, keyword search, MacBook wi
 - **Search times** were 0.1, 3 and 9 ms before (FastAPI, Kubernetes, MDN), with queries that were not recorded. With the ten fixed queries, the code of 2026-12-21 is as slow as today's (MDN 68 against 70 ms). Common words make a query slow: 0.2 to 146 ms per query on MDN.
 - **Indexing got slower since 2026-12-21, and part of it is back:** Kubernetes went from 1.8 to 2.8 s, because files with HTML comments were parsed a second time to find comments in code. That parse now stops at the last comment and is skipped if nothing before it can be code: 2.2 s. The result is the same on all six corpora and on 3.4 million generated documents. MDN has few comments and stays at about 12 s (10.3 to 11.0 before).
 - Speed-ups from these runs: frontmatter is parsed once instead of twice, with PyYAML's C loader when available; markdown inline syntax is parsed only for headings; the index file no longer runs `MAX(position)` per document, which had made the MDN index file take 101 s.
-- **Memory** is the limit for very large folders: everything, including document text, stays in memory, about 50 bytes per token. Fine up to tens of thousands of files.
+- **Memory** is the limit for very large folders: everything, including document text, stays in memory, about 50 bytes per token. Largest folder tested: MDN with 14,824 files, keyword search only.
 - **Vectors** are kept as float32, 4 bytes per dimension and chunk, and with numpy only once, as rows of the search matrix. Before, they were Python lists plus a float64 matrix. Peak memory for The Turing Way (4,127 chunks), before and after:
 
   | | 1,024 dimensions | 3,072 dimensions |
@@ -702,7 +703,7 @@ Retrieval and answers are measured separately, to show which part caused a failu
 
 ### Problems in the docs
 
-`marksift check PATH` (2026-12-22) lists problems in the docs themselves: files that were not indexed, broken frontmatter, documents without text, sections of more than 4 chunks and repeated headings in a document. Only the first two set exit code 1, because they hide content by mistake; the others are often intended. Found in real docs: 29 documents without text, 21 long sections and 319 repeated headings in WixQA (6,221 articles); 1, 15 and 2 in The Turing Way (489 files). How much long sections or repeated headings cost in search quality was not measured, so the texts do not claim it.
+`marksift check PATH` (2026-12-22) lists problems in the docs themselves: files and folders that were not indexed, broken frontmatter, documents without text, sections of more than 4 chunks and repeated headings in a document. Repeated headings count only below the same parent heading. Only the first two set exit code 1, because they hide content by mistake; the others are often intended. Found in real docs: 29 documents without text, 21 long sections and 319 repeated headings in WixQA (6,221 articles); 1, 15 and 2 in The Turing Way (489 files). How much long sections or repeated headings cost in search quality was not measured, so the texts do not claim it.
 
 ### Corpora
 

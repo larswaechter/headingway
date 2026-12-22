@@ -54,7 +54,7 @@ class Document:
 
 @dataclass(frozen=True, slots=True)
 class SkippedDocument:
-    """A document a source could not load, with the reason."""
+    """A document or folder a source could not load, with the reason."""
 
     name: str
     reason: str

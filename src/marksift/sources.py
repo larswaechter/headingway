@@ -37,7 +37,7 @@ class FolderSource:
     Names are paths relative to the folder, with ``/`` as separator, optionally behind a
     ``prefix`` (useful with several folders). Hidden files and folders and
     ``node_modules`` are excluded by default. Links that lead outside the folder are
-    skipped.
+    skipped, and links to folders are not followed.
     """
 
     def __init__(
@@ -60,21 +60,36 @@ class FolderSource:
         self._exclude_dirs = [glob_to_regex(p[:-3]) for p in self.exclude if p.endswith("/**")]
 
     def documents(self) -> Iterator[Document | SkippedDocument]:
-        """Read the matching files; unreadable ones come back as ``SkippedDocument``."""
+        """Read the matching files; unreadable files and folders come back as
+        ``SkippedDocument``."""
         root = self.path.resolve()
         if not root.is_dir():
             raise NotADirectoryError(f"Not a folder: {self.path}")
-        for dirpath, dirnames, filenames in os.walk(root):
+        unreadable: list[SkippedDocument] = []
+
+        def on_error(exc: OSError) -> None:
+            rel = Path(exc.filename).relative_to(root).as_posix()
+            if rel == ".":
+                raise exc  # not an empty folder: that would empty the index
+            reason = f"could not read folder: {exc.strerror or exc}"
+            unreadable.append(SkippedDocument(valid_unicode(self._name(rel)), reason))
+
+        for dirpath, dirnames, filenames in os.walk(root, onerror=on_error):
             here = Path(dirpath)
             rel_dir = here.relative_to(root).as_posix()
             dirnames[:] = sorted(
                 d for d in dirnames if not self._is_excluded_dir(_join(rel_dir, d))
             )
+            for dirname in dirnames:
+                folder = here / dirname
+                if folder.is_symlink() and not folder.resolve().is_relative_to(root):
+                    name = self._name(_join(rel_dir, dirname))
+                    yield SkippedDocument(valid_unicode(name), "linked folder, not followed")
             for filename in sorted(filenames):
                 rel = _join(rel_dir, filename)
                 if not self._is_included(rel):
                     continue
-                name = f"{self.prefix}/{rel}" if self.prefix else rel
+                name = self._name(rel)
                 file = here / filename
                 try:
                     real = file.resolve(strict=True)
@@ -86,6 +101,10 @@ class FolderSource:
                     continue
                 if real.is_file():
                     yield _read_file(real, name)
+        yield from unreadable
+
+    def _name(self, rel: str) -> str:
+        return f"{self.prefix}/{rel}" if self.prefix else rel
 
     def _is_included(self, rel: str) -> bool:
         return any(p.match(rel) for p in self._include) and not any(

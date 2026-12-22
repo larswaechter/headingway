@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -19,10 +20,13 @@ def split_frontmatter(lines: list[str]) -> Frontmatter:
     """Find frontmatter delimited by ``---`` lines (closing ``...`` also accepted).
 
     Invalid YAML still counts as frontmatter, so it is not indexed as text, but its
-    metadata is ignored and ``error`` says why.
+    metadata is ignored and ``error`` says why. So does a missing closing line, but only if
+    a field follows the first ``---``: otherwise that is a divider.
     """
     end = body_start(lines)
     if not end:
+        if len(lines) > 1 and lines[0].rstrip() == "---" and _FIELD.match(lines[1]):
+            return Frontmatter(error="frontmatter has no closing ---")
         return Frontmatter()
     try:
         data = yaml.load("\n".join(lines[1 : end - 1]), Loader=_LOADER)
@@ -58,6 +62,7 @@ _LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 MAX_VALUES = 10_000
+_FIELD = re.compile(r"[\w.-]+\s*:(?:\s|$)")
 
 
 def _too_large(data: Any) -> bool:

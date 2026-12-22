@@ -63,6 +63,52 @@ def test_invalid_frontmatter_warns_and_keeps_document(tmp_path):
     assert list(doc.metadata) == ["frontmatter_error"]
 
 
+def test_unclosed_frontmatter_does_not_expose_a_page(tmp_path):
+    write(tmp_path / "a.md", "---\naudience: internal\n# Pay\n\nSalary bands.\n")
+    index = Index(FolderSource(tmp_path))
+    with pytest.warns(UserWarning, match="a.md: frontmatter has no closing ---"):
+        index.refresh()
+    assert index.search("salary", filters={"audience": {"not": "internal"}}) == []
+    assert index.search("salary")
+
+
+@pytest.mark.parametrize(
+    "text", ["---\n\n# A\n", "---\nSome text\n", "---\n", "---\nsee http://x\n"]
+)
+def test_a_divider_at_the_top_is_not_frontmatter(text):
+    (document,) = TextSource({"a.md": text}).documents()
+    assert document.metadata == {}
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="needs file permissions")
+def test_unreadable_folders_are_reported(tmp_path):
+    write(tmp_path / "a.md")
+    write(tmp_path / "locked" / "b.md")
+    (tmp_path / "locked").chmod(0)
+    try:
+        items = list(FolderSource(tmp_path, prefix="docs").documents())
+        with pytest.raises(PermissionError):  # not an empty index
+            list(FolderSource(tmp_path / "locked").documents())
+    finally:
+        (tmp_path / "locked").chmod(0o755)
+    assert items[1:] == [SkippedDocument("docs/locked", "could not read folder: Permission denied")]
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink"), reason="symlinks not supported")
+def test_linked_folders_are_reported_unless_indexed_or_excluded(tmp_path):
+    root = tmp_path / "docs"
+    write(root / "sub" / "a.md")
+    write(tmp_path / "other" / "b.md")
+    try:
+        (root / "alias").symlink_to(root / "sub")
+        (root / "linked").symlink_to(tmp_path / "other")
+    except OSError:
+        pytest.skip("cannot create symlinks")
+    skipped = [d for d in FolderSource(root).documents() if isinstance(d, SkippedDocument)]
+    assert skipped == [SkippedDocument("linked", "linked folder, not followed")]
+    assert names(FolderSource(root, exclude=["linked/**"])) == ["sub/a.md"]
+
+
 def test_invalid_utf8_is_skipped(tmp_path):
     (tmp_path / "bad.md").write_bytes(b"\xff\xfe\x00bad")
     write(tmp_path / "good.md")

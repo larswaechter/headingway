@@ -55,7 +55,7 @@ def test_check_lists_problems_in_the_docs(docs, capsys):
     code, out, err = run(capsys, "check", docs)
     assert (code, err) == (1, "")  # no second report of the frontmatter as a warning
     assert out.startswith("Documents checked: 6\n")
-    assert "Files not indexed: 1\n" in out and "  bad.md: not valid UTF-8\n" in out
+    assert "Files and folders not indexed: 1\n" in out and "  bad.md: not valid UTF-8\n" in out
     assert "Broken frontmatter: 1\n" in out and "  broken.md: invalid YAML" in out
     assert "Documents without text: 1\n" in out and "  title.md\n" in out
     assert "Sections of more than 4 chunks: 1\n" in out and "  long.md#long: " in out
@@ -99,7 +99,10 @@ def test_log_as_a_draft_for_eval(tmp_path, capsys):
     log.add(LoggedSearch(tricky, "hybrid", 3.0, ("a\nb.md:0",), (0.9,)))
     code, out, err = run(capsys, "log", path, "--yaml")
     assert (code, err) == (0, "")
-    assert "\n# asked 2x, hybrid score 0.412, found: hub.md#size\n- question: Hub weight?\n" in out
+    assert (
+        "# asked 2x (1x with a filter), hybrid score 0.412, found: hub.md#size\n- question: Hub"
+        in out
+    )
     assert "found: a b.md\n" in out
     draft = tmp_path / "new.yaml"
     draft.write_text(out, encoding="utf-8")
@@ -108,8 +111,11 @@ def test_log_as_a_draft_for_eval(tmp_path, capsys):
     assert all(c.evidence == () for c in cases)
 
     log.add(LoggedSearch("CFO salary", "keyword", 4.0, (), (), filtered=True))
-    out = run(capsys, "log", path, "--yaml")[1]
-    assert "# asked 1x, keyword search found nothing (with a filter: add it as filters)\n" in out
+    log.add(LoggedSearch(" ", "keyword", 5.0, (), ()))  # an empty search box
+    out = run(capsys, "log", path, "--yaml", "-n", "1")[1]
+    # "hub weight" is the weakest in both modes, but takes only one place.
+    assert out.count("- question:") == 2
+    assert "# asked 1x (1x with a filter), keyword search found nothing\n- question: CFO" in out
 
 
 def test_log_problems_are_errors(tmp_path, capsys):

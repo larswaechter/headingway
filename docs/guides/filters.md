@@ -35,7 +35,7 @@ session = index.session(filters={"audience": "public"})
 - A plain list raises a `ValueError`: say whether you mean `any` or `all`.
 - Types count: `version: 2` in frontmatter is a number, so `{"version": 2}` matches and `{"version": "2"}` does not. Dates may be written as text.
 - A missing field does not match, except under `not` and `{"exists": False}`. For access control, prefer `"audience": "public"` over `{"not": "internal"}`, so a file someone forgot to label stays hidden.
-- If a file's frontmatter cannot be read, marksift warns and gives it a `frontmatter_error` field instead of its metadata. Filters on fields it lacks then never match, not even with `not`, so a typo in the frontmatter does not expose a file. List such files with `{"frontmatter_error": {"exists": True}}`.
+- If a file's frontmatter cannot be read, because the YAML is invalid or the closing `---` is missing, marksift warns and gives it a `frontmatter_error` field instead of its metadata. Filters on fields it lacks then never match, not even with `not`, so a typo in the frontmatter does not expose a file. [`marksift check`](../reference/cli.md#marksift-check) lists such files, and so does the filter `{"frontmatter_error": {"exists": True}}`.
 - `tags` compare case-insensitively, and `tags: a, b` in frontmatter equals a list.
 - Unknown operators raise a `ValueError`, so a typo never silently shows everything.
 - Filters apply before ranking, so the top results always come from the allowed chunks.
