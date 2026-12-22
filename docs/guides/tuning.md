@@ -23,7 +23,7 @@ Changing the `embedder`, `chunk_size`, `chunk_overlap` or `include_headings` emb
 All of them are arguments of `Index`. This one returns more results and counts exact words a little less:
 
 ```python
-from marksift import Index, OpenAICompatibleEmbedder
+from headingway import Index, OpenAICompatibleEmbedder
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 
@@ -74,7 +74,7 @@ Two settings on our [test sets](../benchmarks.md#test-sets), hybrid search with 
 | `keyword_weight=0.3` (default) | 0.95 | 0.89 | **0.94** |
 | `keyword_weight=0.8` | 0.91 | **0.92** | 0.93 |
 
-*Measured on December 22, 2026, at [`013d030`](https://github.com/larswaechter/marksift/commit/013d0302a98b7be934b3d864ec3a0648e5eaa3f5), on the questions we use for tuning (`--split dev`).*
+*Measured on December 22, 2026, at [`013d030`](https://github.com/larswaechter/headingway/commit/013d0302a98b7be934b3d864ec3a0648e5eaa3f5), on the questions we use for tuning (`--split dev`).*
 
 - **More results found more on every set.** That also led to better answers: with up to 20 results, classic RAG answered [59% instead of 46%](../benchmarks.md#agentic-vs-classic-rag) of real support questions correctly. The model reads more tokens for it.
 - **The best `keyword_weight` differs between docs.** FastAPI gained from more weight on exact words, Kalvesta from less. A few hundredths can be chance.
@@ -82,20 +82,20 @@ Two settings on our [test sets](../benchmarks.md#test-sets), hybrid search with 
 
 [Benchmarks](../benchmarks.md) compares embedders, search modes and rerankers.
 
-## Compare with `marksift eval`
+## Compare with `headingway eval`
 
-`marksift eval` takes most search settings as options:
+`headingway eval` takes most search settings as options:
 
 ```sh
-marksift eval docs questions.yaml --embedder bge-m3 --index tuning.sqlite
-marksift eval docs questions.yaml --embedder bge-m3 --index tuning.sqlite -k 10
-marksift eval docs questions.yaml --embedder bge-m3 --index tuning.sqlite --keyword-weight 0.1
-marksift eval docs questions.yaml --embedder bge-m3 --index small.sqlite --chunk-size 250
+headingway eval docs questions.yaml --embedder bge-m3 --index tuning.sqlite
+headingway eval docs questions.yaml --embedder bge-m3 --index tuning.sqlite -k 10
+headingway eval docs questions.yaml --embedder bge-m3 --index tuning.sqlite --keyword-weight 0.1
+headingway eval docs questions.yaml --embedder bge-m3 --index small.sqlite --chunk-size 250
 ```
 
 - **Use another index file for each embedder and chunk size.** Otherwise every switch embeds all docs again.
 - **Keep a third of your questions aside,** in a second file, and check them once at the end. Settings chosen on a few questions can fit just those.
 - **Ignore small differences.** With 50 questions, one question is 0.02.
-- **Read some answers too.** `marksift eval` measures search, not what your model makes of it.
+- **Read some answers too.** `headingway eval` measures search, not what your model makes of it.
 
 Without a command: [Run from Python](evaluation.md#run-from-python).

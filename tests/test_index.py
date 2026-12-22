@@ -5,7 +5,7 @@ import time
 import pytest
 from helpers import DictSource
 
-from marksift import (
+from headingway import (
     Document,
     EmbeddingError,
     Index,

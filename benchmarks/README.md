@@ -1,6 +1,6 @@
 # Benchmarks
 
-Scripts that measure retrieval and answer quality. They pin their settings, so results can be reproduced. The [benchmarks page](https://larswaechter.github.io/marksift/benchmarks/) names the commit below each table.
+Scripts that measure retrieval and answer quality. They pin their settings, so results can be reproduced. The [benchmarks page](https://larswaechter.github.io/headingway/benchmarks/) names the commit below each table.
 
 | Script | Measures | Needs a model |
 |---|---|---|
@@ -12,7 +12,7 @@ Scripts that measure retrieval and answer quality. They pin their settings, so r
 | `generate_questions.py` | Writes a question set for any markdown folder, for `questions.py` | Chat model |
 | `agent.py` | A model answering through the full tool loop: evidence found, citations, searches | Chat model (Ollama or OpenAI) |
 | `injection.py` | Whether a model obeys instructions planted in the documents, with and without the protective line in the instructions | Chat model (Ollama or OpenAI) |
-| `claude_code.py` | The same, with Claude Code as the agent through `marksift mcp` | Claude Code |
+| `claude_code.py` | The same, with Claude Code as the agent through `headingway mcp` | Claude Code |
 
 ```sh
 python benchmarks/needle.py --sizes 10 100 1000

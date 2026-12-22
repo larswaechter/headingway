@@ -1,139 +1,139 @@
 # Python API
 
-Everything below is importable from `marksift`, unless a module is named.
+Everything below is importable from `headingway`, unless a module is named.
 
 ## Index and sessions
 
-::: marksift.Index
+::: headingway.Index
 
-::: marksift.RetrievalSession
+::: headingway.RetrievalSession
 
-::: marksift.DEFAULT_INSTRUCTIONS
+::: headingway.DEFAULT_INSTRUCTIONS
 
-::: marksift.ToolResult
+::: headingway.ToolResult
 
-::: marksift.ToolSpec
+::: headingway.ToolSpec
 
-::: marksift.Context
+::: headingway.Context
 
 ## Sources
 
-::: marksift.FolderSource
+::: headingway.FolderSource
 
-::: marksift.FileSource
+::: headingway.FileSource
 
-::: marksift.TextSource
+::: headingway.TextSource
 
-::: marksift.Source
+::: headingway.Source
 
 ## Embedders
 
-::: marksift.OpenAICompatibleEmbedder
+::: headingway.OpenAICompatibleEmbedder
 
-::: marksift.SentenceTransformerEmbedder
+::: headingway.SentenceTransformerEmbedder
 
-::: marksift.Embedder
+::: headingway.Embedder
 
-::: marksift.EmbeddingError
+::: headingway.EmbeddingError
 
 ## Rerankers
 
-::: marksift.SentenceTransformerReranker
+::: headingway.SentenceTransformerReranker
 
-::: marksift.Reranker
+::: headingway.Reranker
 
 ## Data
 
-::: marksift.Document
+::: headingway.Document
 
-::: marksift.Section
+::: headingway.Section
 
-::: marksift.Chunk
+::: headingway.Chunk
 
-::: marksift.SearchResult
+::: headingway.SearchResult
 
-::: marksift.SearchMode
+::: headingway.SearchMode
 
-::: marksift.Fusion
+::: headingway.Fusion
 
-::: marksift.RefreshReport
+::: headingway.RefreshReport
 
-::: marksift.IndexInfo
+::: headingway.IndexInfo
 
-::: marksift.SkippedDocument
+::: headingway.SkippedDocument
 
-::: marksift.Step
+::: headingway.Step
 
 ## Filters
 
-::: marksift.Filter
+::: headingway.Filter
 
-::: marksift.FilterSpec
+::: headingway.FilterSpec
 
 ## Observability
 
-::: marksift.SearchLog
+::: headingway.SearchLog
 
-::: marksift.LoggedSearch
+::: headingway.LoggedSearch
 
-::: marksift.telemetry.OpenTelemetryHook
+::: headingway.telemetry.OpenTelemetryHook
 
 ## MCP server
 
-::: marksift.mcp_server.serve
+::: headingway.mcp_server.serve
 
 ## Evaluation
 
-::: marksift.evaluation.load_cases
+::: headingway.evaluation.load_cases
 
-::: marksift.evaluation.evaluate_retrieval
+::: headingway.evaluation.evaluate_retrieval
 
-::: marksift.evaluation.RetrievalCase
+::: headingway.evaluation.RetrievalCase
 
-::: marksift.evaluation.RetrievalReport
+::: headingway.evaluation.RetrievalReport
 
-::: marksift.evaluation.CaseResult
+::: headingway.evaluation.CaseResult
 
-::: marksift.evaluation.contains_evidence
+::: headingway.evaluation.contains_evidence
 
 ### Needle tests
 
-::: marksift.evaluation.synthetic_haystack
+::: headingway.evaluation.synthetic_haystack
 
-::: marksift.evaluation.plant_needles
+::: headingway.evaluation.plant_needles
 
-::: marksift.evaluation.plant_chains
+::: headingway.evaluation.plant_chains
 
-::: marksift.evaluation.NeedleSet
+::: headingway.evaluation.NeedleSet
 
-::: marksift.evaluation.Needle
+::: headingway.evaluation.Needle
 
 ## Chunking and tokens
 
-::: marksift.MarkdownChunker
+::: headingway.MarkdownChunker
 
-::: marksift.Chunker
+::: headingway.Chunker
 
-::: marksift.ChunkResult
+::: headingway.ChunkResult
 
-::: marksift.github_slug
+::: headingway.github_slug
 
-::: marksift.estimate_tokens
+::: headingway.estimate_tokens
 
-::: marksift.TokenCounter
+::: headingway.TokenCounter
 
 ## Storage
 
-The `Store` interface may still change before 0.1. Its keyword search receives a parsed `Query` from `marksift.search`.
+The `Store` interface may still change before 0.1. Its keyword search receives a parsed `Query` from `headingway.search`.
 
-::: marksift.Store
+::: headingway.Store
 
-::: marksift.search.Query
+::: headingway.search.Query
 
-::: marksift.MemoryStore
+::: headingway.MemoryStore
     options:
       members: false
 
-::: marksift.SQLiteStore
+::: headingway.SQLiteStore
     options:
       members: false

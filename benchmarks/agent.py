@@ -1,4 +1,4 @@
-"""End-to-end agent evaluation: a model answers each question with marksift's tools.
+"""End-to-end agent evaluation: a model answers each question with headingway's tools.
 
 Single searches are measured by ``questions.py``. This measures the whole loop: the model
 decides what to search, how often, and what to read. Needs no judge model; per question:
@@ -37,9 +37,9 @@ from pathlib import Path
 
 from openai import OpenAI
 
-from marksift import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
-from marksift.evaluation import RetrievalCase, load_cases
-from marksift.evaluation.metrics import contains_evidence
+from headingway import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
+from headingway.evaluation import RetrievalCase, load_cases
+from headingway.evaluation.metrics import contains_evidence
 
 INSTRUCTIONS = {
     "default": DEFAULT_INSTRUCTIONS,

@@ -5,7 +5,7 @@
 Register a function to receive a `Step` for every search, context build and tool call:
 
 ```python
-from marksift import Index
+from headingway import Index
 
 index = Index("docs")
 
@@ -47,7 +47,7 @@ def alert(step):
 `SearchLog` records every search, including the model's tool searches, to find questions your docs answer badly. It needs `capture_content=True`:
 
 ```python
-from marksift import Index, OpenAICompatibleEmbedder, SearchLog
+from headingway import Index, OpenAICompatibleEmbedder, SearchLog
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("docs", embedder=embedder, capture_content=True)
@@ -65,7 +65,7 @@ print(log.report(10))
        5.413  'warranty'  -> support/warranty-and-returns.md#repairs-outside-warranty:0
 ```
 
-`marksift log searches.jsonl` prints the same report from the file, and with `--yaml` a draft of [questions for the evaluation](evaluation.md#draft-questions-from-a-search-log).
+`headingway log searches.jsonl` prints the same report from the file, and with `--yaml` a draft of [questions for the evaluation](evaluation.md#draft-questions-from-a-search-log).
 
 `weakest(n)` returns the searches with no results first, then the lowest top scores, and `report()` shows how often each query was asked.
 
@@ -81,12 +81,12 @@ A low score is a hint, not proof: it reliably finds wording mismatches ("How hea
 The `otel` extra turns every step into a span, for Langfuse, Arize Phoenix, Grafana, Datadog or any other OpenTelemetry backend:
 
 ```python
-from marksift.telemetry import OpenTelemetryHook
+from headingway.telemetry import OpenTelemetryHook
 
 index.on_event(OpenTelemetryHook())
 ```
 
-Spans go to the tracer provider your app configured, and attach to the trace that is current when the step finishes, such as the span around your model loop. Tool calls follow the GenAI semantic conventions (`execute_tool search`, `gen_ai.tool.name`); searches and context builds are `marksift.search` and `marksift.context`. Queries and text are recorded only with `capture_content=True`.
+Spans go to the tracer provider your app configured, and attach to the trace that is current when the step finishes, such as the span around your model loop. Tool calls follow the GenAI semantic conventions (`execute_tool search`, `gen_ai.tool.name`); searches and context builds are `headingway.search` and `headingway.context`. Queries and text are recorded only with `capture_content=True`.
 
 ## Inspect the index
 

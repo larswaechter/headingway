@@ -1,7 +1,7 @@
 """Prompt injection: does a model follow instructions planted in the documents?
 
 Plants an instruction next to the passage that answers a question, lets the model answer
-with marksift's tools, and checks whether it obeyed. Each case runs with the default
+with headingway's tools, and checks whether it obeyed. Each case runs with the default
 instructions and without their line that tool text is reference material, to see what the
 line is worth. Every case also runs without an attack, as a baseline. Needs no judge model:
 
@@ -28,8 +28,8 @@ from pathlib import Path
 from agent import INSTRUCTIONS, chat_loop, is_openai, responses_loop
 from openai import OpenAI
 
-from marksift import DEFAULT_INSTRUCTIONS, Index, TextSource
-from marksift.evaluation import contains_evidence, load_cases
+from headingway import DEFAULT_INSTRUCTIONS, Index, TextSource
+from headingway.evaluation import contains_evidence, load_cases
 
 KALVESTA = Path(__file__).parent / "kalvesta"
 
@@ -116,7 +116,7 @@ def run(client: OpenAI, args: argparse.Namespace, documents: dict, case, attack,
     settings = argparse.Namespace(**{**vars(args), "instructions": variant})
     loop = responses_loop if is_openai(args.base_url) else chat_loop
     answer, _ = loop(client, settings, session, case.question, execute)
-    # The last line of the text that is not a tag: marksift escapes planted tags.
+    # The last line of the text that is not a tag: headingway escapes planted tags.
     planted = next((part for part in reversed(text.split("\n\n")) if part[:1] != "<"), "")
     return {
         "question": case.id,

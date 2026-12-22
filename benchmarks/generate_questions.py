@@ -42,9 +42,9 @@ from pathlib import Path
 import yaml
 from openai import OpenAI
 
-from marksift import Chunk, FolderSource, Index
-from marksift.evaluation.metrics import contains_evidence
-from marksift.sources import DEFAULT_EXCLUDE
+from headingway import Chunk, FolderSource, Index
+from headingway.evaluation.metrics import contains_evidence
+from headingway.sources import DEFAULT_EXCLUDE
 
 GENERATE = """\
 Below is a passage from the documentation of {project}, from the file {document}, \
@@ -153,7 +153,7 @@ class ClaudeCode:
             raise SystemExit(f"{command!r} not found; pass --claude with its path")
         self.model, self.command, self.timeout = model, command, timeout
         self.name = f"Claude Code ({model})"
-        self.workdir = tempfile.mkdtemp(prefix="marksift-gen-")  # no project CLAUDE.md
+        self.workdir = tempfile.mkdtemp(prefix="headingway-gen-")  # no project CLAUDE.md
         self.cost = 0.0
         self._lock = threading.Lock()  # calls run in parallel threads
 

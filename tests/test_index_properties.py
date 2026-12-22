@@ -7,7 +7,7 @@ from helpers import DictSource
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from marksift import Filter, Index, ToolResult
+from headingway import Filter, Index, ToolResult
 
 EXAMPLES = int(os.environ.get("HYPOTHESIS_EXAMPLES", 100))
 SETTINGS = settings(

@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from marksift import Document, MarkdownChunker, github_slug
+from headingway import Document, MarkdownChunker, github_slug
 
 
 def chunk(text: str, name: str = "doc.md", **settings):

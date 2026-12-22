@@ -1,6 +1,6 @@
 # Model loop
 
-This is the main way to use marksift. Your app keeps its model call and its loop; marksift provides the tool definitions and executes the tool calls.
+This is the main way to use headingway. Your app keeps its model call and its loop; headingway provides the tool definitions and executes the tool calls.
 
 1. Start a **session** for each question.
 2. Pass the session's **tool definitions** with your model request.
@@ -10,7 +10,7 @@ This is the main way to use marksift. Your app keeps its model call and its loop
 ## Sessions
 
 ```python
-from marksift import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
+from headingway import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("docs", embedder=embedder, index_path="docs.sqlite")
@@ -23,7 +23,7 @@ session = index.session(
 ```
 
 !!! warning "Filters need matching metadata"
-    With `{"audience": "public"}`, files without an `audience` field are hidden. If your docs have no such field, every search comes back empty. `marksift info docs` lists the fields you have.
+    With `{"audience": "public"}`, files without an `audience` field are hidden. If your docs have no such field, every search comes back empty. `headingway info docs` lists the fields you have.
 
 A session holds the limits and filters for one question. Create a new one for every question; creating one is cheap.
 
@@ -101,7 +101,7 @@ The same loop for the three common APIs. Each stops when the model answers in te
         return "No answer within the step limit."
     ```
 
-    A complete chat, with conversation history and OpenAI embeddings, is in [examples/openai_responses](https://github.com/larswaechter/marksift/tree/main/examples/openai_responses).
+    A complete chat, with conversation history and OpenAI embeddings, is in [examples/openai_responses](https://github.com/larswaechter/headingway/tree/main/examples/openai_responses).
 
 === "Ollama, vLLM, LM Studio"
 
@@ -142,7 +142,7 @@ The same loop for the three common APIs. Each stops when the model answers in te
         return "No answer within the step limit."
     ```
 
-    A complete chat, with conversation history, is in [examples/ollama_chat](https://github.com/larswaechter/marksift/tree/main/examples/ollama_chat).
+    A complete chat, with conversation history, is in [examples/ollama_chat](https://github.com/larswaechter/headingway/tree/main/examples/ollama_chat).
 
 === "Anthropic"
 

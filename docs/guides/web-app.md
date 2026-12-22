@@ -1,6 +1,6 @@
 # Web app
 
-How to run marksift inside a backend that answers many users at once: one index for the whole process, a session per request, and refreshes that don't interrupt anyone.
+How to run headingway inside a backend that answers many users at once: one index for the whole process, a session per request, and refreshes that don't interrupt anyone.
 
 ## One index, a session per request
 
@@ -18,7 +18,7 @@ from fastapi import Depends, FastAPI
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
-from marksift import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
+from headingway import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
 
 index = Index(
     "docs",
@@ -116,7 +116,7 @@ Searches keep answering from the current index while a refresh embeds new chunks
     Building the file needs no code; use the same embedder and chunk settings as your app, or it is rebuilt on the first refresh:
 
     ```sh
-    marksift info docs --embedder text-embedding-3-small --embedder-url openai --index docs.sqlite
+    headingway info docs --embedder text-embedding-3-small --embedder-url openai --index docs.sqlite
     ```
 
     Then let each worker copy it when it starts:
@@ -137,7 +137,7 @@ Searches keep answering from the current index while a refresh embeds new chunks
 - **Each process holds its own copy of the index in memory**, about 50 bytes per token of docs, plus 4 bytes per embedding dimension for each chunk. See [Benchmarks](../benchmarks.md#indexing-speed-and-memory).
 - `with Index(...) as index:` or `index.close()` releases the index file when you are done, for example in tests.
 
-## Upgrade marksift
+## Upgrade headingway
 
 A new version may split documents differently. The index file is then rebuilt on the first refresh, which embeds all your docs again. With a hosted embedder that costs money, and with large docs it takes time, so build the file in your deploy step rather than when the app starts. The same happens when you change the embedder or the chunk settings.
 

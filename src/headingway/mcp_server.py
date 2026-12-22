@@ -1,10 +1,10 @@
 """MCP server: offers an index's search, outline and read tools to MCP clients.
 
 Claude Code, Cursor and other MCP clients start it as a subprocess and talk to it over
-stdin and stdout. Needs the optional ``mcp`` package (``pip install marksift[mcp]``,
+stdin and stdout. Needs the optional ``mcp`` package (``pip install headingway[mcp]``,
 Python 3.11 or newer).
 
-    marksift mcp ./docs --embedder bge-m3 --index docs.sqlite
+    headingway mcp ./docs --embedder bge-m3 --index docs.sqlite
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 def serve(
     index: Index,
     *,
-    name: str = "marksift",
+    name: str = "headingway",
     filters: Filter | FilterSpec | None = None,
     model_filters: Mapping[str, Sequence[str] | None] | None = None,
     max_results: int = 10,
@@ -65,7 +65,7 @@ def serve(
         import mcp.server.lowlevel  # noqa: F401
     except ImportError as exc:
         raise ImportError(
-            "The MCP server needs the mcp package: pip install 'marksift[mcp]' "
+            "The MCP server needs the mcp package: pip install 'headingway[mcp]' "
             "(Python 3.11 or newer)."
         ) from exc
 
@@ -120,9 +120,11 @@ async def _serve(
                 await anyio.to_thread.run_sync(index.refresh, abandon_on_cancel=True)
             except Exception as exc:
                 if last_refresh is None:
-                    print(f"marksift: could not build the index: {exc}", file=sys.stderr)
+                    print(f"headingway: could not build the index: {exc}", file=sys.stderr)
                     raise
-                print(f"marksift: refresh failed, using the previous index: {exc}", file=sys.stderr)
+                print(
+                    f"headingway: refresh failed, using the previous index: {exc}", file=sys.stderr
+                )
             last_refresh = time.monotonic()
 
     async def build_index() -> None:

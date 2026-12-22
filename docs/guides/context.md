@@ -3,7 +3,7 @@
 Not every app needs a tool loop. `context()` searches once and formats the top results, with their sources, ready to add to a prompt. This is classic RAG: one search, one model call. To start a tool loop with the first results, use [`session.context()`](model-loop.md#preload-the-first-results) instead.
 
 ```python
-from marksift import Index
+from headingway import Index
 
 index = Index("docs")
 question = "How long is the warranty on the hub?"
@@ -54,7 +54,7 @@ On 100 real support questions, the tools gave 75% correct answers and `context()
 | `filters` | none | [Application filters](filters.md) |
 | `mode` | index default | `keyword`, `vector` or `hybrid` |
 
-Results are added in rank order while they fit `max_tokens`. One that does not fit is skipped, so a shorter one further down can still be included. If none fits, the text tells the model that the documentation was too long to include, and marksift warns you: raise `max_tokens` or use a smaller `chunk_size`.
+Results are added in rank order while they fit `max_tokens`. One that does not fit is skipped, so a shorter one further down can still be included. If none fits, the text tells the model that the documentation was too long to include, and headingway warns you: raise `max_tokens` or use a smaller `chunk_size`.
 
 The returned `Context` holds `text`, the `results`, their `refs`, the `tokens` used and how many results were `left_out`. `str(context)` gives the text.
 
@@ -63,7 +63,7 @@ The returned `Context` holds `text`, the `results`, their `refs`, the `tokens` u
 If the embedder fails, `context()` raises an `EmbeddingError`. Unlike the `search` tool, it does not fall back by itself; you can:
 
 ```python
-from marksift import EmbeddingError
+from headingway import EmbeddingError
 
 try:
     context = index.context(question)

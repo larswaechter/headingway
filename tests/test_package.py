@@ -1,5 +1,5 @@
-import marksift
+import headingway
 
 
 def test_version_is_set() -> None:
-    assert marksift.__version__
+    assert headingway.__version__

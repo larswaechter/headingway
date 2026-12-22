@@ -2,10 +2,10 @@
 
 ## Install
 
-marksift needs Python 3.10 or newer. It is not on PyPI yet, so install it from GitHub:
+headingway needs Python 3.10 or newer. It is not on PyPI yet, so install it from GitHub:
 
 ```sh
-pip install "git+https://github.com/larswaechter/marksift.git"
+pip install "git+https://github.com/larswaechter/headingway.git"
 ```
 
 The core has two dependencies, `markdown-it-py` and `PyYAML`. Optional extras add more:
@@ -18,15 +18,15 @@ The core has two dependencies, `markdown-it-py` and `PyYAML`. Optional extras ad
 | `otel` | [OpenTelemetry tracing](guides/observability.md) |
 
 ```sh
-pip install "marksift[local,mcp] @ git+https://github.com/larswaechter/marksift.git"
+pip install "headingway[local,mcp] @ git+https://github.com/larswaechter/headingway.git"
 ```
 
 ## Run your first search
 
-Point an `Index` at a folder of markdown files. Without an embedder, marksift uses keyword search (BM25), so no model is needed:
+Point an `Index` at a folder of markdown files. Without an embedder, headingway uses keyword search (BM25), so no model is needed:
 
 ```python
-from marksift import Index
+from headingway import Index
 
 index = Index("path/to/docs")
 
@@ -39,23 +39,23 @@ The index reads the folder on first use. Each result holds a `chunk` with its te
 The same from the command line:
 
 ```sh
-marksift search path/to/docs "card settings"
+headingway search path/to/docs "card settings"
 ```
 
 Then check your docs for problems, such as files that can't be read, broken frontmatter or pages without text:
 
 ```sh
-marksift check path/to/docs
+headingway check path/to/docs
 ```
 
-See [`marksift check`](reference/cli.md#marksift-check) for everything it finds.
+See [`headingway check`](reference/cli.md#headingway-check) for everything it finds.
 
 ## Search by meaning
 
 Keyword search only finds the words you type, in the form you type them: "refund" does not find "Refunds". Nor does it know synonyms: "How long is the guarantee?" does not find a section called "Warranty". Add an embedder for **hybrid search**, which combines meaning and exact words:
 
 ```python
-from marksift import Index, OpenAICompatibleEmbedder
+from headingway import Index, OpenAICompatibleEmbedder
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("path/to/docs", embedder=embedder)
@@ -77,7 +77,7 @@ Later starts load the file in a fraction of a second, and `index.refresh()` only
 
 ## Connect your model
 
-The main way to use marksift is to hand its tools to the model your app already calls:
+The main way to use headingway is to hand its tools to the model your app already calls:
 
 ```python
 session = index.session()
@@ -95,4 +95,4 @@ result = session.execute(name, arguments)  # arguments as a JSON string or a dic
 - [Filters and access control](guides/filters.md): show each user only what they may see
 - [Examples](examples.md): complete chats with Ollama and OpenAI
 - [Troubleshooting](troubleshooting.md): empty results, embedder errors and index files
-- The [tour notebook](https://github.com/larswaechter/marksift/blob/main/examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model, with every output saved
+- The [tour notebook](https://github.com/larswaechter/headingway/blob/main/examples/notebook/headingway_tour.ipynb) goes from the first search to answers from a local model, with every output saved

@@ -2,7 +2,7 @@ import datetime as dt
 
 import pytest
 
-from marksift import Chunk, Filter, Index, TextSource
+from headingway import Chunk, Filter, Index, TextSource
 
 
 def chunk(document="guides/setup.md", heading_path=("Setup",), **metadata):

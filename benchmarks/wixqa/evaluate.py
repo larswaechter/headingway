@@ -14,8 +14,8 @@ import argparse
 import json
 from pathlib import Path
 
-from marksift import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
-from marksift.index import FUSIONS
+from headingway import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
+from headingway.index import FUSIONS
 
 HERE = Path(__file__).parent
 

@@ -1,12 +1,12 @@
 # Reranking
 
-Search scores each chunk without reading it together with the question. A **reranker** does: it reads the question and a chunk, and scores how well the chunk answers it. That is too slow for every chunk, so marksift reranks only the best candidates of the normal search:
+Search scores each chunk without reading it together with the question. A **reranker** does: it reads the question and a chunk, and scores how well the chunk answers it. That is too slow for every chunk, so headingway reranks only the best candidates of the normal search:
 
 ```text
 question -> hybrid search -> top 20 candidates -> reranker -> best 5
 ```
 
-Reranking is off by default. marksift works with three kinds of rerankers:
+Reranking is off by default. headingway works with three kinds of rerankers:
 
 | | Runs | Good for |
 |---|---|---|
@@ -39,7 +39,7 @@ Every search also runs the reranker on all candidates, which takes time and, wit
 `SentenceTransformerReranker` runs a cross-encoder in your process and needs the `local` extra. `BAAI/bge-reranker-v2-m3` is multilingual and about 2.3 GB; it downloads on first use:
 
 ```python
-from marksift import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
+from headingway import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index(
@@ -54,7 +54,7 @@ Two options of `SentenceTransformerReranker` affect speed: `device`, such as `"c
 
 ## Decision models
 
-A **decision model** answers a question with a probability instead of text, such as "Does this passage help answer the question?" → 0.92. marksift ships none and doesn't depend on one, but you can plug one in as a reranker.
+A **decision model** answers a question with a probability instead of text, such as "Does this passage help answer the question?" → 0.92. headingway ships none and doesn't depend on one, but you can plug one in as a reranker.
 
 This example uses [Jev by TypeSafe](https://docs.typesafe.ai/), a hosted decision model, through its [Python SDK](https://docs.typesafe.ai/sdk/python), which needs Python 3.11 or newer:
 
@@ -68,7 +68,7 @@ It sends all candidates together and asks one yes/no question (`Noul` in the SDK
 ```python
 from typesafe_sdk import Noul, TypeSafeClient
 
-from marksift import Index, OpenAICompatibleEmbedder
+from headingway import Index, OpenAICompatibleEmbedder
 
 QUESTION = "Does passage P{} state information usable in a direct answer to the query?"
 
@@ -114,7 +114,7 @@ class HostedReranker:
             return [0.0] * len(texts)  # equal scores keep the search's order
 ```
 
-- **Errors:** an error raised in `rerank()` makes the search fail; there is no fallback as for embedders. Catch it where you call marksift, or return equal scores as above, but not together with `min_score` (see below).
+- **Errors:** an error raised in `rerank()` makes the search fail; there is no fallback as for embedders. Catch it where you call headingway, or return equal scores as above, but not together with `min_score` (see below).
 - **Privacy:** a hosted reranker receives every search query and the text of the candidates. See [Security](security.md#data-privacy).
 
 ## Drop weak results with `min_score`

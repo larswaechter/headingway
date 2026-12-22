@@ -1,6 +1,6 @@
 ---
 name: benchmark
-description: Rerun marksift's benchmarks, compare the results with the published numbers and update every place that shows them. Use when the user wants to run, repeat or update a benchmark, asks whether published numbers are outdated, or after a change to chunking, search, reranking, the tools or the instructions.
+description: Rerun headingway's benchmarks, compare the results with the published numbers and update every place that shows them. Use when the user wants to run, repeat or update a benchmark, asks whether published numbers are outdated, or after a change to chunking, search, reranking, the tools or the instructions.
 ---
 
 Rerun a benchmark and keep the published numbers right. The user may name one ("reranking", "agents"); otherwise find out which are outdated and ask which to run.
@@ -12,7 +12,7 @@ Rerun a benchmark and keep the published numbers right. The user may name one ("
 For each of these commits, look for later changes that can move the result:
 
 ```sh
-git log --oneline <commit>..HEAD -- src/marksift benchmarks ':!benchmarks/**/README.md'
+git log --oneline <commit>..HEAD -- src/headingway benchmarks ':!benchmarks/**/README.md'
 ```
 
 A commit alone proves nothing: read what it changed. Tools and instructions matter only for agent runs, chunking and search for everything. Report which results are outdated, probably fine or current, and why.

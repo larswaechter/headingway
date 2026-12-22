@@ -1,8 +1,8 @@
 """OpenTelemetry export: one span per search, context build and tool call.
 
-Install with ``pip install "marksift[otel]"`` and register the hook::
+Install with ``pip install "headingway[otel]"`` and register the hook::
 
-    from marksift.telemetry import OpenTelemetryHook
+    from headingway.telemetry import OpenTelemetryHook
 
     index.on_event(OpenTelemetryHook())
 
@@ -25,19 +25,19 @@ try:
     from opentelemetry.trace import Status, StatusCode
 except ImportError as exc:  # pragma: no cover - depends on the environment
     raise ImportError(
-        'OpenTelemetry export needs opentelemetry-api: pip install "marksift[otel]"'
+        'OpenTelemetry export needs opentelemetry-api: pip install "headingway[otel]"'
     ) from exc
 
-TRACER_NAME = "marksift"
+TRACER_NAME = "headingway"
 
-_SPAN_NAMES = {"search": "marksift.search", "context": "marksift.context"}
+_SPAN_NAMES = {"search": "headingway.search", "context": "headingway.context"}
 
 
 class OpenTelemetryHook:
-    """A hook that turns each marksift ``Step`` into an OpenTelemetry span.
+    """A hook that turns each headingway ``Step`` into an OpenTelemetry span.
 
     Tool calls follow the GenAI semantic conventions (``execute_tool {name}``, with
-    ``gen_ai.tool.name``); searches and context builds use ``marksift.*`` attributes.
+    ``gen_ai.tool.name``); searches and context builds use ``headingway.*`` attributes.
     """
 
     def __init__(self, tracer: trace.Tracer | None = None) -> None:
@@ -54,7 +54,7 @@ class OpenTelemetryHook:
             name = f"execute_tool {step.name}"
             attributes = {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": step.name}
         else:
-            name = _SPAN_NAMES.get(step.kind, f"marksift.{step.kind}")
+            name = _SPAN_NAMES.get(step.kind, f"headingway.{step.kind}")
             attributes = {}
         attributes.update(_attributes(step))
         span = self.tracer.start_span(name, start_time=start, attributes=attributes)
@@ -64,7 +64,7 @@ class OpenTelemetryHook:
 
 
 def _attributes(step: Step) -> dict[str, Any]:
-    prefix = f"marksift.{step.kind}."
+    prefix = f"headingway.{step.kind}."
     attributes: dict[str, Any] = {}
     for key, value in step.details.items():
         converted = _value(value)

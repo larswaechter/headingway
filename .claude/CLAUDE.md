@@ -1,4 +1,4 @@
-# marksift
+# headingway
 
 Agentic RAG over markdown files, as a Python library for developers building chatbots. `DESIGN.md` is the spec: read the relevant section before changing behaviour, and update it when a decision changes.
 

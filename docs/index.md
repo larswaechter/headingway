@@ -1,28 +1,28 @@
-# marksift
+# headingway
 
 **Agentic RAG over your markdown files.** A Python library that gives your AI app tools to search, browse and read your docs, and cite their sources. It works with the model and loop you already have.
 
 !!! note "Early development"
-    marksift is not on PyPI yet. Install it from GitHub, as shown in [Getting started](getting-started.md). Names may still change before 0.1.
+    headingway is not on PyPI yet. Install it from GitHub, as shown in [Getting started](getting-started.md). Names may still change before 0.1.
 
 ## Who is it for?
 
-Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
+Building a chatbot, in-app help or an internal assistant on your own docs? Add headingway to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
 
 - **Your app decides what each user may see**, and the model cannot widen it.
-- **Answers you can trace:** every result comes with its source, and marksift spots citations to sources the model never received.
-- **Measured, not guessed:** `marksift eval` shows how often search finds the right section in your own docs.
+- **Answers you can trace:** every result comes with its source, and headingway spots citations to sources the model never received.
+- **Measured, not guessed:** `headingway eval` shows how often search finds the right section in your own docs.
 
-marksift is a library, not a framework: your app keeps the model, the prompt and the loop. marksift indexes the docs, provides the tools and runs the tool calls.
+headingway is a library, not a framework: your app keeps the model, the prompt and the loop. headingway indexes the docs, provides the tools and runs the tool calls.
 
 ## Quick start
 
 ```sh
-pip install "git+https://github.com/larswaechter/marksift.git"
+pip install "git+https://github.com/larswaechter/headingway.git"
 ```
 
 ```python
-from marksift import Index
+from headingway import Index
 
 index = Index("path/to/docs")  # a folder of markdown files
 
@@ -42,7 +42,7 @@ print(result.content)
 This uses keyword search, which needs no model but only finds the exact words: "refund" does not find "Refunds", and "guarantee" does not find "Warranty". Add an embedder to search by meaning too:
 
 ```python
-from marksift import OpenAICompatibleEmbedder
+from headingway import OpenAICompatibleEmbedder
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")  # Ollama
 index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
@@ -73,7 +73,7 @@ Your app can [check these sources and turn them into links](guides/citations.md)
 
 **Agentic RAG** gives the model the search itself, as tools. The model decides what to look for, reads the results, and searches again with other words, looks at the table of contents or reads a whole section until it has what it needs. A question like *"Which firmware raised the sensor limit, and which error appears above it?"* can become two searches in two files, and the answer cites both.
 
-marksift provides those tools for markdown docs: `search`, `outline` and `read`.
+headingway provides those tools for markdown docs: `search`, `outline` and `read`.
 
 ## Search quality
 
@@ -86,7 +86,7 @@ How much of the text that answers a question is in the top 5 results (recall@5),
 | The Turing Way, 262 generated questions | 0.87 | 0.88 | **0.94** |
 | WixQA, 400 customer support questions | 0.38 | 0.57 | **0.58** |
 
-WixQA is scored differently, by article, so don't compare it with the others. [Benchmarks](benchmarks.md) has all results with their dates and commits, and `marksift eval` [measures your own docs](guides/evaluation.md).
+WixQA is scored differently, by article, so don't compare it with the others. [Benchmarks](benchmarks.md) has all results with their dates and commits, and `headingway eval` [measures your own docs](guides/evaluation.md).
 
 ## Features
 
@@ -105,11 +105,11 @@ WixQA is scored differently, by article, so don't compare it with the others. [B
 
 - **[Getting started](getting-started.md)**
 
-    Install marksift and run your first search in a few minutes.
+    Install headingway and run your first search in a few minutes.
 
 - **[Model loop](guides/model-loop.md)**
 
-    The main way to use marksift: tools for OpenAI-compatible or Anthropic models.
+    The main way to use headingway: tools for OpenAI-compatible or Anthropic models.
 
 - **[How it works](how-it-works.md)**
 

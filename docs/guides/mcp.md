@@ -1,15 +1,15 @@
 # MCP server
 
-`marksift mcp` serves the `search`, `outline` and `read` tools to MCP clients such as Claude Code, Cursor or Claude Desktop, over stdio. It needs the `mcp` extra, which requires Python 3.11 or newer.
+`headingway mcp` serves the `search`, `outline` and `read` tools to MCP clients such as Claude Code, Cursor or Claude Desktop, over stdio. It needs the `mcp` extra, which requires Python 3.11 or newer.
 
 ```sh
-pip install "marksift[mcp] @ git+https://github.com/larswaechter/marksift.git"
+pip install "headingway[mcp] @ git+https://github.com/larswaechter/headingway.git"
 ```
 
 ## Claude Code
 
 ```sh
-claude mcp add docs -- marksift mcp ./docs --embedder bge-m3 --index docs.sqlite
+claude mcp add docs -- headingway mcp ./docs --embedder bge-m3 --index docs.sqlite
 ```
 
 - **`--embedder`** turns on hybrid search, with a model in Ollama on this machine by default. Without it, search is keyword only.
@@ -25,7 +25,7 @@ Most clients take a JSON configuration like this:
 {
   "mcpServers": {
     "docs": {
-      "command": "marksift",
+      "command": "headingway",
       "args": ["mcp", "/path/to/docs", "--embedder", "bge-m3", "--index", "/path/to/docs.sqlite"]
     }
   }
@@ -38,7 +38,7 @@ With an embedding server that needs a key, most clients can set the environment 
 {
   "mcpServers": {
     "docs": {
-      "command": "marksift",
+      "command": "headingway",
       "args": ["mcp", "/path/to/docs", "--embedder", "text-embedding-3-small", "--embedder-url", "openai"],
       "env": { "OPENAI_API_KEY": "sk-..." }
     }
@@ -48,12 +48,12 @@ With an embedding server that needs a key, most clients can set the environment 
 
 The key is then stored in this file as plain text, so don't commit the file or share it.
 
-### `marksift` command not found
+### `headingway` command not found
 
-If you installed marksift in a virtual environment, clients started outside it don't know the command. Print its full path with the environment active, and use that path as the command:
+If you installed headingway in a virtual environment, clients started outside it don't know the command. Print its full path with the environment active, and use that path as the command:
 
 ```sh
-which marksift  # on Windows: where marksift
+which headingway  # on Windows: where headingway
 ```
 
 Use full paths for the docs folder and the index file too, because clients may start the server in another folder.
@@ -80,8 +80,8 @@ The indexing options of the other commands work too: `--include`, `--exclude`, `
 ## Start from Python
 
 ```python
-from marksift import Index
-from marksift.mcp_server import serve
+from headingway import Index
+from headingway.mcp_server import serve
 
 index = Index("docs", index_path="docs.sqlite")
 serve(index, name="docs")

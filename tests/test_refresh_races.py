@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from helpers import DictSource, ToyEmbedder
 
-from marksift import Index
+from headingway import Index
 
 REFRESHES = 60
 NAMES = [f"{name}.md" for name in "abcdef"]

@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from marksift import Index
-from marksift.evaluation import contains_evidence, load_cases
+from headingway import Index
+from headingway.evaluation import contains_evidence, load_cases
 
 CORPUS = Path(__file__).parent.parent / "benchmarks" / "kalvesta"
 

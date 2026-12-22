@@ -3,19 +3,19 @@
 Start with the command line, which shows what is in the index without a model:
 
 ```sh
-marksift info docs                        # documents, metadata fields, skipped files
-marksift check docs                       # files and sections with problems
-marksift chunks docs --document setup.md  # how a file was split
-marksift search docs "reset the hub"      # what a query finds
+headingway info docs                        # documents, metadata fields, skipped files
+headingway check docs                       # files and sections with problems
+headingway chunks docs --document setup.md  # how a file was split
+headingway search docs "reset the hub"      # what a query finds
 ```
 
 ## Search finds nothing
 
-- **A filter hides everything.** `{"audience": "public"}` only matches files with that field. `marksift info` lists the fields in your docs.
+- **A filter hides everything.** `{"audience": "public"}` only matches files with that field. `headingway info` lists the fields in your docs.
 - **The type differs.** `version: 2` in frontmatter is a number, so `{"version": "2"}` does not match it. See [Operators](guides/filters.md#operators).
 - **The query contains quotes.** Quoted words must appear in the text. Remove the quotes.
 - **Keyword search needs the same word form:** "refund" does not find "Refunds". Add an [embedder](guides/search.md#embedders).
-- **The file is not in the index.** Only `.md` files are read by default; [convert other formats](guides/sources.md#other-file-formats) first. [`marksift check`](reference/cli.md#marksift-check) lists files that could not be read, and so does `index.info().skipped`.
+- **The file is not in the index.** Only `.md` files are read by default; [convert other formats](guides/sources.md#other-file-formats) first. [`headingway check`](reference/cli.md#headingway-check) lists files that could not be read, and so does `index.info().skipped`.
 
 ## New content does not show up
 
@@ -33,9 +33,9 @@ After a failed refresh, the index stays as it was, and calling `refresh()` again
 
 ## Index file errors
 
-- **"exists but is not a marksift index file, or is damaged":** `index_path` points to another file, or to a broken index. marksift does not touch it. Choose another path, or delete the file if it is an old index.
+- **"exists but is not a headingway index file, or is damaged":** `index_path` points to another file, or to a broken index. headingway does not touch it. Choose another path, or delete the file if it is an old index.
 - **"database is locked":** another process is writing to the file. Give [each process its own](guides/web-app.md#multiple-processes).
-- **Everything is embedded again:** this happens when the embedder's model name or prefixes, a chunk setting, the name of the `count_tokens` function or your chunker's `fingerprint` changed, and after some marksift upgrades. The command line and your app must use the same settings to share a file.
+- **Everything is embedded again:** this happens when the embedder's model name or prefixes, a chunk setting, the name of the `count_tokens` function or your chunker's `fingerprint` changed, and after some headingway upgrades. The command line and your app must use the same settings to share a file.
 
 ## Search is slow
 

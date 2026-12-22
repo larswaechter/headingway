@@ -1,9 +1,9 @@
 ---
 name: docs-review
-description: Review marksift's public docs (README.md, docs/ and the example READMEs) for correctness, clear headings, developer-friendly wording and the project's writing rules. Use when the user wants the docs checked or improved, asks whether a heading or section works, or after a feature changed.
+description: Review headingway's public docs (README.md, docs/ and the example READMEs) for correctness, clear headings, developer-friendly wording and the project's writing rules. Use when the user wants the docs checked or improved, asks whether a heading or section works, or after a feature changed.
 ---
 
-Review the docs as a developer who sees marksift for the first time. The user may name pages or a commit; otherwise review everything in `README.md`, `docs/` and `examples/*/README.md`.
+Review the docs as a developer who sees headingway for the first time. The user may name pages or a commit; otherwise review everything in `README.md`, `docs/` and `examples/*/README.md`.
 
 This is a review: report first, and change files only after the user agrees.
 
@@ -45,7 +45,7 @@ A heading must make sense alone, in the sidebar and in search results.
 
 ## 5. Project rules
 
-- marksift is a library for companies building apps, not a framework. "It works with the model and loop you already have."
+- headingway is a library for companies building apps, not a framework. "It works with the model and loop you already have."
 - Not in the intros: "so you don't have to build your own RAG" and "needs no vector database".
 - Never mention `DESIGN.md` in public docs.
 - Never name a personal computer. Times depend on the hardware.

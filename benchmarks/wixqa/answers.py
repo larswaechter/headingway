@@ -4,7 +4,7 @@ The same model answers each question in up to three ways:
 
 - rag: one search with ``index.context()`` and its defaults, one model call
 - rag-large: the same with up to 20 results and 12,000 tokens
-- agent: marksift's tools and ``DEFAULT_INSTRUCTIONS``
+- agent: headingway's tools and ``DEFAULT_INSTRUCTIONS``
 
 A model then checks each answer against the reference answer by Wix's experts and the articles
 it is based on. It is not told which way an answer was made. "cited" is the share of answers
@@ -31,7 +31,7 @@ from statistics import mean, median
 
 from openai import OpenAI
 
-from marksift import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
+from headingway import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
 
 HERE = Path(__file__).parent
 WAYS = ("rag", "rag-large", "agent")

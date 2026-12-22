@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from marksift import Context, Index, TextSource
+from headingway import Context, Index, TextSource
 
 DOCS = {
     "errors.md": "# Errors\n\n## Sensors\n\nBL-307 means too many sensors are paired.\n\n"

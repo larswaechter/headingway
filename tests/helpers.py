@@ -1,6 +1,6 @@
 """Sources and embedders that several test files share."""
 
-from marksift import Document
+from headingway import Document
 
 # Each dimension is a concept, and synonyms share a dimension.
 CONCEPTS = [

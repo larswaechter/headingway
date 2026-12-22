@@ -19,7 +19,7 @@ async def _talk(folder: str, *args: str):
         command=sys.executable,
         args=[
             "-c",
-            "from marksift.cli import main; raise SystemExit(main())",
+            "from headingway.cli import main; raise SystemExit(main())",
             "mcp",
             folder,
             *args,
@@ -71,7 +71,7 @@ async def _edit_between_searches(folder, *args: str):
         command=sys.executable,
         args=[
             "-c",
-            "from marksift.cli import main; raise SystemExit(main())",
+            "from headingway.cli import main; raise SystemExit(main())",
             "mcp",
             folder,
             *args,
@@ -106,8 +106,8 @@ def test_mcp_server_without_refresh_keeps_the_start_state(tmp_path):
 
 SLOW_SERVER = """
 import sys, time
-from marksift import Index, TextSource
-from marksift.mcp_server import serve
+from headingway import Index, TextSource
+from headingway.mcp_server import serve
 
 class Embedder:
     identifier = "slow"

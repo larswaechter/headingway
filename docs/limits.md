@@ -8,17 +8,17 @@
 - **Keyword search does not know word forms.** "refund" does not find "Refunds". With an [embedder](guides/search.md#embedders), hybrid search finds both.
 - **No file watcher.** Call `refresh()` when your content changes; the [MCP server](guides/mcp.md) refreshes by itself.
 - **Small local models search less thoroughly.** On our test set, `qwen3:8b` found the evidence for 85% of questions, Claude Sonnet 5.6 for 100%. See [Small local models](guides/model-loop.md#small-local-models).
-- **Early development.** marksift is not on PyPI yet, and names may change before 0.1, the `Store` interface in particular.
+- **Early development.** headingway is not on PyPI yet, and names may change before 0.1, the `Store` interface in particular.
 
 ## FAQ
 
 ### Do I need a vector database?
 
-No. marksift keeps the index in memory or in one SQLite file. For documentation, hundreds to tens of thousands of chunks, comparing every vector takes milliseconds with numpy, which the `fast` extra installs. See [Storage](how-it-works.md#storage).
+No. headingway keeps the index in memory or in one SQLite file. For documentation, hundreds to tens of thousands of chunks, comparing every vector takes milliseconds with numpy, which the `fast` extra installs. See [Storage](how-it-works.md#storage).
 
 ### Why not just give the agent grep?
 
-For a coding agent that works in its own folder, grep is often enough. marksift is for apps that answer users: it can search by meaning, ranks the results, shows each user only what they may see, and lets you check the sources an answer cites. We have not measured the two against each other.
+For a coding agent that works in its own folder, grep is often enough. headingway is for apps that answer users: it can search by meaning, ranks the results, shows each user only what they may see, and lets you check the sources an answer cites. We have not measured the two against each other.
 
 ### Which model can I use?
 
@@ -28,7 +28,7 @@ Any model with tool calling, for the tools; any model at all with [`context()`](
 
 OpenAI's `text-embedding-3-large` scored best on our test sets, `-small` is close and cheaper, and `bge-m3` runs locally for free. See [Choose an embedding model](guides/search.md#choose-an-embedding-model).
 
-### Does marksift send my docs anywhere?
+### Does headingway send my docs anywhere?
 
 Only to the embedder and the model you choose. It has no telemetry of its own. With a local embedder such as `bge-m3` in Ollama and a local model, nothing leaves your machine.
 
@@ -38,8 +38,8 @@ Yes. Give each user's session the [filter](guides/filters.md) for what they may 
 
 ### How do I know whether it works on my docs?
 
-Write or generate questions with the text that answers them, and run `marksift eval`. See [Evaluation](guides/evaluation.md).
+Write or generate questions with the text that answers them, and run `headingway eval`. See [Evaluation](guides/evaluation.md).
 
 ### Why are answers wrong when the right section exists?
 
-Usually the search did not find it, or the model did not search again. Check what the search returned with `marksift search` or a [search log](guides/observability.md#search-log); more results, hybrid search, a better embedder or a [reranker](guides/reranking.md) can help. See [Tuning](guides/tuning.md).
+Usually the search did not find it, or the model did not search again. Check what the search returned with `headingway search` or a [search log](guides/observability.md#search-log); more results, hybrid search, a better embedder or a [reranker](guides/reranking.md) can help. See [Tuning](guides/tuning.md).

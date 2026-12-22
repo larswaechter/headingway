@@ -1,7 +1,7 @@
 """Chat with your markdown files through OpenAI's Responses API.
 
-Shows the main way to use marksift with OpenAI's current models: you keep your own model
-calls and loop, and marksift provides the tools and runs them. These models accept tools
+Shows the main way to use headingway with OpenAI's current models: you keep your own model
+calls and loop, and headingway provides the tools and runs them. These models accept tools
 only through the Responses API, so the definitions come from
 ``session.openai_responses_tools()``.
 
@@ -18,7 +18,7 @@ import time
 
 from openai import OpenAI
 
-from marksift import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
+from headingway import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
 
 
 def ask(

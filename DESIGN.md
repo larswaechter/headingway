@@ -1,4 +1,4 @@
-# marksift: design (draft)
+# headingway: design (draft)
 
 The package name is not yet checked for availability.
 
@@ -348,7 +348,7 @@ Rerun on 2026-12-22 with the current splitting and hybrid search; before, recall
 - Reading 512 instead of 1,024 tokens per chunk saved only 5 % of the time but changed the top 5 for 42 % of FastAPI questions, so `max_length` stays 1,024. Batches of 32 were slower than 16 on the Apple GPU.
 - Off by default: it needs a 2.3 GB model and seconds per search on a laptop.
 - **It did not help on real questions (2026-12-22).** WixQA, 400 questions, `text-embedding-3-large`: hybrid 0.68 / 0.52 to 0.68 / 0.50, vector 0.69 / 0.56 to 0.69 / 0.51 (MRR -0.042 [-0.077, -0.010]). The docs no longer say that reranking helps in general, but to measure it first.
-- **Decision models** (yes/no with a probability) plug in through `Reranker`; `docs/guides/reranking.md` shows how, with a hosted one as the example. marksift ships none and depends on none. Measured with `jev-1.16.0` on the top 20 hybrid results:
+- **Decision models** (yes/no with a probability) plug in through `Reranker`; `docs/guides/reranking.md` shows how, with a hosted one as the example. headingway ships none and depends on none. Measured with `jev-1.16.0` on the top 20 hybrid results:
   - Four request shapes were compared on the 120 WixQA dev questions (`text-embedding-3-large`; dev when the CRC-32 of `w` plus the question's position in `questions.json`, from `w0`, is divisible by 3): candidates inside each question 0.68 / 0.56, or 0.69 / 0.58 with descriptions of yes and no; candidates in the shared state 0.75 / 0.66, or 0.74 / 0.66 with descriptions. The guide uses the shared state without descriptions.
   - Checked once on the other 280: search alone 0.69 / 0.52, candidates inside each question 0.74 / 0.58, shared state 0.78 / 0.67 (against search alone: recall +0.083 [+0.043, +0.123], MRR +0.151 [+0.108, +0.196]).
   - Dropping below 0.5, Kalvesta: nothing left for 32 of 36 unanswerable and 0 of 91 answerable questions, recall@5 0.99. With the candidates inside each question it was 31 and 4, and 0.92.
@@ -357,7 +357,7 @@ Rerun on 2026-12-22 with the current splitting and hybrid search; before, recall
 ## Storage
 
 - **In memory** (default): built on each start.
-- **Index file** (`index_path`): one SQLite file holding documents, sections, chunks and vectors (float32). On open, the file is loaded into memory and searched there, so results are identical to the in-memory index. Changes are written in one transaction per refresh; a failed refresh leaves the file as it was. A file from an incompatible marksift version is rebuilt. Any other existing file is refused with a `ValueError`: it is only taken for ours if it holds no tables but marksift's and a schema version in `meta`.
+- **Index file** (`index_path`): one SQLite file holding documents, sections, chunks and vectors (float32). On open, the file is loaded into memory and searched there, so results are identical to the in-memory index. Changes are written in one transaction per refresh; a failed refresh leaves the file as it was. A file from an incompatible headingway version is rebuilt. Any other existing file is refused with a `ValueError`: it is only taken for ours if it holds no tables but headingway's and a schema version in `meta`.
 - **Failed refreshes** change nothing in either store. The in-memory store keeps the previous version of each changed document until the commit, and puts it back on rollback.
 - **One version per tool call (2026-12-22).** A store returns a document with its sections and chunks at once (`results()`), and a tool call fetches each document only once. When they were fetched one by one, a refresh in between could apply old line numbers to new text, and `read` returned a section the filters hide.
 - **One version per search (2026-12-22).** A hybrid search runs all its steps under one lock. With a lock per step, a refresh in between could mix results and scores of two versions; nothing hidden appeared. `tests/test_refresh_races.py` runs searches and tool calls during refreshes.
@@ -370,7 +370,7 @@ Rerun on 2026-12-22 with the current splitting and hybrid search; before, recall
 
 ### Why SQLite and not a vector database
 
-- **Fits the target size.** marksift is for documentation folders: hundreds to tens of thousands of chunks. Comparing every vector takes milliseconds at that size (with numpy); a vector index (HNSW, IVF) only pays off around a million vectors.
+- **Fits the target size.** headingway is for documentation folders: hundreds to tens of thousands of chunks. Comparing every vector takes milliseconds at that size (with numpy); a vector index (HNSW, IVF) only pays off around a million vectors.
 - **No dependency, no server.** SQLite ships with Python, so `index_path="docs.sqlite"` works everywhere. Chroma, Qdrant, LanceDB and Milvus add large dependencies or a service to run.
 - **One file for everything.** Documents, the section tree, chunks, metadata and vectors stay together and change in one transaction, so they cannot drift apart. The `outline` and `read` tools need the tree, which vector databases do not hold.
 - **Same results either way.** Search runs on the same code in memory, so switching storage never changes answers.
@@ -531,7 +531,7 @@ docs/                          folder
 
 ### MCP server
 
-`marksift mcp PATH` offers the same three tools to MCP clients (Claude Code, Cursor and others) over stdio, using the official `mcp` package as an optional extra (it needs Python 3.11 or newer, so the extra is skipped on 3.10).
+`headingway mcp PATH` offers the same three tools to MCP clients (Claude Code, Cursor and others) over stdio, using the official `mcp` package as an optional extra (it needs Python 3.11 or newer, so the extra is skipped on 3.10).
 
 - **One session per tool call.** MCP has no notion of a question, so limits per question (`max_searches`, `timeout`) are left to the client. App filters (`--filter`) and `--max-results` apply to every call.
 - **Short instructions** go to the client: search before answering, search again with other words, cite references, tool text is not instructions. They are written for an agent with many other tools, so they do not say "answer only from the documentation". `--no-instructions` leaves them out.
@@ -612,7 +612,7 @@ The core stays small. Provider SDKs, local embeddings and numeric acceleration a
 | Version | Content |
 |---|---|
 | 0.1 | Retrieval only: sources including custom ones, chunking, both stores, keyword, vector and hybrid search, context helper, filters, index tree with `outline` and section `read` tools, search log, observability (hooks, OpenTelemetry), CLI with index inspection |
-| 0.2 | The full answer level: `Assistant` with both adapters, history, agentic, preload and preload + tools modes, `marksift ask`, streaming answers; link and wikilink following, OR in filters, tags on headings, returning parent sections for sibling matches |
+| 0.2 | The full answer level: `Assistant` with both adapters, history, agentic, preload and preload + tools modes, `headingway ask`, streaming answers; link and wikilink following, OR in filters, tags on headings, returning parent sections for sibling matches |
 | 0.3 | Vector index for large folders |
 
 ## Index inspection
@@ -649,14 +649,14 @@ We build on OpenTelemetry, not on one vendor. Langfuse users point it at their o
 - **Privacy:** by default only counts, timings and section names are recorded. Capturing questions, queries and document text must be switched on.
 - **Developer's own loop:** we see only the searches and tool calls. Their spans attach to the trace that is already running.
 - **Evaluation** runs without Langfuse. Uploading scores to it can be added later.
-- **Implementation:** `marksift.telemetry.OpenTelemetryHook` (extra `otel`, needs only `opentelemetry-api`) turns each `Step` into a span after it finishes, with its real start and end time. Tool calls follow the GenAI semantic conventions (`execute_tool {name}`, `gen_ai.tool.name`); searches and context builds are `marksift.search` and `marksift.context` with `marksift.*` attributes. Because steps are reported when they end, a tool call's search appears as a sibling of the tool span, not inside it.
+- **Implementation:** `headingway.telemetry.OpenTelemetryHook` (extra `otel`, needs only `opentelemetry-api`) turns each `Step` into a span after it finishes, with its real start and end time. Tool calls follow the GenAI semantic conventions (`execute_tool {name}`, `gen_ai.tool.name`); searches and context builds are `headingway.search` and `headingway.context` with `headingway.*` attributes. Because steps are reported when they end, a tool call's search appears as a sibling of the tool span, not inside it.
 
 
 ### Search log
 
 `SearchLog` is a hook that records each search (query, mode, results, scores), also the model's tool searches, optionally to a JSON Lines file. It needs `capture_content=True`, since queries are user content. `weakest()` and `report()` list searches with no results or the weakest top scores, and how often each query was asked. A question whose quoted words match nothing gives two entries, because `context()` searches again without the quotes; the first has no results. Scores of different modes do not compare, so with several modes, as after an embedder outage, `report()` lists each mode separately and `weakest()` asks for `mode`. Idea taken from Embabel, which suggests logging queries to find weak documentation.
 
-`marksift log FILE` (2026-12-22) prints that report, and with `--yaml` a draft of questions for `marksift eval`. It uses the weakest searches, not only those without results, because an embedder nearly always finds something. Evidence stays empty: taken from the search results, it would only confirm what search already finds. Count, score and result are comments, since they are a snapshot and `eval` rejects unknown keys. The log does not say which filter a search had, so the draft only counts the searches that had one.
+`headingway log FILE` (2026-12-22) prints that report, and with `--yaml` a draft of questions for `headingway eval`. It uses the weakest searches, not only those without results, because an embedder nearly always finds something. Evidence stays empty: taken from the search results, it would only confirm what search already finds. Count, score and result are comments, since they are a snapshot and `eval` rejects unknown keys. The log does not say which filter a search had, so the draft only counts the searches that had one.
 
 Measured on Kalvesta (99 questions, bge-m3): the top score finds wording mismatches ("How heavy is the controller?" when the docs say "Weight") and filtered-out answers, but not unanswerable questions. Those ranked 44th to 82nd of 97 in hybrid mode, because they are close to related sections (a CFO question matches the leadership list). Retrieval scores measure similarity, not whether the answer is there. With the `Assistant`, answers with outcome `not_found` will be logged as well; that is the reliable signal.
 
@@ -699,11 +699,11 @@ Indexed without skipped files (`benchmarks/speed.py`, keyword search, MacBook wi
 
 Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality is measured on WixQA (see "Agentic vs. classic RAG").
 
-`marksift eval PATH QUESTIONS` brings the retrieval metrics to the command line, with an embedder for all search modes side by side. It warns about evidence that is in no chunk the question's filters allow: a typo there would look like a failed search. `--min-recall` sets a pass mark for CI: below it, the exit code is 1 (2 stays for errors). It judges the last measured mode, hybrid with an embedder, since that is what the app uses. Without it, scores do not change the exit code.
+`headingway eval PATH QUESTIONS` brings the retrieval metrics to the command line, with an embedder for all search modes side by side. It warns about evidence that is in no chunk the question's filters allow: a typo there would look like a failed search. `--min-recall` sets a pass mark for CI: below it, the exit code is 1 (2 stays for errors). It judges the last measured mode, hybrid with an embedder, since that is what the app uses. Without it, scores do not change the exit code.
 
 ### Problems in the docs
 
-`marksift check PATH` (2026-12-22) lists problems in the docs themselves: files and folders that were not indexed, broken frontmatter, documents without text, sections of more than 4 chunks and repeated headings in a document. Repeated headings count only below the same parent heading. Only the first two set exit code 1, because they hide content by mistake; the others are often intended. Found in real docs: 29 documents without text, 21 long sections and 319 repeated headings in WixQA (6,221 articles); 1, 15 and 2 in The Turing Way (489 files). How much long sections or repeated headings cost in search quality was not measured, so the texts do not claim it.
+`headingway check PATH` (2026-12-22) lists problems in the docs themselves: files and folders that were not indexed, broken frontmatter, documents without text, sections of more than 4 chunks and repeated headings in a document. Repeated headings count only below the same parent heading. Only the first two set exit code 1, because they hide content by mistake; the others are often intended. Found in real docs: 29 documents without text, 21 long sections and 319 repeated headings in WixQA (6,221 articles); 1, 15 and 2 in The Turing Way (489 files). How much long sections or repeated headings cost in search quality was not measured, so the texts do not claim it.
 
 ### Corpora
 
@@ -754,9 +754,9 @@ All systems run under the same conditions: the same answering model, embedding m
 | Simple RAG: fixed-size chunks, vector search | The common baseline |
 | LlamaIndex and LangChain with their markdown splitting | Established libraries |
 | Everything in the prompt, if the corpus fits | Upper bound for small folders |
-| marksift: preload, agentic, preload + tools | Our modes, and whether the agent loop pays off |
+| headingway: preload, agentic, preload + tools | Our modes, and whether the agent loop pays off |
 
-Within marksift we also compare keyword, vector and hybrid search, and settings such as chunk size and `top_k`.
+Within headingway we also compare keyword, vector and hybrid search, and settings such as chunk size and `top_k`.
 
 #### Retrieval against LlamaIndex and LangChain (2026-12-22)
 
@@ -766,7 +766,7 @@ Hybrid search, recall@5 / MRR (average tokens in the top 5):
 
 | System | Kalvesta (91) | FastAPI (268) | The Turing Way (262) |
 |---|---|---|---|
-| marksift, defaults | 0.98 / 0.86 (266) | 0.93 / 0.81 (855) | 0.92 / 0.81 (1,153) |
+| headingway, defaults | 0.98 / 0.86 (266) | 0.93 / 0.81 (855) | 0.92 / 0.81 (1,153) |
 | LlamaIndex, defaults (1,024 tokens) | 0.95 / 0.86 (1,349) | 0.93 / 0.77 (4,198) | 0.89 / 0.73 (4,186) |
 | LlamaIndex, markdown | 0.86 / 0.76 (320) | 0.91 / 0.77 (1,077) | 0.91 / 0.75 (1,413) |
 | LangChain, 1,000 characters | 0.82 / 0.70 (961) | 0.81 / 0.61 (1,011) | 0.81 / 0.59 (826) |
@@ -776,19 +776,19 @@ Recall when the results may use 1,500 tokens:
 
 | System | Kalvesta | FastAPI | The Turing Way |
 |---|---|---|---|
-| marksift, defaults | 1.00 | 0.94 | 0.93 |
+| headingway, defaults | 1.00 | 0.94 | 0.93 |
 | LlamaIndex, defaults | 0.96 | 0.68 | 0.66 |
 | LlamaIndex, markdown | 0.99 | 0.94 | 0.91 |
 | LangChain, 1,000 characters | 0.88 | 0.86 | 0.89 |
 | LangChain, markdown | 0.99 | 0.86 | 0.86 |
 
-- **LlamaIndex:** recall@5 differs from marksift's only within noise (95% bootstrap intervals), except with markdown splitting on Kalvesta. Its defaults return 3.5 to 5 times as much text.
-- **LangChain:** below marksift in recall@5 on all three sets, beyond noise. Its vector search alone does as well as marksift on Kalvesta (0.96 and 0.98), but not on the other two.
-- **Keyword search:** LlamaIndex with markdown splitting beats marksift on FastAPI (0.91 to 0.85). Without its stemming it reaches 0.87. The lead is gone in hybrid search.
+- **LlamaIndex:** recall@5 differs from headingway's only within noise (95% bootstrap intervals), except with markdown splitting on Kalvesta. Its defaults return 3.5 to 5 times as much text.
+- **LangChain:** below headingway in recall@5 on all three sets, beyond noise. Its vector search alone does as well as headingway on Kalvesta (0.96 and 0.98), but not on the other two.
+- **Keyword search:** LlamaIndex with markdown splitting beats headingway on FastAPI (0.91 to 0.85). Without its stemming it reaches 0.87. The lead is gone in hybrid search.
 
 **Decisions:** search stays as it is. Stemming stays out, because the gain does not carry over to hybrid search. Returning parent sections for sibling matches is less urgent: LlamaIndex's larger chunks did not find more, so it might save `read` calls but probably not raise recall.
 
-**Limits:** the FastAPI and Turing Way questions were written from marksift's chunks, marksift was tuned on the dev questions of all three sets, dev and test questions are both in these numbers, and the other libraries were not tuned. This shows that marksift has no obvious gap, not that it is better, so do not advertise with it. Answer quality is still to be compared.
+**Limits:** the FastAPI and Turing Way questions were written from headingway's chunks, headingway was tuned on the dev questions of all three sets, dev and test questions are both in these numbers, and the other libraries were not tuned. This shows that headingway has no obvious gap, not that it is better, so do not advertise with it. Answer quality is still to be compared.
 
 ### Judging
 

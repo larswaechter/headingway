@@ -14,9 +14,14 @@ import argparse
 import time
 from pathlib import Path
 
-from marksift import Index, OpenAICompatibleEmbedder, TextSource
-from marksift.evaluation import evaluate_retrieval, plant_chains, plant_needles, synthetic_haystack
-from marksift.index import FUSIONS
+from headingway import Index, OpenAICompatibleEmbedder, TextSource
+from headingway.evaluation import (
+    evaluate_retrieval,
+    plant_chains,
+    plant_needles,
+    synthetic_haystack,
+)
+from headingway.index import FUSIONS
 
 
 def main() -> None:

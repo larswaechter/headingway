@@ -3,7 +3,7 @@ import os
 import pytest
 from helpers import DictSource
 
-from marksift import (
+from headingway import (
     Document,
     FileSource,
     FolderSource,
@@ -193,7 +193,7 @@ def test_custom_source():
 
 
 def test_byte_order_mark_does_not_hide_frontmatter():
-    from marksift import TextSource
+    from headingway import TextSource
 
     (document,) = TextSource({"a.md": "\ufeff---\ntitle: T\n---\n# A\n\ntext\n"}).documents()
     assert document.metadata == {"title": "T"}
@@ -204,7 +204,7 @@ def test_yaml_alias_bomb_is_rejected_quickly():
     import time
     import warnings
 
-    from marksift import TextSource
+    from headingway import TextSource
 
     levels = ["a: &a [x,x,x,x,x,x,x,x,x]"]
     for prev, name in zip("abcdefghi", "bcdefghij", strict=True):
@@ -227,7 +227,7 @@ def test_impossible_date_in_frontmatter_does_not_fail_the_index():
 
 
 def test_file_name_that_is_not_utf8_is_skipped(tmp_path):
-    from marksift.sources import _read_file
+    from headingway.sources import _read_file
 
     write(tmp_path / "a.md", "# A\n")
     skipped = _read_file(tmp_path / "a.md", "caf\udce9.md")

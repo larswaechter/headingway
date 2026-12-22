@@ -2,8 +2,8 @@ import unicodedata
 
 import pytest
 
-from marksift import Index, TextSource
-from marksift.search import tokenize
+from headingway import Index, TextSource
+from headingway.search import tokenize
 
 
 def found(index, query):

@@ -1,7 +1,7 @@
 import pytest
 
-from marksift import Index, TextSource
-from marksift.evaluation import (
+from headingway import Index, TextSource
+from headingway.evaluation import (
     RetrievalCase,
     contains_evidence,
     evaluate_retrieval,
@@ -132,7 +132,7 @@ def test_keyword_search_finds_needles_asked_in_the_same_words():
 
 
 def test_evidence_ignores_link_targets():
-    from marksift.evaluation.metrics import contains_evidence
+    from headingway.evaluation.metrics import contains_evidence
 
     text = "You get better performance with a [Response Model](../tutorial/response-model.md)."
     assert contains_evidence(text, "with a Response Model.")

@@ -14,7 +14,7 @@ With several folders, each folder's name becomes the prefix of its documents' na
 For more control, use the source classes:
 
 ```python
-from marksift import FileSource, FolderSource, Index
+from headingway import FileSource, FolderSource, Index
 
 index = Index(
     FolderSource(
@@ -38,7 +38,7 @@ Document names are used in references and citations, so keep them stable.
 `TextSource` indexes markdown held in memory:
 
 ```python
-from marksift import TextSource
+from headingway import TextSource
 
 source = TextSource(
     {"faq/cards.md": "# Cards\n\n...", "faq/refunds.md": "# Refunds\n\n..."},
@@ -57,7 +57,7 @@ Frontmatter in the text works too; metadata you pass wins over frontmatter with 
 To load content from a database, CMS or API, write your own source: any object with a `documents()` method that yields `Document` objects. Yield a `SkippedDocument` for content that cannot be loaded, so it is reported instead of failing the whole index:
 
 ```python
-from marksift import Document, SkippedDocument
+from headingway import Document, SkippedDocument
 
 
 class HelpCenterSource:
@@ -84,9 +84,9 @@ class HelpCenterSource:
 
 ## Other file formats
 
-marksift reads only markdown, so convert HTML, Word or PDF files first and index the result. Any converter works, as long as it keeps the **headings**: they decide where chunks start, what `outline` shows and what an answer can cite.
+headingway reads only markdown, so convert HTML, Word or PDF files first and index the result. Any converter works, as long as it keeps the **headings**: they decide where chunks start, what `outline` shows and what an answer can cite.
 
-Convert into a folder rather than on every refresh. It runs once, you can check and correct the result, and marksift only processes files that changed. When you delete an original file, delete its converted copy too, or it stays in the index.
+Convert into a folder rather than on every refresh. It runs once, you can check and correct the result, and headingway only processes files that changed. When you delete an original file, delete its converted copy too, or it stays in the index.
 
 ### HTML and Word
 
@@ -101,7 +101,7 @@ from pathlib import Path
 
 from markitdown import MarkItDown
 
-from marksift import Index
+from headingway import Index
 
 source, target = Path("website"), Path("docs/website")
 converter = MarkItDown()
@@ -138,8 +138,8 @@ Path("docs/manual.md").write_text(markdown, encoding="utf-8")
 ```
 
 - **Plain text extraction is not enough.** In our test, MarkItDown turned the headings of a PDF into normal text, so the whole file became one section.
-- **Check the result** with `marksift chunks docs --document manual.md`, above all the headings and tables.
-- **Check all files at once** with [`marksift check docs`](../reference/cli.md#marksift-check). It lists files without text and very long sections, where the conversion may have lost the headings.
+- **Check the result** with `headingway chunks docs --document manual.md`, above all the headings and tables.
+- **Check all files at once** with [`headingway check docs`](../reference/cli.md#headingway-check). It lists files without text and very long sections, where the conversion may have lost the headings.
 - **Citations name a heading, not a page,** because page numbers are lost.
 
 ## Refresh the index
@@ -200,7 +200,7 @@ A chunker turns a `Document` into a `ChunkResult`: its sections (the heading tre
 ```python
 import dataclasses
 
-from marksift import Chunk, ChunkResult, Document, Index, MarkdownChunker
+from headingway import Chunk, ChunkResult, Document, Index, MarkdownChunker
 
 
 class SkipBoilerplate:

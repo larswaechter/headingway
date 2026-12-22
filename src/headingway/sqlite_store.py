@@ -64,7 +64,7 @@ CREATE INDEX chunks_document ON chunks(document);
 class SQLiteStore(MemoryStore):
     """Keeps the index in a SQLite file. Create it with ``Index(index_path=...)``.
 
-    A file written by an incompatible version of marksift is emptied and rebuilt on the
+    A file written by an incompatible version of headingway is emptied and rebuilt on the
     next refresh. Any other existing file is refused with a ``ValueError`` and not changed.
     """
 
@@ -90,7 +90,7 @@ class SQLiteStore(MemoryStore):
 
     def _prepare(self) -> None:
         refused = ValueError(
-            f"{self.path} exists but is not a marksift index file, or is damaged. "
+            f"{self.path} exists but is not a headingway index file, or is damaged. "
             "Choose another path, or delete the file if it is an old index."
         )
         try:
@@ -119,7 +119,7 @@ class SQLiteStore(MemoryStore):
         )
 
     def _stored_version(self, tables: set[str]) -> str | None:
-        """The schema version of a marksift file, or ``None`` if another program wrote it."""
+        """The schema version of a headingway file, or ``None`` if another program wrote it."""
         if "meta" not in tables or not tables <= set(_TABLES):
             return None
         columns = [row[1] for row in self._db.execute("PRAGMA table_info(meta)")]

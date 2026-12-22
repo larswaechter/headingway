@@ -242,7 +242,7 @@ class SentenceTransformerEmbedder:
         except ImportError as exc:
             raise ImportError(
                 "SentenceTransformerEmbedder needs sentence-transformers: "
-                'pip install "marksift[local]"'
+                'pip install "headingway[local]"'
             ) from exc
         e5 = "e5" in model.lower()
         self.model_name = model

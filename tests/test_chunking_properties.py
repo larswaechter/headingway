@@ -5,9 +5,9 @@ import os
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from marksift import Document, MarkdownChunker
-from marksift._text import split_lines
-from marksift.tokens import estimate_tokens
+from headingway import Document, MarkdownChunker
+from headingway._text import split_lines
+from headingway.tokens import estimate_tokens
 
 WORDS = st.sampled_from(
     ["alpha", "Beta", "gamma", "BL-307", "über", "naïve", "日本語", "🌱", "x" * 40, "a.", "b!"]
@@ -169,7 +169,7 @@ def test_no_short_line_is_lost(text, chunker):
     result = chunker.chunk(Document("doc.md", text))
     body = "\n".join(c.text for c in result.chunks)
     lines = split_lines(text)
-    from marksift._frontmatter import split_frontmatter
+    from headingway._frontmatter import split_frontmatter
 
     start = split_frontmatter(lines).body_start
     heading_lines = {s.start_line for s in result.sections[1:]}

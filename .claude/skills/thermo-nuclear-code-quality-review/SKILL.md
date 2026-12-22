@@ -1,6 +1,6 @@
 ---
 name: thermo-nuclear-code-quality-review
-description: Run an extremely strict maintainability review of marksift's complete codebase, for abstraction quality, giant files, and spaghetti conditions. Use for a thermo-nuclear code quality review, thermonuclear review, deep code quality audit, or especially harsh maintainability review.
+description: Run an extremely strict maintainability review of headingway's complete codebase, for abstraction quality, giant files, and spaghetti conditions. Use for a thermo-nuclear code quality review, thermonuclear review, deep code quality audit, or especially harsh maintainability review.
 disable-model-invocation: true
 ---
 
@@ -31,7 +31,7 @@ git ls-files '*.py' | xargs wc -l | sort -n
 git ls-files --others --exclude-standard '*.py'
 ```
 
-- **`src/marksift/`** is the product. Read every file in full; this is where the bar is highest.
+- **`src/headingway/`** is the product. Read every file in full; this is where the bar is highest.
 - **`tests/`**: read them for structure, duplication, and tests tied to implementation details. Awkward tests often point to an awkward design.
 - **`benchmarks/` and `examples/`** are scripts. Report only structural problems and logic that belongs in the library.
 

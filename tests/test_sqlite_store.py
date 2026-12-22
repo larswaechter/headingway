@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 from helpers import DictSource, ToyEmbedder
 
-from marksift import Index, SQLiteStore, TextSource, stores
+from headingway import Index, SQLiteStore, TextSource, stores
 
 DOCS = {
     "warranty.md": (
@@ -139,7 +139,7 @@ def test_other_databases_are_refused_and_left_alone(tmp_path, table):
         db.execute(f"CREATE TABLE {table} (id INTEGER, body TEXT)")
         db.execute(f"INSERT INTO {table} VALUES (1, 'customer data')")
     before = path.read_bytes()
-    with pytest.raises(ValueError, match="not a marksift index"):
+    with pytest.raises(ValueError, match="not a headingway index"):
         Index(TextSource({"a.md": "# A\n"}), index_path=path)
     assert path.read_bytes() == before
 
@@ -147,7 +147,7 @@ def test_other_databases_are_refused_and_left_alone(tmp_path, table):
 def test_files_that_are_not_databases_are_refused(tmp_path):
     path = tmp_path / "notes.md"
     path.write_text("# Notes\n\n" + "text " * 500)
-    with pytest.raises(ValueError, match="not a marksift index"):
+    with pytest.raises(ValueError, match="not a headingway index"):
         SQLiteStore(path)
     assert path.read_text().startswith("# Notes")
 

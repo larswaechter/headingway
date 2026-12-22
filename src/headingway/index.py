@@ -523,7 +523,7 @@ class Index:
             try:
                 hook(step)
             except Exception as exc:  # a broken hook must not break a search
-                warnings.warn(f"marksift hook {hook!r} failed: {exc!r}", stacklevel=2)
+                warnings.warn(f"headingway hook {hook!r} failed: {exc!r}", stacklevel=2)
 
     # Inspection
 

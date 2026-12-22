@@ -21,7 +21,7 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
-from marksift import Index
+from headingway import Index
 
 QUERIES = [
     "install",

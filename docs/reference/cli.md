@@ -1,15 +1,15 @@
 # CLI
 
-The `marksift` command inspects and searches a folder or file, measures search quality, and serves it over MCP. None of the commands needs a language model.
+The `headingway` command inspects and searches a folder or file, measures search quality, and serves it over MCP. None of the commands needs a language model.
 
 ```sh
-marksift info PATH                 # documents, chunks and metadata in the index
-marksift chunks PATH               # list the stored chunks
-marksift check PATH                # find problems in your docs, such as broken frontmatter
-marksift search PATH QUERY         # show what a query finds, with scores
-marksift eval PATH QUESTIONS       # measure how often search finds the answers
-marksift log FILE                  # show the weakest searches of a search log
-marksift mcp PATH                  # serve search, outline and read to MCP clients
+headingway info PATH                 # documents, chunks and metadata in the index
+headingway chunks PATH               # list the stored chunks
+headingway check PATH                # find problems in your docs, such as broken frontmatter
+headingway search PATH QUERY         # show what a query finds, with scores
+headingway eval PATH QUESTIONS       # measure how often search finds the answers
+headingway log FILE                  # show the weakest searches of a search log
+headingway mcp PATH                  # serve search, outline and read to MCP clients
 ```
 
 ## Common options
@@ -31,22 +31,22 @@ All commands except `log` accept these:
 | `--keyword-weight W` | Weight of keyword matches in hybrid search (default 0.3, with `rrf` 1) |
 | `--reranker MODEL` | Rerank results with this cross-encoder, e.g. `BAAI/bge-reranker-v2-m3` (needs the `local` extra) |
 
-`PATH` is one folder or file; for several, use the [Python API](../guides/sources.md). `marksift --version` prints the version, and `marksift COMMAND --help` lists the options.
+`PATH` is one folder or file; for several, use the [Python API](../guides/sources.md). `headingway --version` prints the version, and `headingway COMMAND --help` lists the options.
 
 Errors go to stderr with exit code 2. A search without matches is not an error and exits with 0.
 
-## `marksift info`
+## `headingway info`
 
 Counts of documents, sections, chunks and tokens, the store and embedder, files that were skipped, and the metadata fields with their most common values. Useful to see which [filters](../guides/filters.md) you can use.
 
-## `marksift chunks`
+## `headingway chunks`
 
 | Option | Meaning |
 |---|---|
 | `--document NAME` | Only chunks of this document |
 | `--full` | Show the full chunk text |
 
-## `marksift check`
+## `headingway check`
 
 Finds problems in the docs themselves:
 
@@ -64,7 +64,7 @@ Finds problems in the docs themselves:
 
 The exit code is 1 if files or folders were not indexed or frontmatter is broken, so you can run it in the CI of your docs. The other problems are hints and don't change it.
 
-## `marksift search`
+## `headingway search`
 
 | Option | Meaning |
 |---|---|
@@ -73,9 +73,9 @@ The exit code is 1 if files or folders were not indexed or frontmatter is broken
 | `--mode MODE` | `keyword`, `vector` or `hybrid` (default: hybrid with `--embedder`) |
 | `--full` | Show the full chunk text |
 
-Quote phrases for exact matches: `marksift search docs '"ERR_402"'`.
+Quote phrases for exact matches: `headingway search docs '"ERR_402"'`.
 
-## `marksift eval`
+## `headingway eval`
 
 `QUESTIONS` is a YAML or JSON file with questions and the text that answers them, as described in [Evaluation](../guides/evaluation.md). The command prints recall@k and MRR, with an embedder for keyword, vector and hybrid search side by side.
 
@@ -89,16 +89,16 @@ Quote phrases for exact matches: `marksift search docs '"ERR_402"'`.
 
 It warns on stderr about evidence that is in no chunk the question's `filters` allow, usually a typo in the questions. Low scores don't change the exit code unless you set `--min-recall`.
 
-## `marksift log`
+## `headingway log`
 
 `FILE` is a JSON Lines file written by [`SearchLog`](../guides/observability.md#search-log). The command lists the searches with no results first, then those with the lowest scores.
 
 | Option | Meaning |
 |---|---|
 | `-n N` | Number of searches (default 10). A log with several search modes gives this many for each |
-| `--yaml` | Print them as a draft of a questions file for `marksift eval`. See [Draft questions from a search log](../guides/evaluation.md#draft-questions-from-a-search-log) |
+| `--yaml` | Print them as a draft of a questions file for `headingway eval`. See [Draft questions from a search log](../guides/evaluation.md#draft-questions-from-a-search-log) |
 
-## `marksift mcp`
+## `headingway mcp`
 
 | Option | Meaning |
 |---|---|

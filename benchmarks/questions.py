@@ -18,9 +18,9 @@ import hashlib
 import time
 from pathlib import Path
 
-from marksift import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
-from marksift.evaluation import RetrievalReport, evaluate_retrieval, load_cases
-from marksift.index import FUSIONS
+from headingway import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
+from headingway.evaluation import RetrievalReport, evaluate_retrieval, load_cases
+from headingway.index import FUSIONS
 
 
 def main() -> None:

@@ -12,7 +12,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[3]
 SITE = ROOT / "site"
-BASE = "https://larswaechter.github.io/marksift/"
+BASE = "https://larswaechter.github.io/headingway/"
 ids: dict[Path, set[str]] = {}
 
 

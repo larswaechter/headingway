@@ -71,7 +71,7 @@ It adds up `1 / (60 + rank)` from the keyword and the vector results. `keyword_w
 | FastAPI docs (268) | **0.90 / 0.77** | 0.86 / 0.72 |
 | The Turing Way (262) | **0.94 / 0.82** | 0.91 / 0.78 |
 
-RRF only looks at ranks, so a section that merely shares words like "how long is the" with the question counts as much as a real match. With OpenAI's `text-embedding-3-small`, the default was ahead too, except for recall on The Turing Way, where the two were level. To compare them on your own docs, run [`marksift eval`](evaluation.md) once with `--fusion rrf` and once without.
+RRF only looks at ranks, so a section that merely shares words like "how long is the" with the question counts as much as a real match. With OpenAI's `text-embedding-3-small`, the default was ahead too, except for recall on The Turing Way, where the two were level. To compare them on your own docs, run [`headingway eval`](evaluation.md) once with `--fusion rrf` and once without.
 
 **RRF scores are small:** at most about 0.033 with equal weights. They follow from the ranks alone, so they say little about how well a section matches: don't use them for `min_score` or to look for weak searches in the [search log](observability.md#search-log). `keyword_score` and `vector_score` still hold the scores of both searches.
 
@@ -82,7 +82,7 @@ RRF only looks at ranks, so a section that merely shares words like "how long is
 `OpenAICompatibleEmbedder` works with OpenAI and with local servers such as Ollama, vLLM, LM Studio or Text Embeddings Inference:
 
 ```python
-from marksift import OpenAICompatibleEmbedder
+from headingway import OpenAICompatibleEmbedder
 
 # Ollama, on this machine
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
@@ -101,7 +101,7 @@ Options: `api_key`, `query_prefix` and `document_prefix` for models that need th
 `SentenceTransformerEmbedder` runs a model from Hugging Face inside your Python process, so text never leaves the machine. Install the `local` extra, which pulls in `sentence-transformers` and PyTorch:
 
 ```python
-from marksift import SentenceTransformerEmbedder
+from headingway import SentenceTransformerEmbedder
 
 embedder = SentenceTransformerEmbedder("BAAI/bge-m3")
 ```
@@ -118,7 +118,7 @@ An embedder is any object with:
 - `embed_query(text)`: returns one list of floats.
 
 ```python
-from marksift import EmbeddingError
+from headingway import EmbeddingError
 
 
 class MyEmbedder:
@@ -156,7 +156,7 @@ In short, from tests on three sets of docs ([all numbers](../benchmarks.md#embed
 - Install the `fast` extra with any embedder. It adds numpy, which makes vector search many times faster:
 
     ```sh
-    pip install "marksift[fast] @ git+https://github.com/larswaechter/marksift.git"
+    pip install "headingway[fast] @ git+https://github.com/larswaechter/headingway.git"
     ```
 
 ## Reranking

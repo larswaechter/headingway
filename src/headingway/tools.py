@@ -445,9 +445,9 @@ class RetrievalSession:
             return search(None), False
         except EmbeddingError as exc:
             if self.index.search_mode != "hybrid":
-                warnings.warn(f"marksift could not search: {exc}", stacklevel=3)
+                warnings.warn(f"headingway could not search: {exc}", stacklevel=3)
                 raise
-            warnings.warn(f"marksift used keyword search instead: {exc}", stacklevel=3)
+            warnings.warn(f"headingway used keyword search instead: {exc}", stacklevel=3)
             return search("keyword"), True
 
     def _effective_min_score(self, fell_back: bool) -> float | None:

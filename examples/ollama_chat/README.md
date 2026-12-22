@@ -2,7 +2,7 @@
 
 A complete chat over a markdown folder with a local model, in about 140 lines. Nothing leaves your machine.
 
-It shows the main way to use marksift: **your code keeps the model call and the loop**, and marksift provides the tools and runs the model's tool calls. Ollama speaks the OpenAI Chat Completions format, so the example uses the `openai` package; LM Studio, vLLM and other OpenAI-compatible servers work the same way.
+It shows the main way to use headingway: **your code keeps the model call and the loop**, and headingway provides the tools and runs the model's tool calls. Ollama speaks the OpenAI Chat Completions format, so the example uses the `openai` package; LM Studio, vLLM and other OpenAI-compatible servers work the same way.
 
 ## ✅ Requirements
 
@@ -56,7 +56,7 @@ Each `->` line is a tool call the model made. The reference in square brackets i
 | `--base-url` | `http://localhost:11434/v1` | OpenAI-compatible server for both models |
 | `--max-steps` | `6` | Model calls per question. The last one gets no tools, so the model has to answer |
 | `--max-searches` | `5` | Searches per question |
-| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preload the first results](https://larswaechter.github.io/marksift/guides/model-loop/#preload-the-first-results) |
+| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preload the first results](https://larswaechter.github.io/headingway/guides/model-loop/#preload-the-first-results) |
 | `--no-outline` | off | Offer only the `search` and `read` tools |
 | `-v`, `--verbose` | off | Print what each tool returned |
 
@@ -65,10 +65,10 @@ Each `->` line is a tool call the model made. The reference in square brackets i
 For each question, `ask()`:
 
 1. Starts a `RetrievalSession` with `index.session()`. It holds the limits for this question.
-2. Sends the question with marksift's `DEFAULT_INSTRUCTIONS` and the tool definitions from `session.openai_tools()`.
+2. Sends the question with headingway's `DEFAULT_INSTRUCTIONS` and the tool definitions from `session.openai_tools()`.
 3. Runs every tool call the model makes with `session.execute()` and sends back the result.
 4. Repeats until the model answers without a tool call, or the step limit is reached.
-5. Checks the citations in the answer with `session.unknown()`. In a real app, you would remove such sources and link the others; see [Citations](https://larswaechter.github.io/marksift/guides/citations/).
+5. Checks the citations in the answer with `session.unknown()`. In a real app, you would remove such sources and link the others; see [Citations](https://larswaechter.github.io/headingway/guides/citations/).
 
 `<think>` blocks from reasoning models are removed from the answer. Only questions and answers are kept in the history; the model searches again when it needs the docs.
 

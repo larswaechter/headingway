@@ -13,7 +13,7 @@ An agent framework such as Pydantic AI or LangChain runs the loop for you. Wrap 
 
     from pydantic_ai import Agent, Tool
 
-    from marksift import DEFAULT_INSTRUCTIONS
+    from headingway import DEFAULT_INSTRUCTIONS
 
 
     def docs_tools(session) -> list[Tool]:
@@ -53,7 +53,7 @@ An agent framework such as Pydantic AI or LangChain runs the loop for you. Wrap 
     from langchain_core.tools import StructuredTool
     from langchain_openai import ChatOpenAI
 
-    from marksift import DEFAULT_INSTRUCTIONS
+    from headingway import DEFAULT_INSTRUCTIONS
 
     model = ChatOpenAI(model="gpt-5.6-luna", use_responses_api=True)  # reads OPENAI_API_KEY
 

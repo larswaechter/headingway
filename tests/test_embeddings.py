@@ -9,13 +9,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from helpers import DictSource, ToyEmbedder
 
-from marksift import (
+from headingway import (
     EmbeddingError,
     Index,
     OpenAICompatibleEmbedder,
     TextSource,
 )
-from marksift.embeddings import Embedder, normalize
+from headingway.embeddings import Embedder, normalize
 
 DOCS = {
     "warranty.md": "---\nlang: en\n---\n# Warranty\n\nThe hub has a warranty of 30 months.\n",
@@ -347,7 +347,7 @@ def test_sentence_transformer_embedder_with_fake_module(monkeypatch):
     monkeypatch.setitem(
         sys.modules, "sentence_transformers", types.SimpleNamespace(SentenceTransformer=FakeModel)
     )
-    from marksift import SentenceTransformerEmbedder
+    from headingway import SentenceTransformerEmbedder
 
     embedder = SentenceTransformerEmbedder("intfloat/multilingual-e5-small")
     assert embedder.max_input_tokens == 512
@@ -360,7 +360,7 @@ def test_sentence_transformer_embedder_with_fake_module(monkeypatch):
 
 def test_sentence_transformer_embedder_explains_missing_package(monkeypatch):
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
-    from marksift import SentenceTransformerEmbedder
+    from headingway import SentenceTransformerEmbedder
 
-    with pytest.raises(ImportError, match="marksift\\[local\\]"):
+    with pytest.raises(ImportError, match="headingway\\[local\\]"):
         SentenceTransformerEmbedder("all-MiniLM-L6-v2")

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from marksift import Index, LoggedSearch, SearchLog, TextSource
+from headingway import Index, LoggedSearch, SearchLog, TextSource
 
 DOCS = {
     "warranty.md": "# Warranty\n\nThe hub has a warranty of 30 months.\n",

@@ -51,7 +51,7 @@ class SentenceTransformerReranker:
         except ImportError as exc:
             raise ImportError(
                 "SentenceTransformerReranker needs sentence-transformers: "
-                'pip install "marksift[local]"'
+                'pip install "headingway[local]"'
             ) from exc
         self.identifier = model
         self.batch_size = batch_size

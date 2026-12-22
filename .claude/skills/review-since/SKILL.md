@@ -10,7 +10,7 @@ Two-axis review of the changes since a fixed point the user supplies:
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
-Issues live on GitHub (`larswaechter/marksift`, private). Read them with the GitHub MCP tools if they are available; the `gh` CLI is not installed. If neither works, ask the user to paste the issue.
+Issues live on GitHub (`larswaechter/headingway`, private). Read them with the GitHub MCP tools if they are available; the `gh` CLI is not installed. If neither works, ask the user to paste the issue.
 
 ## Process
 

@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from helpers import DictSource, DownEmbedder
 
-from marksift import DEFAULT_INSTRUCTIONS, EmbeddingError, Index, TextSource
+from headingway import DEFAULT_INSTRUCTIONS, EmbeddingError, Index, TextSource
 
 DOCS = {
     "cards.md": "---\ntags: [cards]\n---\n# Cards\n\nIntro to cards.\n\n## Card settings\n\n"
@@ -215,7 +215,7 @@ def test_default_instructions_mention_citations():
 
 
 def test_split_sections_say_which_part_they_are():
-    from marksift import Index, TextSource
+    from headingway import Index, TextSource
 
     long = "\n\n".join(f"Step {i}: turn the valve {i} times." for i in range(40))
     docs = {"guide.md": f"# Guide\n\n## Valves\n\n{long}\n\n## Short\n\nOne line.\n"}
@@ -237,7 +237,7 @@ def test_split_sections_say_which_part_they_are():
 
 
 def test_unknown_references_suggest_close_visible_ones():
-    from marksift import Index, TextSource
+    from headingway import Index, TextSource
 
     docs = {
         "products/sensors.md": "# Sensors\n\n## AirSense A4\n\nMeasures CO2.\n",
@@ -260,7 +260,7 @@ def test_unknown_references_suggest_close_visible_ones():
 
 
 def test_search_falls_back_to_keywords_when_the_embedder_is_down():
-    from marksift import EmbeddingError
+    from headingway import EmbeddingError
 
     index = Index(TextSource(DOCS), embedder=DownEmbedder(EmbeddingError("no connection")))
     steps = []
@@ -279,7 +279,7 @@ def test_search_falls_back_to_keywords_when_the_embedder_is_down():
 
 
 def test_vector_only_search_reports_an_unreachable_embedder_to_the_model():
-    from marksift import EmbeddingError
+    from headingway import EmbeddingError
 
     index = Index(
         TextSource(DOCS),

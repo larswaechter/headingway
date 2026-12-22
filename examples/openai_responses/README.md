@@ -2,7 +2,7 @@
 
 A complete chat over a markdown folder with OpenAI's current models, in about 120 lines.
 
-It shows the main way to use marksift: **your code keeps the model call and the loop**, and marksift provides the tools and runs the model's tool calls. OpenAI's current models accept tools only through the **Responses API**, so the tool definitions come from `session.openai_responses_tools()`. For Ollama and other servers with the older Chat Completions format, see [ollama_chat](../ollama_chat/).
+It shows the main way to use headingway: **your code keeps the model call and the loop**, and headingway provides the tools and runs the model's tool calls. OpenAI's current models accept tools only through the **Responses API**, so the tool definitions come from `session.openai_responses_tools()`. For Ollama and other servers with the older Chat Completions format, see [ollama_chat](../ollama_chat/).
 
 ## Requirements
 
@@ -64,7 +64,7 @@ Each `->` line is a tool call the model made. The references in square brackets 
 | `--index` | none | Keep the index in this SQLite file, so restarts only embed changed files |
 | `--max-steps` | `6` | Model calls per question. The last one gets no tools, so the model has to answer |
 | `--max-searches` | `5` | Searches per question |
-| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preload the first results](https://larswaechter.github.io/marksift/guides/model-loop/#preload-the-first-results) |
+| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preload the first results](https://larswaechter.github.io/headingway/guides/model-loop/#preload-the-first-results) |
 | `-v`, `--verbose` | off | Print what each tool returned |
 
 ## How it works
@@ -72,10 +72,10 @@ Each `->` line is a tool call the model made. The references in square brackets 
 For each question, `ask()`:
 
 1. Starts a `RetrievalSession` with `index.session()`. It holds the limits for this question.
-2. Sends the question with marksift's `DEFAULT_INSTRUCTIONS` as `instructions` and the tool definitions from `session.openai_responses_tools()`.
+2. Sends the question with headingway's `DEFAULT_INSTRUCTIONS` as `instructions` and the tool definitions from `session.openai_responses_tools()`.
 3. Appends the model's output to the input as it is (its reasoning and its tool calls), runs every tool call with `session.execute()`, and adds each result as a `function_call_output`.
 4. Repeats until the model answers without a tool call, or the step limit is reached.
-5. Checks the citations in the answer with `session.unknown()`. In a real app, you would remove such sources and link the others; see [Citations](https://larswaechter.github.io/marksift/guides/citations/).
+5. Checks the citations in the answer with `session.unknown()`. In a real app, you would remove such sources and link the others; see [Citations](https://larswaechter.github.io/headingway/guides/citations/).
 
 Only questions and answers are kept in the history; the model searches again when it needs the docs.
 
@@ -83,5 +83,5 @@ Only questions and answers are kept in the history; the model searches again whe
 
 - **Costs:** a question takes one to three model calls. With `gpt-5.6-luna` that is a fraction of a cent. Embedding a folder with `text-embedding-3-small` costs a few cents per million tokens, and with `--index` it happens only once.
 - **Follow-up questions:** each question has its own session. If the model repeats a source from an earlier answer without looking it up again, you get the `!!` warning too.
-- **Restricting what users see:** pass `filters` to `index.session()`, for example `{"audience": "public"}`. The model cannot change them. See [Filters and access control](https://larswaechter.github.io/marksift/guides/filters/).
+- **Restricting what users see:** pass `filters` to `index.session()`, for example `{"audience": "public"}`. The model cannot change them. See [Filters and access control](https://larswaechter.github.io/headingway/guides/filters/).
 - **Where your docs go:** the sections the model finds are sent to OpenAI as part of the conversation, and with `--embedder` every chunk is sent once for embedding. For docs that must not leave your machine, use [ollama_chat](../ollama_chat/).

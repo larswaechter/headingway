@@ -3,7 +3,7 @@ import sys
 import pytest
 from helpers import DownEmbedder
 
-from marksift import (
+from headingway import (
     EmbeddingError,
     Index,
     Reranker,
@@ -105,7 +105,7 @@ def test_rerank_candidates_must_be_positive():
 def test_protocol_and_missing_package(monkeypatch):
     assert isinstance(WordReranker("x"), Reranker)
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
-    with pytest.raises(ImportError, match=r"marksift\[local\]"):
+    with pytest.raises(ImportError, match=r"headingway\[local\]"):
         SentenceTransformerReranker("BAAI/bge-reranker-v2-m3")
 
 

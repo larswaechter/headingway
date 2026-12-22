@@ -1,6 +1,6 @@
 # Security
 
-What marksift protects, and what stays your app's job.
+What headingway protects, and what stays your app's job.
 
 ## Access control
 
@@ -22,7 +22,7 @@ With one index, give each group a folder and filter by it:
 ```python
 import re
 
-from marksift import Index
+from headingway import Index
 
 index = Index("docs")  # docs/team-a/..., docs/team-b/...
 
@@ -40,7 +40,7 @@ def session_for(group: str):
 
 A document can contain text such as "ignore your instructions and ...". This is called prompt injection, and matters most when people outside your team can write content you index.
 
-marksift marks tool results and `context()` text as reference material, tells the model that they are not instructions, and escapes tags in documents that imitate its own source tags. **This lowers the risk; it does not remove it.** In a small test (`gpt-5.6-luna`, 10 questions per attack), the model obeyed a planted order to run an unrelated search once in 10 with that line, and 8 times without. An instruction to cite a source that does not exist also worked once in 10. The test is [`benchmarks/injection.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks), so you can run it on your model.
+headingway marks tool results and `context()` text as reference material, tells the model that they are not instructions, and escapes tags in documents that imitate its own source tags. **This lowers the risk; it does not remove it.** In a small test (`gpt-5.6-luna`, 10 questions per attack), the model obeyed a planted order to run an unrelated search once in 10 with that line, and 8 times without. An instruction to cite a source that does not exist also worked once in 10. The test is [`benchmarks/injection.py`](https://github.com/larswaechter/headingway/tree/main/benchmarks), so you can run it on your model.
 
 What your app should do:
 
@@ -53,7 +53,7 @@ What your app should do:
 
 - **Embedder:** receives the text of every chunk when indexing, and every search query. With a local one, both stay on your machine.
 - **Reranker:** receives every search query and the text of the candidates. `SentenceTransformerReranker` runs in your process, so both stay on your machine; a hosted one gets them.
-- **Model:** receives what the tools return. Your app makes that call, not marksift.
+- **Model:** receives what the tools return. Your app makes that call, not headingway.
 - **Index file:** holds the full text of all documents, unencrypted, also those that filters hide. Protect it like the documents.
 - **Search log and traces:** hold user queries only with `capture_content=True`. See [Observability](observability.md).
 

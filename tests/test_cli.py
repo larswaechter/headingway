@@ -5,9 +5,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from marksift import LoggedSearch, SearchLog
-from marksift.cli import main
-from marksift.evaluation import load_cases
+from headingway import LoggedSearch, SearchLog
+from headingway.cli import main
+from headingway.evaluation import load_cases
 
 
 @pytest.fixture
@@ -166,7 +166,7 @@ def test_errors_exit_with_2(docs, capsys):
     ],
 )
 def test_embedder_url_shortcuts(docs, capsys, monkeypatch, server, url):
-    import marksift.cli
+    import headingway.cli
 
     seen = []
 
@@ -175,7 +175,7 @@ def test_embedder_url_shortcuts(docs, capsys, monkeypatch, server, url):
             seen.append(base_url)
             raise ValueError("stop here")
 
-    monkeypatch.setattr(marksift.cli, "OpenAICompatibleEmbedder", Recorder)
+    monkeypatch.setattr(headingway.cli, "OpenAICompatibleEmbedder", Recorder)
     code, _, _ = run(capsys, "info", docs, "--embedder", "m", "--embedder-url", server)
     assert seen == [url] and code == 2
 
@@ -305,14 +305,14 @@ class FakeEmbedder:
 
 
 def test_fusion_option(docs, capsys, monkeypatch):
-    monkeypatch.setattr("marksift.cli.OpenAICompatibleEmbedder", FakeEmbedder)
+    monkeypatch.setattr("headingway.cli.OpenAICompatibleEmbedder", FakeEmbedder)
     search = ["search", docs, "ERR_402", "--embedder", "m"]
     assert "0.033" in run(capsys, *search, "--fusion", "rrf")[1]  # 2 / 61: first in both lists
     assert "0.033" not in run(capsys, *search)[1]
 
 
 def test_eval_compares_all_modes_with_an_embedder(docs, questions, capsys, monkeypatch):
-    monkeypatch.setattr("marksift.cli.OpenAICompatibleEmbedder", FakeEmbedder)
+    monkeypatch.setattr("headingway.cli.OpenAICompatibleEmbedder", FakeEmbedder)
     _, out, _ = run(capsys, "eval", docs, questions, "--embedder", "m")
     assert out.splitlines()[2].split()[-3:] == ["keyword", "vector", "hybrid"]
     _, out, _ = run(capsys, "eval", docs, questions, "--embedder", "m", "--mode", "hybrid")

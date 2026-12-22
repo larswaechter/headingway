@@ -39,10 +39,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return int(args.handler(args, sys.stdout))
     except (OSError, ValueError, TypeError, ImportError, EmbeddingError) as exc:
-        print(f"marksift: error: {exc}", file=sys.stderr)
+        print(f"headingway: error: {exc}", file=sys.stderr)
         return 2
     except sqlite3.Error as exc:  # e.g. another process is writing to the file
-        print(f"marksift: error: index file {args.index}: {exc}", file=sys.stderr)
+        print(f"headingway: error: index file {args.index}: {exc}", file=sys.stderr)
         return 2
 
 
@@ -99,13 +99,13 @@ def _parser() -> argparse.ArgumentParser:
         "--reranker",
         metavar="MODEL",
         help="rerank results with this cross-encoder, e.g. BAAI/bge-reranker-v2-m3 "
-        '(needs "marksift[local]")',
+        '(needs "headingway[local]")',
     )
 
     parser = argparse.ArgumentParser(
-        prog="marksift", description="Inspect and search markdown with marksift."
+        prog="headingway", description="Inspect and search markdown with headingway."
     )
-    parser.add_argument("--version", action="version", version=f"marksift {__version__}")
+    parser.add_argument("--version", action="version", version=f"headingway {__version__}")
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
     info = commands.add_parser(
@@ -183,7 +183,7 @@ def _parser() -> argparse.ArgumentParser:
     log.add_argument(
         "--yaml",
         action="store_true",
-        help="print them as a draft of a questions file for marksift eval",
+        help="print them as a draft of a questions file for headingway eval",
     )
     log.set_defaults(handler=_log)
 
@@ -412,7 +412,7 @@ def _eval(args: argparse.Namespace, out: TextIO) -> int:
     for case, evidence in _unfindable(index, failed):
         where = "chunk that its filters allow" if case.filters else "chunk"
         print(
-            f"marksift: warning: question {case.id}: no {where} contains the "
+            f"headingway: warning: question {case.id}: no {where} contains the "
             f"evidence {evidence!r}, so no search can find it",
             file=sys.stderr,
         )
@@ -420,7 +420,7 @@ def _eval(args: argparse.Namespace, out: TextIO) -> int:
     recall = reports[modes[-1]].recall_at_k
     if args.min_recall is not None and recall < args.min_recall - 1e-9:  # rounding errors
         print(
-            f"marksift: recall@{args.k} of {modes[-1]} search is {recall:.3f}, "
+            f"headingway: recall@{args.k} of {modes[-1]} search is {recall:.3f}, "
             f"below --min-recall {args.min_recall:g}",
             file=sys.stderr,
         )

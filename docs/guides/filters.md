@@ -3,7 +3,7 @@
 Filters restrict which chunks a search, `context()` or a tool call can see. They are plain dictionaries:
 
 ```python
-from marksift import Index
+from headingway import Index
 
 index = Index("docs")
 index.search("refunds", filters={"tags": {"any": ["billing", "cards"]}, "lang": "de"})
@@ -35,7 +35,7 @@ session = index.session(filters={"audience": "public"})
 - A plain list raises a `ValueError`: say whether you mean `any` or `all`.
 - Types count: `version: 2` in frontmatter is a number, so `{"version": 2}` matches and `{"version": "2"}` does not. Dates may be written as text.
 - A missing field does not match, except under `not` and `{"exists": False}`. For access control, prefer `"audience": "public"` over `{"not": "internal"}`, so a file someone forgot to label stays hidden.
-- If a file's frontmatter cannot be read, because the YAML is invalid or the closing `---` is missing, marksift warns and gives it a `frontmatter_error` field instead of its metadata. Filters on fields it lacks then never match, not even with `not`, so a typo in the frontmatter does not expose a file. [`marksift check`](../reference/cli.md#marksift-check) lists such files, and so does the filter `{"frontmatter_error": {"exists": True}}`.
+- If a file's frontmatter cannot be read, because the YAML is invalid or the closing `---` is missing, headingway warns and gives it a `frontmatter_error` field instead of its metadata. Filters on fields it lacks then never match, not even with `not`, so a typo in the frontmatter does not expose a file. [`headingway check`](../reference/cli.md#headingway-check) lists such files, and so does the filter `{"frontmatter_error": {"exists": True}}`.
 - `tags` compare case-insensitively, and `tags: a, b` in frontmatter equals a list.
 - Unknown operators raise a `ValueError`, so a typo never silently shows everything.
 - Filters apply before ranking, so the top results always come from the allowed chunks.
@@ -60,7 +60,7 @@ session = index.session(filters={"versions": {"any": ["4.10", "all"]}})
 - **Mark pages that apply to every version** with `versions: ["all"]`. A page without the field does not match.
 - **Without a filter, search mixes the versions,** and the model may answer from the wrong one.
 
-marksift keeps no history: when a file changes, the old text is gone from the index. To answer questions about an earlier state, keep the old version as its own file.
+headingway keeps no history: when a file changes, the old text is gone from the index. To answer questions about an earlier state, keep the old version as its own file.
 
 ## Application filters and model filters
 
@@ -71,4 +71,4 @@ The effective filter is application filter AND model filter: the model can narro
 
 Filters apply only where you pass them. `index.document()`, `chunks()`, `sections()` and `info()` show everything, so don't return their results to users unchecked. More in [Security](security.md).
 
-On the command line: `marksift search docs "refunds" --filter lang=de --filter '{"tags": {"any": ["billing"]}}'`. `KEY=VALUE` always compares with text; for numbers and booleans, use JSON: `--filter '{"version": 2}'`.
+On the command line: `headingway search docs "refunds" --filter lang=de --filter '{"tags": {"any": ["billing"]}}'`. `KEY=VALUE` always compares with text; for numbers and booleans, use JSON: `--filter '{"version": 2}'`.

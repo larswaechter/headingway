@@ -1,6 +1,6 @@
 <div align="center">
 
-# marksift
+# headingway
 
 **Agentic RAG over your markdown files.**<br>
 A Python library that gives your AI app tools to search, browse and read your docs, and cite their sources.<br>It works with the model and loop you already have.
@@ -8,7 +8,7 @@ A Python library that gives your AI app tools to search, browse and read your do
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
-[![Docs](https://img.shields.io/badge/docs-website-blue)](https://larswaechter.github.io/marksift/)
+[![Docs](https://img.shields.io/badge/docs-website-blue)](https://larswaechter.github.io/headingway/)
 
 </div>
 
@@ -17,20 +17,20 @@ A Python library that gives your AI app tools to search, browse and read your do
 
 ## 🎯 Who is it for?
 
-Building a chatbot, in-app help or an internal assistant on your own docs? Add marksift to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
+Building a chatbot, in-app help or an internal assistant on your own docs? Add headingway to your backend and plug its tools into the model call your app already makes. It takes care of chunking, search, access filters and citations.
 
 - 🔒 **Your app decides what each user may see**, and the model cannot widen it
-- 📎 **Answers you can trace:** every result comes with its source, and marksift spots citations to sources the model never received
-- 📏 **Measured, not guessed:** `marksift eval` shows how often search finds the right section in your own docs
+- 📎 **Answers you can trace:** every result comes with its source, and headingway spots citations to sources the model never received
+- 📏 **Measured, not guessed:** `headingway eval` shows how often search finds the right section in your own docs
 
 ## 🚀 Quick start
 
 ```sh
-pip install "git+https://github.com/larswaechter/marksift.git"
+pip install "git+https://github.com/larswaechter/headingway.git"
 ```
 
 ```python
-from marksift import Index
+from headingway import Index
 
 index = Index("path/to/docs")  # a folder of markdown files
 
@@ -50,17 +50,17 @@ print(result.content)
 This uses keyword search, which needs no model but only finds the exact words: "refund" does not find "Refunds", and "guarantee" does not find "Warranty". Add an embedder to search by meaning too:
 
 ```python
-from marksift import OpenAICompatibleEmbedder
+from headingway import OpenAICompatibleEmbedder
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")  # Ollama
 index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
 ```
 
-Or from the command line: `marksift search path/to/docs "card settings"`.
+Or from the command line: `headingway search path/to/docs "card settings"`.
 
-📖 **Documentation:** [larswaechter.github.io/marksift](https://larswaechter.github.io/marksift/) has guides for model loops, filters, sources, MCP and more, plus the API reference.
+📖 **Documentation:** [larswaechter.github.io/headingway](https://larswaechter.github.io/headingway/) has guides for model loops, filters, sources, MCP and more, plus the API reference.
 
-📓 **New here?** The [tour notebook](examples/notebook/marksift_tour.ipynb) goes from the first search to answers from a local model and measuring quality, with every output saved, so you can read it right here on GitHub.
+📓 **New here?** The [tour notebook](examples/notebook/headingway_tour.ipynb) goes from the first search to answers from a local model and measuring quality, with every output saved, so you can read it right here on GitHub.
 
 ## 💬 Example answer
 
@@ -83,7 +83,7 @@ Answer:    The free Seedling plan allows 60 API requests per minute. Requests ab
 
 **Agentic RAG** gives the model the search itself, as tools. The model decides what to look for, reads the results, and searches again with other words, looks at the table of contents or reads a whole section until it has what it needs. A question like _"Which firmware raised the sensor limit, and which error appears above it?"_ can become two searches in two files, and the answer cites both.
 
-marksift provides those tools for markdown docs: `search`, `outline` and `read`. Your app keeps the model and the loop.
+headingway provides those tools for markdown docs: `search`, `outline` and `read`. Your app keeps the model and the loop.
 
 ## ✨ Features
 
@@ -95,7 +95,7 @@ marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 
 ## 🛠️ Use it with your model
 
-You keep your model call and loop; marksift provides the tools and runs the tool calls:
+You keep your model call and loop; headingway provides the tools and runs the tool calls:
 
 ```python
 session = index.session()
@@ -106,15 +106,15 @@ result = session.execute(call.function.name, call.function.arguments)
 messages.append({"role": "tool", "tool_call_id": call.id, "content": result.content})
 ```
 
-`openai_tools()` fits Ollama, vLLM and other servers with the Chat Completions format; OpenAI's current models take tools only through the Responses API, with `openai_responses_tools()`. The [model loop guide](https://larswaechter.github.io/marksift/guides/model-loop/) has complete loops for each.
+`openai_tools()` fits Ollama, vLLM and other servers with the Chat Completions format; OpenAI's current models take tools only through the Responses API, with `openai_responses_tools()`. The [model loop guide](https://larswaechter.github.io/headingway/guides/model-loop/) has complete loops for each.
 
-To limit what a user may see, pass a [filter](https://larswaechter.github.io/marksift/guides/filters/) on your files' frontmatter, such as `index.session(filters={"audience": "public"})`. Files without that field are then hidden.
+To limit what a user may see, pass a [filter](https://larswaechter.github.io/headingway/guides/filters/) on your files' frontmatter, such as `index.session(filters={"audience": "public"})`. Files without that field are then hidden.
 
 No tool loop? `index.context(question)` returns the top results, with sources, ready to add to a prompt.
 
 - 🦙 **Local model:** [examples/ollama_chat](examples/ollama_chat/) is a complete chat with Ollama.
 - 🤖 **OpenAI:** [examples/openai_responses](examples/openai_responses/) is a complete chat with the Responses API.
-- 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- marksift mcp ./docs --embedder bge-m3` ([setup](https://larswaechter.github.io/marksift/guides/mcp/)).
+- 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- headingway mcp ./docs --embedder bge-m3` ([setup](https://larswaechter.github.io/headingway/guides/mcp/)).
 
 ## 🏗️ How it works
 
@@ -176,14 +176,14 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 | WixQA, 400 customer support questions   |  0.38   |   0.57   | **0.58** |
 | Needle test, 100 files                  |  0.58   |   0.62   | **0.68** |
 
-WixQA is scored by article instead of by the text that answers the question, so don't compare it with the others. The [benchmarks page](https://larswaechter.github.io/marksift/benchmarks/) has all results with their dates and commits.
+WixQA is scored by article instead of by the text that answers the question, so don't compare it with the others. The [benchmarks page](https://larswaechter.github.io/headingway/benchmarks/) has all results with their dates and commits.
 
-Measure your own docs with `marksift eval`, find questions your docs answer badly with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
+Measure your own docs with `headingway eval`, find questions your docs answer badly with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
 
 ## 🧑‍💻 Development
 
 ```sh
-git clone https://github.com/larswaechter/marksift.git && cd marksift
+git clone https://github.com/larswaechter/headingway.git && cd headingway
 pip install -e . --group dev
 pytest && ruff check . && ruff format --check . && mypy
 ```

@@ -1,8 +1,8 @@
-"""End-to-end agent evaluation with Claude Code as the agent, through marksift's MCP server.
+"""End-to-end agent evaluation with Claude Code as the agent, through headingway's MCP server.
 
 Same questions, instructions and scoring as ``agent.py``, but the model loop is Claude Code
 in headless mode (``claude -p``). Its built-in tools are switched off, so it can only use
-marksift's search, outline and read. Runs on your Claude Code login: no API key, but it
+headingway's search, outline and read. Runs on your Claude Code login: no API key, but it
 counts towards your plan's usage limits.
 
     pip install -e '.[mcp]' --group examples
@@ -27,18 +27,18 @@ from pathlib import Path
 
 from agent import CITATION, INSTRUCTIONS, in_split, summarize
 
-from marksift import Index, OpenAICompatibleEmbedder
-from marksift.evaluation import RetrievalCase, load_cases
-from marksift.evaluation.metrics import contains_evidence
+from headingway import Index, OpenAICompatibleEmbedder
+from headingway.evaluation import RetrievalCase, load_cases
+from headingway.evaluation.metrics import contains_evidence
 
-SERVER = "marksift"
+SERVER = "headingway"
 TOOLS = [f"mcp__{SERVER}__{name}" for name in ("search", "outline", "read")]
 
 
 def mcp_config(args: argparse.Namespace, case: RetrievalCase) -> dict:
     server_args = [
         "-c",
-        "from marksift.cli import main; raise SystemExit(main())",
+        "from headingway.cli import main; raise SystemExit(main())",
         "mcp",
         str((args.corpus / "docs").resolve()),
         "--index",
@@ -186,7 +186,7 @@ def main() -> None:
     output = args.output.open("w") if args.output else None
     rows = []
     print(f"{len(cases)} questions, Claude Code --model {args.model}", flush=True)
-    with tempfile.TemporaryDirectory(prefix="marksift-cc-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="headingway-cc-") as tmp:
         for n, case in enumerate(cases, start=1):
             row = run_case(args, index, case, Path(tmp))
             rows.append(row)

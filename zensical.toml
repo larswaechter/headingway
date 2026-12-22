@@ -4,11 +4,11 @@
 #   zensical build --clean --strict
 
 [project]
-site_name = "marksift"
+site_name = "headingway"
 site_description = "Agentic RAG over your markdown files: a Python library for AI apps and agents."
-site_url = "https://larswaechter.github.io/marksift/"
-repo_url = "https://github.com/larswaechter/marksift"
-repo_name = "larswaechter/marksift"
+site_url = "https://larswaechter.github.io/headingway/"
+repo_url = "https://github.com/larswaechter/headingway"
+repo_name = "larswaechter/headingway"
 edit_uri = "edit/main/docs/"
 copyright = "Copyright &copy; 2026 Lars Wächter"
 
@@ -107,14 +107,14 @@ pymdownx.tabbed.combine_header_slug = true
 # llms.txt: an overview of the docs for AI tools. A new page needs a line here too.
 [project.plugins.llmstxt]
 markdown_description = """
-marksift is a library, not a framework: your app keeps the model, the prompt and the loop. \
-marksift indexes a folder of markdown files, provides the tools `search`, `outline` and `read`, \
+headingway is a library, not a framework: your app keeps the model, the prompt and the loop. \
+headingway indexes a folder of markdown files, provides the tools `search`, `outline` and `read`, \
 and runs the model's tool calls. It is not on PyPI yet: \
-`pip install "git+https://github.com/larswaechter/marksift.git"`."""
+`pip install "git+https://github.com/larswaechter/headingway.git"`."""
 
 [project.plugins.llmstxt.sections]
 "Start" = [
-  { "getting-started.md" = "Install marksift, run a search and connect a model" },
+  { "getting-started.md" = "Install headingway, run a search and connect a model" },
   { "how-it-works.md" = "Chunks, references, storage and what the tools return" },
   { "examples.md" = "Runnable programs for OpenAI and local models, and a tour notebook" },
 ]
@@ -136,16 +136,16 @@ and runs the model's tool calls. It is not on PyPI yet: \
   { "guides/web-app.md" = "One index for all requests, with FastAPI" },
   { "guides/observability.md" = "Steps, search log and OpenTelemetry tracing" },
   { "guides/tuning.md" = "The settings that affect search quality, and how to compare them" },
-  { "guides/evaluation.md" = "Measure search quality on your own docs with `marksift eval`" },
+  { "guides/evaluation.md" = "Measure search quality on your own docs with `headingway eval`" },
 ]
 "Reference" = [
   { "reference/api.md" = "All public classes and functions" },
-  { "reference/cli.md" = "The `marksift` command" },
+  { "reference/cli.md" = "The `headingway` command" },
 ]
 "Optional" = [
   { "benchmarks.md" = "Search quality, agentic vs. classic RAG, speed and memory" },
   { "troubleshooting.md" = "Common problems and what to do" },
-  { "limits.md" = "What marksift does not do, and frequent questions" },
+  { "limits.md" = "What headingway does not do, and frequent questions" },
 ]
 
 # API reference from the docstrings

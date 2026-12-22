@@ -1,6 +1,6 @@
 """Chat with your markdown files through a local Ollama model.
 
-Shows the main way to use marksift: you keep your own model calls and loop, and marksift
+Shows the main way to use headingway: you keep your own model calls and loop, and headingway
 provides the tools and runs them. Ollama speaks the OpenAI Chat Completions format, so
 this uses the ``openai`` package; any OpenAI-compatible server works the same way.
 
@@ -18,7 +18,7 @@ import time
 
 from openai import OpenAI
 
-from marksift import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
+from headingway import DEFAULT_INSTRUCTIONS, Index, OpenAICompatibleEmbedder
 
 THINKING = re.compile(r"<think>.*?</think>", re.DOTALL)
 
