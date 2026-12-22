@@ -1,4 +1,4 @@
-# Classic RAG with context()
+# Classic RAG without tools
 
 Not every app needs a tool loop. (To start a tool loop with the first results, use [`session.context()`](model-loop.md#preloading-the-first-results) instead.) `context()` searches once and formats the top results, with their sources, ready to add to a prompt. This is classic RAG: one search, one model call.
 

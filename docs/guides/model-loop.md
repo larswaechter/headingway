@@ -1,4 +1,4 @@
-# Use it in your model loop
+# Model loop
 
 This is the main way to use marksift. Your app keeps its model call and its loop; marksift provides the tool definitions and executes the tool calls.
 
@@ -219,156 +219,17 @@ messages = [
 - **Faster and cheaper:** many questions need only one model call. In our tests with `gpt-5.6-luna`, answers took about half the time and 20 to 30% fewer input tokens.
 - **The model may stop too early:** it sometimes answers from the first results instead of searching again. If that happens, use `limit=0`.
 - **Follow-up questions:** pass `history`, and the previous question is added to the search. Keep only the question in your history, not the preloaded text.
-- **Same rules as the tools:** filters, `max_searches` and [citation checks](#checking-and-linking-citations) work as usual.
+- **Same rules as the tools:** filters, `max_searches` and [citation checks](citations.md) work as usual.
 
 Use `session.context()` here, not [`index.context()`](context.md): that one is for a single call without tools and tells the model to answer only from the given results.
 
 ## Checking and linking citations
 
-`DEFAULT_INSTRUCTIONS` asks the model to cite its sources in square brackets, as a document name plus a heading anchor:
-
-```text
-The warranty is 30 months [support/warranty.md#warranty].
-```
-
-A model can also cite a source that does not exist or that it never read, for example because [a document told it to](security.md#instructions-hidden-in-documents). The session knows what its tools returned, so check the answer before you show it:
-
-```python
-session.cited(answer)  # ["support/warranty.md#warranty"]: the model received these
-session.unknown(answer)  # ["legal/approved.md#approved"]: made up, or never received
-```
-
-### Linking to your docs site
-
-Turn the sources the model received into links, and remove the others. `to_url()` depends on your site, so adapt it:
-
-```python
-DOCS_URL = "https://docs.example.com"
-
-
-def to_url(ref: str) -> str:
-    """support/warranty.md#warranty -> https://docs.example.com/support/warranty/#warranty"""
-    path, _, anchor = ref.partition("#")
-    page = path.removesuffix(".md")
-    page = "" if page == "index" else page.removesuffix("/index")
-    url = f"{DOCS_URL}/{page}/" if page else f"{DOCS_URL}/"
-    return f"{url}#{anchor}" if anchor else url
-
-
-def link_citations(answer: str, session) -> str:
-    cited, unknown = session.cited(answer), session.unknown(answer)
-
-    for ref in cited:
-        answer = answer.replace(f"[{ref}]", f"[{ref}]({to_url(ref)})")
-    for ref in unknown:
-        answer = answer.replace(f"[{ref}]", "[source not found]")
-
-    return answer
-```
-
-Call `link_citations(answer, session)` on the model's final text, at the end of `ask()`. The answer from above becomes:
-
-```text
-The warranty is 30 months [support/warranty.md#warranty](https://docs.example.com/support/warranty/#warranty).
-```
-
-The anchors are the IDs you set in headings, such as `{ #install }`, and otherwise follow GitHub's rules (`github_slug()`). Most static site generators create the same ones for simple headings; check a few of yours with punctuation or non-English characters.
-
-### What the check covers
-
-- **It does not check whether the source supports the statement**, only that the model received it.
-- **Each question has its own session.** A source cited again from an earlier answer is unknown, unless the model looked it up again.
-- **Received** means that `search`, `read` or `session.context()` returned text from the section. Citing the section or document around it is fine too. Of a long page that `read` returns in parts, only the sections on the parts the model received count. Headings from `outline` don't count, because the model has not seen their text.
-- **Other spellings**, such as `[a.md#x, b.md#y]` or `[see a.md#x]`, are checked too, but the code above only links or removes a source that stands alone in its brackets.
-- **Made-up names:** `unknown()` recognizes a made-up source by its anchor or its markdown file name, so it misses one that has neither. If the name contains spaces, it reports only the last part.
+The model cites its sources in square brackets, and can make one up. [Citations](citations.md) shows how to check them with `session.cited()` and `session.unknown()`, and how to link them to your docs site.
 
 ## Other frameworks
 
-An agent framework runs the loop for you. Wrap the session's tools for it: `tool_specs()` lists their names, descriptions and JSON Schemas, and `execute()` runs them. Create the agent inside the function, because every question needs its own session.
-
-=== "Pydantic AI"
-
-    ```sh
-    pip install "pydantic-ai-slim[openai]"
-    ```
-
-    ```python
-    from functools import partial
-
-    from pydantic_ai import Agent, Tool
-
-    from marksift import DEFAULT_INSTRUCTIONS
-
-
-    def docs_tools(session) -> list[Tool]:
-        def run(name, /, **arguments) -> str:
-            return session.execute(name, arguments).content
-
-        return [
-            Tool.from_schema(partial(run, spec.name), spec.name, spec.description, spec.parameters)
-            for spec in session.tool_specs()
-        ]
-
-
-    def ask(question: str) -> str:
-        session = index.session()  # add filters=... to limit what this user may see
-
-        agent = Agent(
-            "openai-responses:gpt-5.6-luna",  # reads OPENAI_API_KEY
-            instructions=DEFAULT_INSTRUCTIONS,
-            tools=docs_tools(session),
-        )
-
-        return agent.run_sync(question).output
-    ```
-
-    In async code, use `await agent.run(question)`.
-
-=== "LangChain"
-
-    ```sh
-    pip install langchain langchain-openai
-    ```
-
-    ```python
-    from functools import partial
-
-    from langchain.agents import create_agent
-    from langchain_core.tools import StructuredTool
-    from langchain_openai import ChatOpenAI
-
-    from marksift import DEFAULT_INSTRUCTIONS
-
-    model = ChatOpenAI(model="gpt-5.6-luna", use_responses_api=True)  # reads OPENAI_API_KEY
-
-
-    def docs_tools(session) -> list[StructuredTool]:
-        def run(name, /, **arguments) -> str:
-            return session.execute(name, arguments).content
-
-        return [
-            StructuredTool.from_function(
-                partial(run, spec.name),
-                name=spec.name,
-                description=spec.description,
-                args_schema=spec.parameters,
-            )
-            for spec in session.tool_specs()
-        ]
-
-
-    def ask(question: str) -> str:
-        session = index.session()  # add filters=... to limit what this user may see
-
-        agent = create_agent(model, tools=docs_tools(session), system_prompt=DEFAULT_INSTRUCTIONS)
-
-        state = agent.invoke({"messages": [{"role": "user", "content": question}]})
-        return state["messages"][-1].text
-    ```
-
-    In async code, use `await agent.ainvoke(...)`.
-
-For anything else, `json_schema_tools()` returns the definitions as plain dictionaries, for example for Hugging Face chat templates. `execute()` accepts the arguments as a JSON string or a dictionary.
+If an agent framework runs the loop for you, wrap the session's tools for it: see [Pydantic AI and LangChain](frameworks.md).
 
 ## Letting the model filter
 
@@ -397,7 +258,7 @@ Keep the conversation's questions and answers in your messages as usual; the mod
 
 ## Async
 
-Every blocking method has an async twin with an `a` prefix: `session.aexecute()`, `session.acontext()`, `index.asearch()`, `index.acontext()` and `index.arefresh()`. Searches and tool calls on one index are safe to run concurrently. See [Running it in a web app](web-app.md).
+Every blocking method has an async twin with an `a` prefix: `session.aexecute()`, `session.acontext()`, `index.asearch()`, `index.acontext()` and `index.arefresh()`. Searches and tool calls on one index are safe to run concurrently. See [Web app](web-app.md).
 
 ## Small local models
 

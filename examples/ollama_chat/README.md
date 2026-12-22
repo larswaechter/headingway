@@ -68,7 +68,7 @@ For each question, `ask()`:
 2. Sends the question with marksift's `DEFAULT_INSTRUCTIONS` and the tool definitions from `session.openai_tools()`.
 3. Runs every tool call the model makes with `session.execute()` and sends back the result.
 4. Repeats until the model answers without a tool call, or the step limit is reached.
-5. Checks the citations in the answer with `session.unknown()`. In a real app, you would remove such sources and link the others; see [Checking and linking citations](https://larswaechter.github.io/marksift/guides/model-loop/#checking-and-linking-citations).
+5. Checks the citations in the answer with `session.unknown()`. In a real app, you would remove such sources and link the others; see [Citations](https://larswaechter.github.io/marksift/guides/citations/).
 
 `<think>` blocks from reasoning models are removed from the answer. Only questions and answers are kept in the history; the model searches again when it needs the docs.
 

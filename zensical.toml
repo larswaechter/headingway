@@ -16,26 +16,34 @@ nav = [
   { "Home" = "index.md" },
   { "Getting started" = "getting-started.md" },
   { "How it works" = "how-it-works.md" },
-  { "Guides" = [
-    "guides/model-loop.md",
-    "guides/filters.md",
-    "guides/context.md",
-    "guides/web-app.md",
-    "guides/security.md",
+  { "Examples" = "examples.md" },
+  { "Index your docs" = [
     "guides/sources.md",
     "guides/search.md",
+  ] },
+  { "Connect your model" = [
+    "guides/model-loop.md",
+    "guides/citations.md",
+    "guides/frameworks.md",
+    "guides/context.md",
     "guides/mcp.md",
+  ] },
+  { "Go to production" = [
+    "guides/filters.md",
+    "guides/security.md",
+    "guides/web-app.md",
     "guides/observability.md",
     "guides/evaluation.md",
   ] },
-  { "Examples" = "examples.md" },
   { "Reference" = [
     "reference/cli.md",
     "reference/api.md",
+    "benchmarks.md",
   ] },
-  { "Benchmarks" = "benchmarks.md" },
-  { "Troubleshooting" = "troubleshooting.md" },
-  { "Limits and FAQ" = "limits.md" },
+  { "Help" = [
+    "troubleshooting.md",
+    "limits.md",
+  ] },
 ]
 
 [project.theme]

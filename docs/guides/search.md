@@ -1,4 +1,4 @@
-# Search, embedders and reranking
+# Search and embedders
 
 ## Search modes
 

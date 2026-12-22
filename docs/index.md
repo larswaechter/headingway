@@ -62,7 +62,7 @@ print(result.content)
 
     Install marksift and run your first search in a few minutes.
 
-- **[Use it in your model loop](guides/model-loop.md)**
+- **[Model loop](guides/model-loop.md)**
 
     The main way to use marksift: tools for OpenAI-compatible or Anthropic models.
 
@@ -70,7 +70,7 @@ print(result.content)
 
     Chunks, heading paths, references and what the tools return.
 
-- **[Running it in a web app](guides/web-app.md)**
+- **[Web app](guides/web-app.md)**
 
     One index for all requests, filters per user, refreshes in the background.
 

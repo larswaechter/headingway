@@ -55,7 +55,7 @@ index = Index("path/to/docs", embedder=embedder)
 index.search("how long is the guarantee?")  # finds the "Warranty" section
 ```
 
-This uses [Ollama](https://ollama.com) with `bge-m3` (`ollama pull bge-m3`). Any server with an OpenAI-style `/embeddings` endpoint works, and so do models running in your own process. See [Search, embedders and reranking](guides/search.md).
+This uses [Ollama](https://ollama.com) with `bge-m3` (`ollama pull bge-m3`). Any server with an OpenAI-style `/embeddings` endpoint works, and so do models running in your own process. See [Search and embedders](guides/search.md).
 
 ## Keep the index in a file
 
@@ -79,7 +79,7 @@ tools = session.openai_responses_tools()  # or openai_tools(), anthropic_tools()
 result = session.execute(name, arguments)  # arguments as a JSON string or a dict
 ```
 
-[Use it in your model loop](guides/model-loop.md) shows complete loops for OpenAI, Ollama and Anthropic.
+[Model loop](guides/model-loop.md) shows complete loops for OpenAI, Ollama and Anthropic.
 
 ## Next steps
 

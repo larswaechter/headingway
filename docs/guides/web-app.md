@@ -1,4 +1,4 @@
-# Running it in a web app
+# Web app
 
 How to run marksift inside a backend that answers many users at once: one index for the whole process, a session per request, and refreshes that don't interrupt anyone.
 
@@ -98,7 +98,7 @@ What it shows:
 - **`timeout`** bounds how long one question may keep calling tools. After it, tool calls tell the model to answer with what it has.
 - **`aexecute()`** runs the tool call in a worker thread, so a search never blocks the event loop.
 
-To check the citations in the answer and link them to your docs site, see [Checking and linking citations](model-loop.md#checking-and-linking-citations).
+To check the citations in the answer and link them to your docs site, see [Citations](citations.md).
 
 ## Keeping the index up to date
 

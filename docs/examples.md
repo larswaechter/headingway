@@ -24,4 +24,5 @@ More code to copy:
 
 - [A complete loop](guides/model-loop.md#a-complete-loop) for OpenAI, Ollama and Anthropic
 - [A FastAPI backend](guides/web-app.md#example-with-fastapi) with per-user filters and background refreshes
-- [Checking and linking citations](guides/model-loop.md#checking-and-linking-citations)
+- [Pydantic AI and LangChain](guides/frameworks.md) with marksift's tools
+- [Checking citations and linking them](guides/citations.md) to your docs site
