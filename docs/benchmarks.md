@@ -3,7 +3,7 @@
 Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](https://github.com/larswaechter/marksift/tree/main/benchmarks) folder, with fixed settings, so they can be reproduced. Retrieval is scored by evidence text: a result counts when it contains a short piece of text the answer needs. See [Evaluation](guides/evaluation.md) for the metrics. Below each table is the commit the results belong to; later ones can change them slightly.
 
 !!! note "Your results will differ"
-    Accuracy and speed depend heavily on your use case: your docs, how your users ask, and the models you choose. They also depend on settings you can tune, such as the number of results (`top_k` or `limit`, the k in recall@k), `chunk_size`, the search mode, `keyword_weight` and a reranker. Use these numbers as a starting point, and [measure on your own docs](guides/evaluation.md).
+    Accuracy and speed depend heavily on your use case: your docs, how your users ask, and the models you choose. They also depend on settings you can tune, such as the number of results (`top_k` or `limit`, the k in recall@k), `chunk_size`, the search mode, `keyword_weight` and a reranker. Use these numbers as a starting point, [measure on your own docs](guides/evaluation.md) and [tune the settings](guides/tuning.md).
 
 ## Test sets
 

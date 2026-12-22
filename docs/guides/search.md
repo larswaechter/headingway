@@ -20,7 +20,7 @@ index.search("ERR_402", mode="keyword")
 
 ### Search results
 
-`search()` returns up to `limit` results (default `top_k`, 5), best first. Each `SearchResult` holds the `chunk` (text, document, heading path, lines, metadata), its `rank` and `score`, and the parts of the score: `keyword_score`, `vector_score` and, with a [reranker](reranking.md), `rerank_score`. Scores only compare within one query.
+`search()` returns up to `limit` results, best first. Without it, `top_k` of the index applies, 5 by default; [more results](tuning.md#what-we-measured) find more. Each `SearchResult` holds the `chunk` (text, document, heading path, lines, metadata), its `rank` and `score`, and the parts of the score: `keyword_score`, `vector_score` and, with a [reranker](reranking.md), `rerank_score`. Scores only compare within one query.
 
 ### Choose a search mode
 
@@ -47,7 +47,7 @@ Hybrid search combines both searches with **weighted score fusion**: it adds a k
 score = cosine similarity + keyword_weight × min(BM25 / reference score, 1)
 ```
 
-The reference score is what a chunk containing every query word once would get, so the bonus says how much of the question's rare words a chunk contains. `keyword_weight` defaults to 0.3; 0 means vector only.
+The reference score is what a chunk containing every query word once would get, so the bonus says how much of the question's rare words a chunk contains. `keyword_weight` defaults to 0.3; 0 means vector only. The best value [differs between docs](tuning.md#what-we-measured).
 
 ### Reciprocal rank fusion
 

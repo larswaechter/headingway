@@ -45,5 +45,5 @@ After a failed refresh, the index stays as it was, and calling `refresh()` again
 ## Wrong or incomplete answers
 
 - **It does not search, or only once:** use `DEFAULT_INSTRUCTIONS`, and see [Small local models](guides/model-loop.md#small-local-models).
-- **It searched, but the answer is wrong:** look at `session.trace` and what the tools returned. If the right section is missing there, improve search; if it is there, the problem is the model or the prompt.
+- **It searched, but the answer is wrong:** look at `session.trace` and what the tools returned. If the right section is missing there, [tune the search](guides/tuning.md), starting with more results; if it is there, the problem is the model or the prompt.
 - To measure instead of guess, see [Evaluation](guides/evaluation.md).

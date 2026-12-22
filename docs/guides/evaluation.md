@@ -138,16 +138,13 @@ Read and edit the generated questions before trusting the numbers, and mix them 
 
 ## Compare settings
 
-[`benchmarks/questions.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks) runs a question set against keyword, vector and hybrid search side by side, for a folder with `docs/` and `questions.yaml`:
+[Tuning](tuning.md) lists the settings that affect search quality and shows how to compare them with `marksift eval`.
+
+If you have the repository, [`benchmarks/questions.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks) can also hold back a third of the questions for you. It needs a folder with `docs/` and `questions.yaml`. Tune only on `--split dev`, and check `--split test` once at the end:
 
 ```sh
-python benchmarks/questions.py my-corpus --embedder bge-m3 --index my.sqlite --by wording --split dev
-python benchmarks/questions.py my-corpus --embedder bge-m3 --reranker BAAI/bge-reranker-v2-m3
+python benchmarks/questions.py my-corpus --embedder bge-m3 --index my.sqlite --split dev
 ```
-
-`--by LABEL` splits the results, `--split dev` or `test` uses a fixed two thirds or one third of the questions, `--failures` lists the missed ones, and `--reranker` adds a reranked column.
-
-**Tune settings only on `--split dev`,** and check the held-back third once at the end with `--split test`.
 
 ## Needle tests
 

@@ -34,6 +34,7 @@ nav = [
     "guides/security.md",
     "guides/web-app.md",
     "guides/observability.md",
+    "guides/tuning.md",
     "guides/evaluation.md",
   ] },
   { "Reference" = [
@@ -134,6 +135,7 @@ and runs the model's tool calls. It is not on PyPI yet: \
   { "guides/security.md" = "Access control, data isolation, prompt injection and privacy" },
   { "guides/web-app.md" = "One index for all requests, with FastAPI" },
   { "guides/observability.md" = "Steps, search log and OpenTelemetry tracing" },
+  { "guides/tuning.md" = "The settings that affect search quality, and how to compare them" },
   { "guides/evaluation.md" = "Measure search quality on your own docs with `marksift eval`" },
 ]
 "Reference" = [

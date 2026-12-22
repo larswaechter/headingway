@@ -32,7 +32,7 @@ A session holds the limits and filters for one question. Create a new one for ev
 | `filters` | none | [Application filters](filters.md). Applied to every tool call; invisible to the model |
 | `model_filters` | none | Metadata fields the model may filter on, with allowed values or `None` for any |
 | `max_searches` | 5 | Searches per question. After that, the model is told to answer with what it has |
-| `max_results` | 10 | Cap on the `limit` the model may ask for |
+| `max_results` | 10 | Most results per search. Also caps the index's `top_k` |
 | `timeout` | none | Seconds for the whole question; later tool calls tell the model to answer now. A call that is already running is not interrupted |
 | `outline_tool` | `True` | Offer the `outline` tool. Small local models often do better with only `search` and `read` |
 | `min_score` | off | Drop weaker results in the `search` tool and in `session.context()`. Made for [rerankers](reranking.md#drop-weak-results-with-min_score) |

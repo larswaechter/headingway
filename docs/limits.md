@@ -42,4 +42,4 @@ Write or generate questions with the text that answers them, and run `marksift e
 
 ### Why are answers wrong when the right section exists?
 
-Usually the search did not find it, or the model did not search again. Check what the search returned with `marksift search` or a [search log](guides/observability.md#search-log); hybrid search, a better embedder or a [reranker](guides/reranking.md) can help. See [Troubleshooting](troubleshooting.md).
+Usually the search did not find it, or the model did not search again. Check what the search returned with `marksift search` or a [search log](guides/observability.md#search-log); more results, hybrid search, a better embedder or a [reranker](guides/reranking.md) can help. See [Tuning](guides/tuning.md).

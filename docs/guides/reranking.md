@@ -50,6 +50,8 @@ index = Index(
 )
 ```
 
+Two options of `SentenceTransformerReranker` affect speed: `device`, such as `"cuda"` or `"mps"` (chosen automatically by default), and `max_length` (1024), after which the question and chunk together are cut off.
+
 ## Decision models
 
 A **decision model** answers a question with a probability instead of text, such as "Does this passage help answer the question?" → 0.92. marksift ships none and doesn't depend on one, but you can plug one in as a reranker.

@@ -169,7 +169,7 @@ Files that are not valid UTF-8 or cannot be read are skipped and listed in `repo
 | `count_tokens` | estimate | A function counting tokens, e.g. from your model's tokenizer |
 | `chunker` | `MarkdownChunker` | Your own chunker; the settings above are then ignored, except that `count_tokens` still measures the budgets of `context()` and the tools |
 
-Changing them rebuilds the index on the next refresh.
+Changing them rebuilds the index on the next refresh and embeds all chunks again. [Tuning](tuning.md) says when a change is worth trying.
 
 ### Token counting
 
