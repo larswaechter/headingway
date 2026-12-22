@@ -34,7 +34,7 @@ Write questions in YAML or JSON. Each has **evidence**: a short piece of text a 
 2. **Without users yet,** ask two or three people who would use the app to write ten questions each, without looking at the docs. Then mark the text that answers each one.
 3. **Treat [generated questions](#generate-questions) as a draft.** A model that writes a question from a passage often makes it easy to find that passage again, so edit them and don't rely on their score alone.
 4. **Have someone who knows the docs check each question.** Does the marked text really answer it, and does another page answer it too?
-5. **Keep adding to the set.** When search misses something in real use, add that question. The [search log](observability.md#search-log) lists the weakest searches.
+5. **Keep adding to the set.** When search misses something in real use, add that question. A [search log](#questions-from-a-search-log) shows where to look.
 
 Cover the types of questions your users ask, for example:
 
@@ -45,6 +45,34 @@ Cover the types of questions your users ask, for example:
 - **No answer** in the docs, or one this user may not see
 
 Give each type its own label, so `--by` shows where search is weak.
+
+### Questions from a search log
+
+If your app writes a [search log](observability.md#search-log), turn its weakest searches into questions:
+
+```sh
+marksift log searches.jsonl --yaml > new.yaml
+```
+
+```yaml
+# Add the text that answers each question as evidence.
+# Leave it empty if the docs do not answer the question.
+
+# asked 4x, hybrid score 0.412, found: products/hub.md#overview
+- question: How heavy is the controller?
+  evidence: []
+```
+
+Look up each question in your docs:
+
+- **The docs answer it:** add that text as `evidence`, so `marksift eval` tests the question from now on.
+- **They don't:** this may be a page to write. Without evidence, the question is listed but not scored.
+
+Before you use the draft:
+
+- **Remove personal data.** It holds what your users typed.
+- **Reword the model's searches.** The `search` tool logs the model's search words, not the user's question.
+- **Add missing filters.** The log only knows that a search had a filter, not which one. The comment marks these searches.
 
 ## Run the evaluation
 

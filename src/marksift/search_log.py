@@ -125,7 +125,7 @@ class SearchLog:
         for entry in entries:
             if mode is not None and entry.mode != mode:
                 continue
-            key = " ".join(entry.query.casefold().split())
+            key = query_key(entry.query)
             if key not in weakest or _weakness(entry) < _weakness(weakest[key]):
                 weakest[key] = entry
         return sorted(weakest.values(), key=_weakness)[:n]
@@ -139,7 +139,7 @@ class SearchLog:
         entries = self.entries
         if not entries:
             return "No searches logged."
-        counts = Counter(" ".join(e.query.casefold().split()) for e in entries)
+        counts = Counter(query_key(e.query) for e in entries)
         summary = f"{len(entries)} searches, {len(counts)} different queries."
         modes = [mode] if mode is not None else sorted({e.mode for e in entries})
         lines = [f"{summary} Weakest:"] if len(modes) == 1 else [summary]
@@ -148,7 +148,7 @@ class SearchLog:
                 lines.append(f"Weakest {each} searches:")
             for entry in self.weakest(n, mode=each):
                 score = "no results" if entry.top_score is None else f"{entry.top_score:.3f}"
-                asked = counts[" ".join(entry.query.casefold().split())]
+                asked = counts[query_key(entry.query)]
                 top = entry.results[0] if entry.results else "-"
                 times = f" ({asked}x)" if asked > 1 else ""
                 lines.append(f"  {score:>10}  {entry.query!r}{times}  -> {top}")
@@ -164,6 +164,11 @@ class SearchLog:
 
     def __len__(self) -> int:
         return len(self._entries)
+
+
+def query_key(query: str) -> str:
+    """The same for queries that differ only in case or spaces."""
+    return " ".join(query.casefold().split())
 
 
 def _weakness(entry: LoggedSearch) -> tuple[int, float]:

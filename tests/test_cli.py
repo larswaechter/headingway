@@ -5,7 +5,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+from marksift import LoggedSearch, SearchLog
 from marksift.cli import main
+from marksift.evaluation import load_cases
 
 
 @pytest.fixture
@@ -75,6 +77,49 @@ def test_check_exit_code_and_length(tmp_path, capsys):
 def test_check_without_markdown_files_is_an_error(tmp_path, capsys):
     code, _, err = run(capsys, "check", tmp_path)
     assert code == 2 and "No markdown files found" in err
+
+
+def test_log_shows_the_weakest_searches(tmp_path, capsys):
+    path = tmp_path / "searches.jsonl"
+    log = SearchLog(path)
+    log.add(LoggedSearch("Hub weight?", "hybrid", 1.0, ("hub.md#size:2",), (0.412,)))
+    log.add(LoggedSearch("hub  weight?", "hybrid", 2.0, ("hub.md#size:2",), (0.5,)))
+    log.add(LoggedSearch("warranty", "hybrid", 3.0, ("a.md#b:0",), (0.9,)))
+    assert run(capsys, "log", path) == (0, log.report() + "\n", "")
+    assert "'warranty'" not in run(capsys, "log", path, "-n", "1")[1]
+    assert run(capsys, "log", path, "-n", "0")[0] == 2
+
+
+def test_log_as_a_draft_for_eval(tmp_path, capsys):
+    path = tmp_path / "searches.jsonl"
+    log = SearchLog(path)
+    tricky = 'error: "ERR_402"\n- # yes: [no] \u2028 🙂 ' + "long " * 40
+    log.add(LoggedSearch("Hub weight?", "hybrid", 1.0, ("hub.md#size:2",), (0.412,)))
+    log.add(LoggedSearch("hub  weight?", "keyword", 2.0, (), (), filtered=True))
+    log.add(LoggedSearch(tricky, "hybrid", 3.0, ("a\nb.md:0",), (0.9,)))
+    code, out, err = run(capsys, "log", path, "--yaml")
+    assert (code, err) == (0, "")
+    assert "\n# asked 2x, hybrid score 0.412, found: hub.md#size\n- question: Hub weight?\n" in out
+    assert "found: a b.md\n" in out
+    draft = tmp_path / "new.yaml"
+    draft.write_text(out, encoding="utf-8")
+    cases = load_cases(draft)
+    assert [c.question for c in cases] == ["Hub weight?", tricky]  # once, despite two modes
+    assert all(c.evidence == () for c in cases)
+
+    log.add(LoggedSearch("CFO salary", "keyword", 4.0, (), (), filtered=True))
+    out = run(capsys, "log", path, "--yaml")[1]
+    assert "# asked 1x, keyword search found nothing (with a filter: add it as filters)\n" in out
+
+
+def test_log_problems_are_errors(tmp_path, capsys):
+    path = tmp_path / "searches.jsonl"
+    path.write_text("")
+    assert run(capsys, "log", path) == (0, "No searches logged.\n", "")
+    assert "no searches logged" in run(capsys, "log", path, "--yaml")[2]
+    path.write_text("{}\n")
+    code, _, err = run(capsys, "log", path)
+    assert code == 2 and "Line 1 is not a logged search" in err
 
 
 def test_search_with_scores_and_filter(docs, capsys):

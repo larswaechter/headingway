@@ -13,6 +13,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
 
+import yaml
+
 from . import __version__
 from .embeddings import EmbeddingError, OpenAICompatibleEmbedder
 from .evaluation import RetrievalReport, evaluate_retrieval, load_cases
@@ -22,6 +24,7 @@ from .index import FUSIONS, Index
 from .models import Chunk
 from .rerankers import SentenceTransformerReranker
 from .search import SEARCH_MODES
+from .search_log import LoggedSearch, SearchLog, query_key
 from .sources import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, FileSource, FolderSource
 
 PREVIEW_LINES = 3
@@ -169,6 +172,20 @@ def _parser() -> argparse.ArgumentParser:
         help="exit with 1 if recall is below this, from 0 to 1, e.g. to fail a CI run",
     )
     evaluate.set_defaults(handler=_eval)
+
+    log = commands.add_parser(
+        "log", help="show the weakest searches in a SearchLog file, or turn them into questions"
+    )
+    log.add_argument("file", help="JSON Lines file written by SearchLog")
+    log.add_argument(
+        "-n", type=int, default=10, metavar="N", help="searches per search mode (default 10)"
+    )
+    log.add_argument(
+        "--yaml",
+        action="store_true",
+        help="print them as a draft of a questions file for marksift eval",
+    )
+    log.set_defaults(handler=_log)
 
     mcp = commands.add_parser(
         "mcp",
@@ -443,6 +460,39 @@ def _print_failures(report: RetrievalReport, mode: str, out: TextIO) -> None:
                 print(f"  missing  {evidence}", file=out)
         top = ", ".join(r.chunk.section_id for r in result.results[:3]) or "nothing"
         print(f"  found    {top}", file=out)
+
+
+def _log(args: argparse.Namespace, out: TextIO) -> int:
+    if args.n < 1:
+        raise ValueError("-n must be at least 1")
+    log = SearchLog.load(args.file, max_entries=sys.maxsize)
+    if not args.yaml:
+        print(log.report(args.n), file=out)
+        return 0
+    if not log.entries:
+        raise ValueError(f"{args.file}: no searches logged")
+    asked = Counter(query_key(e.query) for e in log.entries)
+    weakest: dict[str, LoggedSearch] = {}
+    for mode in sorted({e.mode for e in log.entries}):  # their scores do not compare
+        for entry in log.weakest(args.n, mode=mode):
+            weakest.setdefault(query_key(entry.query), entry)
+    print("# Add the text that answers each question as evidence.", file=out)
+    print("# Leave it empty if the docs do not answer the question.", file=out)
+    for key, entry in weakest.items():
+        note = f"asked {asked[key]}x, "
+        if entry.top_score is None:
+            note += f"{entry.mode} search found nothing"
+        else:
+            section = entry.results[0].rsplit(":", 1)[0]
+            note += f"{entry.mode} score {entry.top_score:.3f}, found: {section}"
+        if entry.filtered:
+            note += " (with a filter: add it as filters)"
+        # A line break in a file name would end the comment.
+        note = "".join(c if c.isprintable() else " " for c in note)
+        case = [{"question": entry.query, "evidence": []}]
+        text = yaml.safe_dump(case, sort_keys=False, allow_unicode=True, width=sys.maxsize)
+        print(f"\n# {note}\n{text}", end="", file=out)
+    return 0
 
 
 def _mcp(args: argparse.Namespace, out: TextIO) -> int:

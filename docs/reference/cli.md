@@ -8,12 +8,13 @@ marksift chunks PATH               # list the stored chunks
 marksift check PATH                # find files and sections that search or citations miss
 marksift search PATH QUERY         # show what a query finds, with scores
 marksift eval PATH QUESTIONS       # measure how often search finds the answers
+marksift log FILE                  # show the weakest searches of a search log
 marksift mcp PATH                  # serve search, outline and read to MCP clients
 ```
 
 ## Common options
 
-All commands accept these:
+All commands except `log` accept these:
 
 | Option | Meaning |
 |---|---|
@@ -87,6 +88,15 @@ Quote phrases for exact matches: `marksift search docs '"ERR_402"'`.
 | `--min-recall R` | Exit with 1 if recall@k is below `R` (0 to 1), for the same mode as `--failures`. For CI |
 
 It warns on stderr about evidence that is in no chunk the question's `filters` allow, usually a typo in the questions. Low scores don't change the exit code unless you set `--min-recall`.
+
+## `marksift log`
+
+`FILE` is a JSON Lines file written by [`SearchLog`](../guides/observability.md#search-log). The command lists the searches with no results first, then those with the lowest scores.
+
+| Option | Meaning |
+|---|---|
+| `-n N` | Number of searches (default 10). A log with several search modes gives this many for each |
+| `--yaml` | Print them as a draft of a questions file for `marksift eval`. See [Questions from a search log](../guides/evaluation.md#questions-from-a-search-log) |
 
 ## `marksift mcp`
 

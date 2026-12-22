@@ -65,6 +65,8 @@ print(log.report(10))
        5.413  'warranty'  -> support/warranty-and-returns.md#repairs-outside-warranty:0
 ```
 
+`marksift log searches.jsonl` prints the same report from the file, and with `--yaml` a draft of [questions for the evaluation](evaluation.md#questions-from-a-search-log).
+
 `weakest(n)` returns the searches with no results first, then the lowest top scores, and `report()` shows how often each query was asked.
 
 - **Several modes:** scores of different modes do not compare. If the log has more than one, for example keyword searches from an embedder outage, `report()` lists each mode separately, and `weakest()` needs `mode="hybrid"`. Hybrid searches with [`fusion="rrf"`](search.md#reciprocal-rank-fusion) are logged as `hybrid-rrf`, because their scores are on another scale.
