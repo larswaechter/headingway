@@ -249,7 +249,7 @@ The arguments are text. Write allowed values as strings; `"2"` also matches the 
 ## What a session records
 
 - `result.results` holds the `SearchResult` objects of a `search` call, for example to show the sources next to the answer: `[r.chunk.section_id for r in result.results]`. It is empty for `outline` and `read`.
-- `session.trace` lists a [`Step`](observability.md#hooks) for every tool call and every `session.context()` so far, with its duration and details.
+- `session.trace` lists a [`Step`](observability.md#hooks) for every tool call and every search by `session.context()` so far, with its duration and details.
 - `session.searches`, `session.tool_calls`, `session.remaining_searches` and `session.expired` tell how much of the limits is used.
 
 ## Follow-up questions

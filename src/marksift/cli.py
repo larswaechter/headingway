@@ -314,7 +314,7 @@ def _eval(args: argparse.Namespace, out: TextIO) -> int:
         )
 
     recall = reports[modes[-1]].recall_at_k
-    if args.min_recall is not None and recall < args.min_recall:
+    if args.min_recall is not None and recall < args.min_recall - 1e-9:  # rounding errors
         print(
             f"marksift: recall@{args.k} of {modes[-1]} search is {recall:.3f}, "
             f"below --min-recall {args.min_recall:g}",

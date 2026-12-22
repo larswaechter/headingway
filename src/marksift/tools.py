@@ -13,9 +13,9 @@ import re
 import threading
 import time
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from ._frontmatter import body_start
 from ._text import split_lines, without_comments
@@ -27,6 +27,8 @@ from .models import Chunk, SearchResult, Section, Step
 if TYPE_CHECKING:
     from .context import Context, Message
     from .index import Index
+
+_T = TypeVar("_T")
 
 DEFAULT_INSTRUCTIONS = """\
 You answer questions using the documentation tools.
@@ -58,10 +60,13 @@ _BRACKETS = re.compile(r"\[((?:[^\[\]\n]|\[[^\[\]\n]*\])+)\]")
 _WORD = r"[^\s\[\]\"'`*,;#()<>]"
 _LOOKS_LIKE_REF = re.compile(
     rf"(?<!{_WORD})(?:{_WORD}|\[{_WORD}*\])+"
-    rf"(?:(?<=\.md)|(?<=\.mdx)|(?<=\.markdown))(?!{_WORD})(?:#(?:{_WORD}|#)*)?"
-    rf"|(?<!{_WORD})(?<![\"'])(?:{_WORD}|\[{_WORD}*\])+#(?:{_WORD}|#)+",
+    rf"(?:(?<=\.md)|(?<=\.mdx)|(?<=\.markdown))(?![\w/-]|\.\w)"
+    rf"(?:#(?:{_WORD}|#)*(?<![.:!?]))?"
+    rf"|(?<!{_WORD})(?<![\"'])(?:{_WORD}|\[{_WORD}*\])+#(?:{_WORD}|#)+(?<![.:!?])",
     re.IGNORECASE,
 )
+_UNDERSCORES = re.compile(r"(?<![^\s,;(])(__?)(\S+?)\1(?![^\s,;)])")  # _emphasis_
+_URL = re.compile(r"\b\w+://\S+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +101,7 @@ class RetrievalSession:
     Attributes:
         searches: Searches made so far.
         tool_calls: Tool calls made so far, including failed ones.
-        trace: A ``Step`` for every tool call and every ``context()`` so far.
+        trace: A ``Step`` for every tool call and every search by ``context()`` so far.
     """
 
     def __init__(
@@ -227,20 +232,17 @@ class RetrievalSession:
             history_messages: How many earlier user messages to add to the search query.
             max_tokens: Token budget for the instruction and the sections together.
         """
-        from .context import Context, search_context
+        from .context import ONLY_READ, SEARCH_AGAIN, Context, search_context
 
         if limit is not None and limit < 0:
             raise ValueError("limit must be at least 0")
         nothing = Context(text="", query="")
-        if limit == 0:
+        if limit == 0 or not self._count_search():
             return nothing
-        with self._lock:
-            if self.searches >= self.max_searches:
-                return nothing
-            self.searches += 1
-        self.index._ensure_refreshed()  # an index that cannot be built is an error
+        next_step = SEARCH_AGAIN if self.remaining_searches else ONLY_READ
+        started, clock = time.time(), time.perf_counter()
 
-        def run(mode: str | None = None) -> tuple[Context, Step]:
+        def run(mode: str | None) -> tuple[Context, Step]:
             return search_context(
                 self.index,
                 question,
@@ -250,18 +252,19 @@ class RetrievalSession:
                 max_tokens=max_tokens,
                 filters=self.filters,
                 mode=mode,
-                with_tools=True,
+                next_step=next_step,
+                stacklevel=5,  # this function, the fallback helper, context(), the app
             )
 
         try:
-            context, step = run()
+            (context, step), fell_back = self._with_fallback(run)
         except EmbeddingError as exc:
-            if self.index.search_mode != "hybrid":
-                warnings.warn(f"marksift could not search: {exc}", stacklevel=2)
-                return nothing
-            warnings.warn(f"marksift used keyword search instead: {exc}", stacklevel=2)
-            context, step = run("keyword")
-            step.details["fallback"] = "keyword"
+            context = nothing
+            details = {"results": [], "tokens": 0, "left_out": 0, "error": type(exc).__name__}
+            step = Step("context", "context", started, time.perf_counter() - clock, details)
+        else:
+            if fell_back:
+                step.details["fallback"] = "keyword"
         self._remember(context.results)
         self.trace.append(step)
         self.index.emit(step)
@@ -406,27 +409,23 @@ class RetrievalSession:
             raise _ToolError("search needs a 'query' with the words to look for.")
         limit = min(max(_as_int(args.get("limit"), "limit", self.index.top_k), 1), self.max_results)
         filters = self.filters & self._model_filter(args)
-        with self._lock:
-            if self.searches >= self.max_searches:
-                raise _ToolError(
-                    f"Search limit reached ({self.max_searches} searches). "
-                    "Answer now with what you have found."
-                )
-            self.searches += 1
-        self.index._ensure_refreshed()  # outside the try: without an index there is no fallback
+        if not self._count_search():
+            raise _ToolError(
+                f"Search limit reached ({self.max_searches} searches). "
+                "Answer now with what you have found."
+            )
         try:
-            results = self.index.search(query, limit=limit, filters=filters)
+            results, fell_back = self._with_fallback(
+                lambda mode: self.index.search(query, limit=limit, filters=filters, mode=mode)
+            )
         except EmbeddingError as exc:
-            if self.index.search_mode != "hybrid":
-                warnings.warn(f"marksift could not search: {exc}", stacklevel=2)
-                others = "outline or read" if self.outline_tool else "read"
-                raise _ToolError(
-                    f"Search is not available right now. Use {others}, "
-                    "or say that you could not search the documentation."
-                ) from exc
-            warnings.warn(f"marksift used keyword search instead: {exc}", stacklevel=2)
+            others = "outline or read" if self.outline_tool else "read"
+            raise _ToolError(
+                f"Search is not available right now. Use {others}, "
+                "or say that you could not search the documentation."
+            ) from exc
+        if fell_back:
             details["fallback"] = "keyword"
-            results = self.index.search(query, limit=limit, filters=filters, mode="keyword")
         if not results:
             return ToolResult(
                 SEARCH,
@@ -437,6 +436,27 @@ class RetrievalSession:
         parts += [_render_source(self.index, r.chunk) for r in results]
         self._remember(results)
         return ToolResult(SEARCH, "\n\n".join(parts), results=tuple(results))
+
+    def _count_search(self) -> bool:
+        """Use up one search. False if none is left."""
+        with self._lock:
+            if self.searches >= self.max_searches:
+                return False
+            self.searches += 1
+            return True
+
+    def _with_fallback(self, search: Callable[[str | None], _T]) -> tuple[_T, bool]:
+        """Run ``search(mode)``, by keywords only if the embedder fails in hybrid mode, and
+        say whether it did. In vector mode there is nothing to fall back to: it raises."""
+        self.index._ensure_refreshed()  # outside the try: without an index there is no fallback
+        try:
+            return search(None), False
+        except EmbeddingError as exc:
+            if self.index.search_mode != "hybrid":
+                warnings.warn(f"marksift could not search: {exc}", stacklevel=3)
+                raise
+            warnings.warn(f"marksift used keyword search instead: {exc}", stacklevel=3)
+            return search("keyword"), True
 
     def _remember(self, results: Sequence[SearchResult]) -> None:
         """Count the results' sections, and those around them, as received by the model."""
@@ -544,9 +564,15 @@ class RetrievalSession:
             f'part="{part}/{len(pages)}">\n'
             f"{_FAKE_TAG.sub('&lt;', page)}\n</document>"
         )
-        # The section each line of the text belongs to; a blank line follows every section.
-        owners = [section_id for section_id, t in texts for _ in range(t.count("\n") + 2)]
-        self._returned |= tree.with_parents(section.document, {owners[i] for i in shown})
+        # The section each line belongs to. A heading alone is not text from its section. A
+        # blank line follows every section.
+        owners: list[str | None] = []
+        for section_id, t in texts:
+            heading_lines = _heading_lines(t) if "#" in section_id else 0
+            owners += [None] * heading_lines
+            owners += [section_id] * (t.count("\n") + 2 - heading_lines)
+        received = {owner for i in shown if (owner := owners[i]) is not None}
+        self._returned |= tree.with_parents(section.document, received)
         if part < len(pages):
             content += f"\nPart {part} of {len(pages)}. Call read with part={part + 1} to continue."
         return ToolResult(READ, content)
@@ -839,14 +865,22 @@ def _citations(answer: str, returned: set[str]) -> tuple[list[str], list[str]]:
     known: list[str] = []
     unknown: list[str] = []
     for text in _BRACKETS.findall(_plain_ref(answer)):
+        text = _UNDERSCORES.sub(lambda m: m[0] if m[0] in returned else m[2], text)
         if known_ref:
+            alone = {part.strip(" `*") for part in [text, *re.split("[,;]", text)]}
             for ref in known_ref.findall(text):
                 # A name such as "faq" is also an ordinary word, so it must stand alone.
-                if _LOOKS_LIKE_REF.search(ref) or ref in re.split(r"[\s`*]*[,;]\s*", text):
+                if _LOOKS_LIKE_REF.search(ref) or ref in alone:
                     known.append(ref)
             text = known_ref.sub(" ", text)
-        unknown += _LOOKS_LIKE_REF.findall(text)
+        unknown += _LOOKS_LIKE_REF.findall(_URL.sub(" ", text))
     return list(dict.fromkeys(known)), list(dict.fromkeys(unknown))
+
+
+def _heading_lines(text: str) -> int:
+    """How many lines the heading at the start of a section takes: 2 if it is underlined."""
+    lines = text.split("\n")
+    return 2 if len(lines) > 1 and re.fullmatch(r"\s*(=+|-+)\s*", lines[1]) else 1
 
 
 def _paginate(text: str, budget: int, count: Any) -> list[tuple[str, set[int]]]:

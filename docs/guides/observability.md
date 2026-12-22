@@ -20,7 +20,7 @@ def log_step(step):
 | Kind | Details | With `capture_content=True` also |
 |---|---|---|
 | `search` | `mode`, `limit`, `filtered` (whether a filter was set), `results` (chunk ids), `scores`; with a [reranker](search.md#reranking) `reranked` (number of candidates) and `rerank_seconds` | `query` |
-| `context` | `results` (section references), `tokens`, `left_out` | `query` |
+| `context` | `results` (section references), `tokens`, `left_out`; for `session.context()` also `fallback`, `error` | `query` |
 | `tool_call` | `ok`, `results` (chunk ids, if a search found any), `fallback`, `error` | `arguments`, `content` |
 
 Queries, tool arguments and text are left out by default, because they are user content.
@@ -40,7 +40,7 @@ def alert(step):
         print(f"{step.name} failed: {step.details['error']}")
 ```
 
-`ok` is `False` when a tool call returned an error message to the model. `error` is set only for unexpected errors, which `execute()` also raises, and holds the name of the exception.
+`ok` is `False` when a tool call returned an error message to the model. `error` is set only for unexpected errors, which `execute()` also raises, and holds the name of the exception. On a `context` step, it means that `session.context()` could not search and returned an empty text.
 
 ## Search log
 

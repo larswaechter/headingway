@@ -267,3 +267,14 @@ def test_eval_fails_below_the_minimum_recall(docs, questions, capsys):
     assert run(capsys, "eval", docs, questions, "--min-recall", "0.8")[0] == 0
     code, _, err = run(capsys, "eval", docs, questions, "--min-recall", "90")
     assert code == 2 and "between 0 and 1" in err
+
+
+def test_eval_minimum_recall_ignores_rounding_errors(docs, questions, capsys):
+    # recalls of 1/5, 1 and 0 average to 0.39999999999999997
+    questions.write_text(
+        "- {question: '\"ERR_402\"', evidence: [402, no1, no2, no3, no4]}\n"
+        "- {question: '\"ERR_402\"', evidence: 402}\n"
+        "- {question: '\"ERR_402\"', evidence: no5}\n"
+    )
+    assert run(capsys, "eval", docs, questions, "--min-recall", "0.4")[0] == 0
+    assert run(capsys, "eval", docs, questions, "--min-recall", "0.41")[0] == 1

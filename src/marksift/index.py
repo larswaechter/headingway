@@ -425,9 +425,9 @@ class Index:
         Raises:
             EmbeddingError: The embedder failed.
         """
-        from .context import build_context
+        from .context import search_context
 
-        return build_context(
+        context, step = search_context(
             self,
             question,
             history=history,
@@ -438,6 +438,8 @@ class Index:
             filters=filters,
             mode=mode,
         )
+        self.emit(step)
+        return context
 
     async def acontext(self, question: str, **kwargs: Any) -> Context:
         """``context()`` in a worker thread, for async code. Takes the same arguments."""

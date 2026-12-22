@@ -57,4 +57,4 @@ The anchors are the IDs you set in headings, such as `{ #install }`, and otherwi
 - **Each question has its own session.** A source cited again from an earlier answer is unknown, unless the model looked it up again.
 - **Received** means that `search`, `read` or `session.context()` returned text from the section. Citing the section or document around it is fine too. Of a long page that `read` returns in parts, only the sections on the parts the model received count. Headings from `outline` don't count, because the model has not seen their text.
 - **Other spellings**, such as `[a.md#x, b.md#y]` or `[see a.md#x]`, are checked too, but the code above only links or removes a source that stands alone in its brackets.
-- **Made-up names:** `unknown()` recognizes a made-up source by its anchor or its markdown file name, so it misses one that has neither. If the name contains spaces, it reports only the last part.
+- **Made-up names:** `unknown()` recognizes a made-up source by its anchor or its markdown file name, so it misses one that has neither. Web addresses are ignored. If the name contains spaces, it reports only the last part.

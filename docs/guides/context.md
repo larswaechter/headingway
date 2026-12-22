@@ -64,7 +64,7 @@ The returned `Context` holds `text`, the `results`, their `refs`, the `tokens` u
 
 ## Follow-up questions
 
-A follow-up like *"and for sensors?"* means nothing on its own. Pass the conversation, and the last user message is added to the search query:
+A follow-up like *"and for sensors?"* means nothing on its own. Pass the conversation, and the last user message is added to the search query, without its quotes, so an old exact phrase does not limit the new search:
 
 ```python
 context = index.context("And for sensors?", history=["How long is the warranty on the hub?"])

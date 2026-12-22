@@ -506,7 +506,19 @@ def test_a_long_read_counts_only_the_parts_the_model_received():
         ("[see a.md#a.] [ref: no.md#x]", ["a.md#a"], ["no.md#x"]),
         ("[no.md#x and nope.md] [my fake.md#g]", [], ["no.md#x", "nope.md", "fake.md#g"]),
         ("[a.md#a-2] [docs/a.md#a] [a.mdx]", [], ["a.md#a-2", "docs/a.md#a", "a.mdx"]),
-        ("[faq] [`faq`, a.md] [read the faq first]", ["faq", "a.md"], []),
+        ("[faq]", ["faq"], []),
+        ("[**faq**]", ["faq"], []),
+        ("[`faq`, a.md]", ["faq", "a.md"], []),
+        ("[read the faq first]", [], []),
+        ("[_a.md#a_] [__b.md__] [_faq_]", ["a.md#a", "b.md", "faq"], []),
+        ("[_no.md#x_] [_index.md#x]", [], ["no.md#x", "_index.md#x"]),
+        (
+            "[nope.md.] [nope2.md?] [see n3.md: x] [n4.md:3-5]",
+            [],
+            ["nope.md", "nope2.md", "n3.md", "n4.md"],
+        ),
+        ("[no.md#x.] [a.md.old#x]", [], ["no.md#x", "a.md.old#x"]),
+        ("[https://example.com/page#pricing] [https://example.com/a.md]", [], []),
         ('[1] [sic] [issue #12] x["k#v"] [\n  a, # note\n]', [], []),
     ],
 )
@@ -552,7 +564,7 @@ def test_context_respects_filters_and_max_searches(index):
 
 def test_context_without_matches_tells_the_model_to_search(index):
     context = index.session().context("xylophone")
-    assert context.results == () and "Search with other words" in context.text
+    assert context.results == () and "search again with other words" in context.text
 
 
 def test_context_uses_the_previous_question(index):
@@ -581,3 +593,39 @@ def test_context_survives_a_failing_embedder(mode):
         assert context.refs == ["a.md#a"] and session.trace[-1].details["fallback"] == "keyword"
     else:
         assert context.text == ""  # the model starts with the tools
+        assert session.trace[-1].details["error"] == "EmbeddingError"
+
+
+def test_a_heading_without_its_text_does_not_count_as_received():
+    text = "# Big\n\n" + "word " * 60 + "\n\n## Next\n\n" + "later " * 60
+    session = Index(TextSource({"b.md": text})).session(max_read_tokens=100)
+    first = session.execute("read", {"path": "b.md"}).content
+    assert "## Next" in first and "later" not in first
+    assert session.unknown("[b.md#next]") == ["b.md#next"]
+    part = 2
+    while not session.execute("read", {"path": "b.md", "part": part}).is_error:
+        part += 1
+    assert session.cited("[b.md#next]") == ["b.md#next"]
+
+
+def test_context_does_not_require_quotes_from_the_previous_question(index):
+    history = ['What does "ERR_402" mean?']
+    context = index.session().context("refund settings", history=history)
+    assert "billing/refunds.md#refunds" in context.refs
+    assert '"' not in context.query
+    quoted = index.session().context('"ERR_402"', history=["refund settings"])
+    assert quoted.refs == ["cards.md#limits"]  # quotes in the question still count
+
+
+def test_context_does_not_suggest_a_search_when_none_is_left(index):
+    context = index.session(max_searches=1).context("daily limit")
+    assert "search again" not in context.text and "read a section" in context.text
+
+
+@pytest.mark.parametrize("use", ["index", "session"])
+def test_context_warnings_point_to_the_app(use):
+    index = Index(TextSource({"a.md": "# A\n\n" + "warranty word " * 100}))
+    target = index if use == "index" else index.session()
+    with pytest.warns(UserWarning, match="max_tokens") as caught:
+        target.context("warranty", max_tokens=150)
+    assert caught[0].filename == __file__
