@@ -303,10 +303,12 @@ Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranki
 | Held-back questions | Hybrid | Hybrid + reranker |
 |---|:---:|:---:|
 | Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
-| FastAPI (91) | 0.89 / 0.75 | **0.92 / 0.81** |
-| FastAPI, in their own words (43) | 0.84 / 0.66 | **0.88 / 0.77** |
-| The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
-| The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
+| FastAPI (91) | 0.90 / 0.77 | **0.91 / 0.82** |
+| FastAPI, in their own words (43) | 0.86 / 0.68 | 0.86 / **0.77** |
+| The Turing Way (87) | 0.94 / 0.82 | **0.98 / 0.91** |
+| The Turing Way, in their own words (34) | 0.94 / 0.73 | **0.97 / 0.93** |
+
+Rerun on 2026-12-22 with the current splitting and hybrid search; before, recall@5 rose by 0.03 to 0.09 instead of 0 to 0.06. Settings were not changed.
 
 - Reading 512 instead of 1,024 tokens per chunk saved only 5 % of the time but changed the top 5 for 42 % of FastAPI questions, so `max_length` stays 1,024. Batches of 32 were slower than 16 on the Apple GPU.
 - Off by default: it needs a 2.3 GB model and seconds per search on a laptop.
@@ -633,7 +635,7 @@ Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Pyt
 
 | Folder | Files | Chunks | Tokens | Index in memory | Index file: first / later start | Peak memory | Search |
 |---|---|---|---|---|---|---|---|
-| FastAPI docs | 159 | 2,229 | 0.4 M | 0.2 s | 0.3 s / 0.1 s | 76 MB | 0.1 ms |
+| FastAPI docs | 159 | 2,222 | 0.4 M | 0.2 s | 0.3 s / 0.1 s | 76 MB | 0.1 ms |
 | Kubernetes docs | 1,792 | 18,541 | 4.3 M | 1.9 s | 2.0 s / 1.0 s | 222 MB | 3 ms |
 | MDN (en-US) | 14,824 | 124,775 | 15.3 M | 10 s | 12 s / 6 s | 0.8 GB | 9 ms |
 

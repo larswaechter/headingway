@@ -1,6 +1,6 @@
 # Benchmarks
 
-Scripts that measure retrieval and answer quality. They pin their settings, so results can be reproduced.
+Scripts that measure retrieval and answer quality. They pin their settings, so results can be reproduced. The [benchmarks page](https://larswaechter.github.io/marksift/benchmarks/#measured-versions) lists the commit behind each result.
 
 | Script | Measures | Needs a model |
 |---|---|---|
@@ -72,17 +72,15 @@ The Turing Way, 262 generated questions, top 5 results, `bge-m3`:
 | recall@5, later parts of split sections (126) | 0.85 | 0.86 | **0.94** |
 | recall@5, questions in their own words (114) | 0.75 | 0.86 | **0.92** |
 
-The reranker and embedder comparisons below were measured before small changes to how documents are split and to hybrid search, so their `bge-m3` numbers can differ by a point or two from the tables above.
-
 With a reranker (`BAAI/bge-reranker-v2-m3`, 20 candidates; `questions.py --reranker`), on the held-back test splits, recall@5 / MRR:
 
 | Held-back questions | Hybrid | Hybrid + reranker |
 |---|:---:|:---:|
 | Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
-| FastAPI (91) | 0.89 / 0.75 | **0.92 / 0.81** |
-| FastAPI, in their own words (43) | 0.84 / 0.66 | **0.88 / 0.77** |
-| The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
-| The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
+| FastAPI (91) | 0.90 / 0.77 | **0.91 / 0.82** |
+| FastAPI, in their own words (43) | 0.86 / 0.68 | 0.86 / **0.77** |
+| The Turing Way (87) | 0.94 / 0.82 | **0.98 / 0.91** |
+| The Turing Way, in their own words (34) | 0.94 / 0.73 | **0.97 / 0.93** |
 
 Reranking makes each search slower; how much depends on the hardware.
 
@@ -91,10 +89,10 @@ With OpenAI's embedding models instead of `bge-m3` (`questions.py --embedder tex
 | Hybrid search, all questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
 |---|:---:|:---:|:---:|
 | Kalvesta (91) | 0.95 / 0.87 | 0.98 / 0.86 | **0.99 / 0.89** |
-| FastAPI (268) | 0.88 / 0.75 | 0.92 / 0.80 | **0.95 / 0.84** |
-| FastAPI, in their own words (125) | 0.80 / 0.64 | 0.89 / 0.76 | **0.92 / 0.79** |
-| The Turing Way (262) | 0.92 / 0.81 | 0.91 / 0.81 | **0.94 / 0.83** |
-| The Turing Way, in their own words (114) | 0.89 / 0.73 | 0.88 / 0.74 | **0.91 / 0.76** |
+| FastAPI (268) | 0.90 / 0.77 | 0.93 / 0.81 | **0.94 / 0.83** |
+| FastAPI, in their own words (125) | 0.81 / 0.65 | 0.89 / 0.75 | **0.91 / 0.77** |
+| The Turing Way (262) | 0.94 / 0.82 | 0.92 / 0.81 | **0.94 / 0.84** |
+| The Turing Way, in their own words (114) | 0.92 / 0.75 | 0.89 / 0.75 | **0.93 / 0.79** |
 
 Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices).
 
@@ -107,7 +105,7 @@ Agent, 70 Kalvesta dev questions, hybrid search:
 | qwen3:8b (Ollama) | 0.85 | 0.80 | 1.0 | 39 |
 | Claude Sonnet (Claude Code) | **1.00** | **1.00** | 1.2 | 4.8 |
 
-Small models search once, with short keyword queries, and rarely search again; strong models reword and follow up. Kalvesta no longer separates strong setups, which is why `generate_questions.py` exists.
+Small models search once, with short keyword queries, and rarely search again; strong models reword and follow up. These results are from December 21, 2026, before later changes to the instructions, the tools and search. Kalvesta no longer separates strong setups, which is why `generate_questions.py` exists.
 
 ## 🗂️ Corpora
 

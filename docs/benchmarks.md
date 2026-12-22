@@ -1,6 +1,6 @@
 # Benchmarks
 
-Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](https://github.com/larswaechter/marksift/tree/main/benchmarks) folder, with fixed settings, so they can be reproduced. Retrieval is scored by evidence text: a result counts when it contains a short piece of text the answer needs. See [Evaluation](guides/evaluation.md) for the metrics.
+Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](https://github.com/larswaechter/marksift/tree/main/benchmarks) folder, with fixed settings, so they can be reproduced. Retrieval is scored by evidence text: a result counts when it contains a short piece of text the answer needs. See [Evaluation](guides/evaluation.md) for the metrics, and [Measured versions](#measured-versions) for the commit behind each result.
 
 ## Test sets
 
@@ -60,26 +60,24 @@ WixQA, recall@5 / MRR:
 | Hybrid search, all questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
 |---|:---:|:---:|:---:|
 | Kalvesta (91) | 0.95 / 0.87 | 0.98 / 0.86 | **0.99 / 0.89** |
-| FastAPI (268) | 0.88 / 0.75 | 0.92 / 0.80 | **0.95 / 0.84** |
-| FastAPI, in their own words (125) | 0.80 / 0.64 | 0.89 / 0.76 | **0.92 / 0.79** |
-| The Turing Way (262) | 0.92 / 0.81 | 0.91 / 0.81 | **0.94 / 0.83** |
-| The Turing Way, in their own words (114) | 0.89 / 0.73 | 0.88 / 0.74 | **0.91 / 0.76** |
+| FastAPI (268) | 0.90 / 0.77 | 0.93 / 0.81 | **0.94 / 0.83** |
+| FastAPI, in their own words (125) | 0.81 / 0.65 | 0.89 / 0.75 | **0.91 / 0.77** |
+| The Turing Way (262) | 0.94 / 0.82 | 0.92 / 0.81 | **0.94 / 0.84** |
+| The Turing Way, in their own words (114) | 0.92 / 0.75 | 0.89 / 0.75 | **0.93 / 0.79** |
 
-Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices). These numbers, including those for `bge-m3`, were measured before small changes to how documents are split and to hybrid search, so they can differ by a point or two from the table above. See [Choose an embedding model](guides/search.md#choose-an-embedding-model).
+Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices). See [Choose an embedding model](guides/search.md#choose-an-embedding-model).
 
 ## Reranking
 
-With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the third of each question set that was not used to choose settings (recall@5 / MRR):
+With `bge-m3` as the embedder and `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the third of each question set that was not used to choose settings (recall@5 / MRR):
 
 | Held-back questions | Hybrid | Hybrid + reranker |
 |---|:---:|:---:|
 | Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
-| FastAPI (91) | 0.89 / 0.75 | **0.92 / 0.81** |
-| FastAPI, in their own words (43) | 0.84 / 0.66 | **0.88 / 0.77** |
-| The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
-| The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
-
-These numbers were measured with `bge-m3`, before the small changes to splitting and hybrid search mentioned [above](#embedder-comparison).
+| FastAPI (91) | 0.90 / 0.77 | **0.91 / 0.82** |
+| FastAPI, in their own words (43) | 0.86 / 0.68 | 0.86 / **0.77** |
+| The Turing Way (87) | 0.94 / 0.82 | **0.98 / 0.91** |
+| The Turing Way, in their own words (34) | 0.94 / 0.73 | **0.97 / 0.93** |
 
 **On real support questions, the same reranker did not help.** All 400 WixQA questions, with `text-embedding-3-large`, scored [by article](#real-support-questions):
 
@@ -125,7 +123,7 @@ A model answering 70 Kalvesta questions with the `search`, `outline` and `read` 
 | qwen3:8b (Ollama, local) | 0.85 | 0.80 | 1.0 | 39 |
 | Claude Sonnet (Claude Code, over MCP) | **1.00** | **1.00** | 1.2 | 4.8 |
 
-The time per question depends on the hardware for local models. Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer.
+The time per question depends on the hardware for local models. Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer. These results are from December 21, 2026, before later changes to the instructions, the tools and search.
 
 ### Unanswerable questions
 
@@ -145,8 +143,29 @@ Indexed without errors or skipped files (keyword search, Python 3.14). Times dep
 
 | Folder | Files | Chunks | Index in memory | Index file, later starts | Peak memory | Search |
 |---|---:|---:|---:|---:|---:|---:|
-| FastAPI docs | 159 | 2,229 | 0.2 s | 0.1 s | 76 MB | 0.1 ms |
+| FastAPI docs | 159 | 2,222 | 0.2 s | 0.1 s | 76 MB | 0.1 ms |
 | Kubernetes docs | 1,792 | 18,541 | 1.9 s | 1.0 s | 222 MB | 3 ms |
 | MDN (en-US) | 14,824 | 124,775 | 10 s | 6 s | 0.8 GB | 9 ms |
 
-Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files. These runs used keyword search only; an embedder adds 4 bytes per dimension for each chunk. The Turing Way (4,127 chunks) peaks at 95 MB without an embedder, about 150 MB with `bge-m3` (1,024 dimensions) and 270 MB with `text-embedding-3-large` (3,072).
+Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files. These runs used keyword search only; an embedder adds 4 bytes per dimension for each chunk. The Turing Way (4,120 chunks) peaks at 95 MB without an embedder, about 150 MB with `bge-m3` (1,024 dimensions) and 270 MB with `text-embedding-3-large` (3,072).
+
+## Measured versions
+
+The version of marksift each result belongs to. Later commits can change the numbers slightly.
+
+| Result | Commit | Date |
+|---|---|---|
+| Retrieval: Kalvesta, FastAPI, The Turing Way | [`b1c44a3`](https://github.com/larswaechter/marksift/commit/b1c44a3e113531b4b56982a047599cc84c47af7a) | 2026-12-22 |
+| Retrieval: needle test | [`2dc4272`](https://github.com/larswaechter/marksift/commit/2dc4272e01fa7af6c05d803e5503220029fc97ec) | 2026-12-22 |
+| Real support questions: `bge-m3`, `text-embedding-3-small` | [`869b830`](https://github.com/larswaechter/marksift/commit/869b830e06b91c7e27b8643f3ebe85ffc6d68e9c) | 2026-12-22 |
+| Real support questions: `text-embedding-3-large` | [`b238e9f`](https://github.com/larswaechter/marksift/commit/b238e9f5e98792be8e79ad88764bd264dbff4492) | 2026-12-22 |
+| Embedder comparison | [`b1c44a3`](https://github.com/larswaechter/marksift/commit/b1c44a3e113531b4b56982a047599cc84c47af7a) | 2026-12-22 |
+| Reranking: our own question sets | [`b1c44a3`](https://github.com/larswaechter/marksift/commit/b1c44a3e113531b4b56982a047599cc84c47af7a) | 2026-12-22 |
+| Reranking: real support questions | [`fe2eaf1`](https://github.com/larswaechter/marksift/commit/fe2eaf1f008b15da48c55087e0be3b38f129971a) | 2026-12-22 |
+| Decision models | [`ff4993f`](https://github.com/larswaechter/marksift/commit/ff4993fca39caf4028b8efa286cc15ebbaeb8b65) | 2026-12-22 |
+| Agents | [`df51f2d`](https://github.com/larswaechter/marksift/commit/df51f2d9d140fa135eb0c81669f297a4d9dcf2ba) | 2026-12-21 |
+| Unanswerable questions | [`86ea542`](https://github.com/larswaechter/marksift/commit/86ea542192b5a0a0eba9211c32d46cd701944b1a) | 2026-12-22 |
+| Indexing speed and memory | [`8571fec`](https://github.com/larswaechter/marksift/commit/8571fec859fe3b82bb412850c12b5b9547d9e3fc) | 2026-12-21 |
+| Memory with an embedder | [`545cc89`](https://github.com/larswaechter/marksift/commit/545cc899e01c981db58713cf8b0a6234e57055ee) | 2026-12-21 |
+
+FastAPI's and The Turing Way's chunk counts are from `b1c44a3`.

@@ -143,7 +143,7 @@ Raise `EmbeddingError` when it fails: the `search` tool falls back to keywords o
 
 In short, from tests on three sets of docs ([all numbers](../benchmarks.md#embedder-comparison)):
 
-- **OpenAI's `text-embedding-3-large` was the best on every set in hybrid search**; `-small` beat `bge-m3` on FastAPI's code-heavy docs and tied on the others.
+- **OpenAI's `text-embedding-3-large` scored best in hybrid search,** but often only slightly. The gap to `bge-m3` was largest on FastAPI's code-heavy docs; on The Turing Way's prose, both found equally much. `-small` beat `bge-m3` on FastAPI, but not on The Turing Way.
 - **Hosted embedding is fast and cheap:** all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices), and took under two minutes per model.
 - **`bge-m3` runs locally** and is free; nothing leaves your machine. It is about as good on prose.
 - `-large` vectors have 3,072 dimensions, twice those of `-small`; the index file was about 1.5 times as big.
