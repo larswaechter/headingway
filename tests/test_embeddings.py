@@ -112,6 +112,32 @@ def test_hybrid_compares_every_candidate_by_both_scores(limit):
     assert close.keyword_score is not None
 
 
+def test_rrf_ranks_by_position_in_both_lists():
+    docs = {
+        "both.md": "# Guarantee\n\nThe warranty is long.\n",
+        "vector.md": "# Cover\n\nwarranty guarantee covered\n",
+        "none.md": "# Phone\n\nRing us.\n",
+    }
+    index = Index(TextSource(docs), embedder=ToyEmbedder(), fusion="rrf")
+    vector = {r.chunk.id: r.rank for r in index.search("guarantee long", mode="vector")}
+    keyword = {r.chunk.id: r.rank for r in index.search("guarantee long", mode="keyword")}
+    assert len(keyword) == 2 and len(vector) == 3
+    results = index.search("guarantee long")
+    assert [r.score for r in results] == sorted((r.score for r in results), reverse=True)
+    for r in results:
+        by_keyword = 1 / (60 + keyword[r.chunk.id]) if r.chunk.id in keyword else 0
+        assert r.score == pytest.approx(1 / (60 + vector[r.chunk.id]) + by_keyword)
+    assert results[0].keyword_score and results[0].vector_score
+
+
+def test_fusion_settings():
+    assert make_index().fusion == "score" and make_index().keyword_weight == 0.3
+    assert make_index(fusion="rrf").keyword_weight == 1
+    assert make_index(fusion="rrf", keyword_weight=0.5).keyword_weight == 0.5
+    with pytest.raises(ValueError, match="fusion must be one of score, rrf"):
+        make_index(fusion="sum")
+
+
 def test_weak_keyword_matches_do_not_outrank_meaning():
     # "is the" occurs in other chunks; "guarantee" occurs nowhere. Keyword search alone
     # ranks the wrong chunks, but they must not push the warranty chunk down in hybrid.

@@ -16,7 +16,7 @@ from .embeddings import EmbeddingError, OpenAICompatibleEmbedder
 from .evaluation import RetrievalReport, evaluate_retrieval, load_cases
 from .evaluation.metrics import _unfindable
 from .filters import Filter
-from .index import Index
+from .index import KEYWORD_WEIGHTS, Index
 from .models import Chunk
 from .rerankers import SentenceTransformerReranker
 from .sources import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, FileSource, FolderSource
@@ -58,11 +58,17 @@ def _parser() -> argparse.ArgumentParser:
         help="keep the index in this SQLite file, so later runs only process changed files",
     )
     common.add_argument(
+        "--fusion",
+        choices=list(KEYWORD_WEIGHTS),
+        default="score",
+        help="how hybrid search combines keywords and vectors: by score (default, recommended) "
+        "or by rank (reciprocal rank fusion)",
+    )
+    common.add_argument(
         "--keyword-weight",
         type=float,
-        default=0.3,
         metavar="W",
-        help="weight of keyword matches in hybrid search (default: 0.3)",
+        help="weight of keyword matches in hybrid search (default: 0.3, with rrf 1)",
     )
     common.add_argument(
         "--embedder",
@@ -201,6 +207,7 @@ def _index(args: argparse.Namespace) -> Index:
         chunk_overlap=args.chunk_overlap,
         include_headings=not args.no_headings,
         index_path=args.index,
+        fusion=args.fusion,
         keyword_weight=args.keyword_weight,
         embedder=(
             OpenAICompatibleEmbedder(

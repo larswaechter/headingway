@@ -30,9 +30,8 @@ def main() -> None:
     parser.add_argument("--failures", action="store_true", help="list missed questions")
     parser.add_argument("--embedder", metavar="MODEL", help="e.g. bge-m3 in Ollama")
     parser.add_argument("--embedder-url", default="http://localhost:11434/v1", metavar="URL")
-    parser.add_argument(
-        "--keyword-weight", type=float, default=0.3, help="weight of keyword matches in hybrid"
-    )
+    parser.add_argument("--fusion", choices=["score", "rrf"], default="score")
+    parser.add_argument("--keyword-weight", type=float, help="weight of keyword matches in hybrid")
     parser.add_argument("--index", metavar="FILE", help="cache the index in a SQLite file")
     parser.add_argument(
         "--reranker", metavar="MODEL", help="also rerank, e.g. BAAI/bge-reranker-v2-m3"
@@ -61,6 +60,7 @@ def main() -> None:
         args.corpus / "docs",
         chunk_size=args.chunk_size,
         embedder=embedder,
+        fusion=args.fusion,
         keyword_weight=args.keyword_weight,
         index_path=args.index,
     )

@@ -26,8 +26,8 @@ Recall@5 with `bge-m3`:
 
 | Questions | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
-| FastAPI docs (268) | 0.85 | 0.78 | **0.89** |
-| The Turing Way (262) | 0.87 | 0.88 | **0.92** |
+| FastAPI docs (268) | 0.85 | 0.78 | **0.90** |
+| The Turing Way (262) | 0.87 | 0.88 | **0.94** |
 | Needle test, 100 files | 0.58 | 0.62 | **0.68** |
 | Kalvesta (91) | 0.71 | **0.98** | 0.95 |
 | Kalvesta, in another language (9) | 0.11 | **1.00** | 0.89 |
@@ -37,13 +37,33 @@ Hybrid is the default: it was the best on both real documentation sets and on th
 
 ## How hybrid scores
 
-Hybrid search adds a keyword bonus to the vector score:
+Hybrid search combines both searches with **weighted score fusion**: it adds a keyword bonus to the vector score.
 
 ```text
 score = cosine similarity + keyword_weight × min(BM25 / reference score, 1)
 ```
 
-The reference score is what a chunk containing every query word once would get, so the bonus says how much of the question's rare words a chunk contains. `keyword_weight` defaults to 0.3; 0 means vector only. This beat reciprocal rank fusion on our test sets, because rank fusion rewards weak keyword matches on words like "how long is the".
+The reference score is what a chunk containing every query word once would get, so the bonus says how much of the question's rare words a chunk contains. `keyword_weight` defaults to 0.3; 0 means vector only.
+
+### Reciprocal rank fusion
+
+If you prefer reciprocal rank fusion (RRF), the method many other search tools use, turn it on with `fusion`:
+
+```python
+index = Index("docs", embedder=embedder, fusion="rrf")
+```
+
+It adds up `1 / (60 + rank)` from the keyword and the vector results. `keyword_weight` then weighs the keyword part and defaults to 1, equal weights.
+
+**We recommend the default, weighted score fusion (`fusion="score"`).** It ranked the right section higher on all our test sets (recall@5 / MRR, `bge-m3`):
+
+| Questions | `score` (default) | `rrf` |
+|---|:---:|:---:|
+| Kalvesta (91) | **0.95 / 0.87** | 0.86 / 0.76 |
+| FastAPI docs (268) | **0.90 / 0.77** | 0.86 / 0.72 |
+| The Turing Way (262) | **0.94 / 0.82** | 0.91 / 0.78 |
+
+RRF only looks at ranks, so a section that merely shares words like "how long is the" with the question counts as much as a real match. With OpenAI's `text-embedding-3-small`, the default was ahead too, except for recall on The Turing Way, where the two were level. To compare them on your own docs, run [`marksift eval`](evaluation.md) once with `--fusion rrf` and once without.
 
 ## Embedders
 

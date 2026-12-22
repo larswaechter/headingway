@@ -227,6 +227,9 @@ def test_eval_compares_all_modes_with_an_embedder(docs, questions, capsys, monke
     assert out.splitlines()[2].split()[-3:] == ["keyword", "vector", "hybrid"]
     _, out, _ = run(capsys, "eval", docs, questions, "--embedder", "m", "--mode", "hybrid")
     assert out.splitlines()[2].split()[-2:] == ["questions", "hybrid"]
+    search = ["search", docs, "ERR_402", "--embedder", "m"]
+    assert "0.033" in run(capsys, *search, "--fusion", "rrf")[1]  # 2 / 61: first in both lists
+    assert "0.033" not in run(capsys, *search)[1]
 
 
 @pytest.mark.parametrize(

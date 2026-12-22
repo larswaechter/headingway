@@ -138,8 +138,8 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 |                                         | Keyword |  Vector  |  Hybrid  |
 | --------------------------------------- | :-----: | :------: | :------: |
 | Kalvesta, 91 answerable questions       |  0.71   | **0.98** |   0.95   |
-| FastAPI docs, 268 generated questions   |  0.85   |   0.78   | **0.89** |
-| The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.92** |
+| FastAPI docs, 268 generated questions   |  0.85   |   0.78   | **0.90** |
+| The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.94** |
 | Needle test, 100 files                  |  0.58   |   0.62   | **0.68** |
 
 Measure your own docs with `marksift eval`, find unanswered questions with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).

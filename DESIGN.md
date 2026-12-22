@@ -203,7 +203,7 @@ answer = assistant.ask("How do I change card settings?", history=history)
 ## Vector search
 
 - Without an embedder, search is keyword only, so the first run needs no extra setup.
-- With an embedder, hybrid search is the default: score = cosine similarity + `keyword_weight` × keyword score. The keyword score is BM25 divided by the score of a chunk containing every query word once, capped at 1, so it says how much of the question's rare words a chunk contains. Default weight 0.3; 0 means vector only. Candidates are the best chunks of either search, and each gets both scores.
+- With an embedder, hybrid search is the default, with weighted score fusion: score = cosine similarity + `keyword_weight` × keyword score. The keyword score is BM25 divided by the score of a chunk containing every query word once, capped at 1, so it says how much of the question's rare words a chunk contains. Default weight 0.3; 0 means vector only. Candidates are the best chunks of either search, and each gets both scores.
 - Embedders: an OpenAI-compatible one (hosted or local) and an optional in-process local model. Anthropic has no embeddings API, so Claude users pick one of these.
 - **Words** for keyword search are lowercased, with accents in one encoding (NFC), so "ü" matches whether a file stores one character or two. Chinese and Japanese have no spaces, so they are split into overlapping pairs of characters, which needs no dictionary. Not handled: Thai and other languages without spaces, and word endings.
 - Vectors are compared one by one (numpy when installed), which suffices for tens of thousands of chunks. See Storage for why there is no vector database.
@@ -212,7 +212,7 @@ answer = assistant.ask("How do I change card settings?", history=history)
 
 ### Fusion method
 
-Reciprocal rank fusion (RRF) was tried first and replaced. It counts ranks, not scores: a chunk in both lists, even as a weak keyword match on words like "how long is the", beat a chunk that was first by meaning but absent from the keyword list. "How long is the guarantee?" ranked the probation page above the warranty page.
+Reciprocal rank fusion (RRF) was tried first and replaced as the default. It counts ranks, not scores: a chunk in both lists, even as a weak keyword match on words like "how long is the", beat a chunk that was first by meaning but absent from the keyword list. "How long is the guarantee?" ranked the probation page above the warranty page.
 
 Compared on the Kalvesta dev split (65 questions) and a needle set with seed 1, then checked once on the held-back split (26 questions) and the seed-0 needle set:
 
@@ -224,6 +224,19 @@ Compared on the Kalvesta dev split (65 questions) and a needle set with seed 1, 
 | **Normalized keyword score, keyword 0.3** | 0.94 / 0.89 | 0.68 / 0.59 |
 
 Min-max normalization always gives the best keyword match a full score, however weak; dividing by the query's own reference score does not. The weight was chosen on the dev sets; 0.2 and 0.3 were within noise of each other. Embabel's `score / (score + k)` saturation was also tried (k from 1 to 10): on the dev sets it stayed below this method at every k (Kalvesta 0.91–0.94, needle 0.65–0.69), because it rewards many matches on common words just like raw BM25.
+
+**RRF is an option (2026-12-22).** `Index(fusion="rrf")` lets developers choose it; `"score"` stays the default and is what the docs recommend. RRF uses the constant 60 and equal weights unless `keyword_weight` is set. Measured on all questions, recall@5 / MRR:
+
+| Questions | Embedder | Score | RRF, equal weights | RRF, keyword weight 0.5 |
+|---|---|---|---|---|
+| Kalvesta (91) | `bge-m3` | 0.95 / 0.87 | 0.86 / 0.76 | 0.90 / 0.77 |
+| Kalvesta (91) | `text-embedding-3-small` | 0.98 / 0.86 | 0.87 / 0.74 | 0.87 / 0.78 |
+| FastAPI (268) | `bge-m3` | 0.90 / 0.77 | 0.86 / 0.72 | 0.85 / 0.70 |
+| FastAPI (268) | `text-embedding-3-small` | 0.93 / 0.81 | 0.90 / 0.77 | 0.90 / 0.76 |
+| The Turing Way (262) | `bge-m3` | 0.94 / 0.82 | 0.91 / 0.78 | 0.91 / 0.77 |
+| The Turing Way (262) | `text-embedding-3-small` | 0.92 / 0.81 | 0.92 / 0.79 | 0.91 / 0.78 |
+
+MRR is better beyond noise in all 12 comparisons (95% bootstrap intervals), recall@5 in 9, with one more on the edge. The keyword weight of 0.3 was tuned on Kalvesta and needles, RRF was not tuned, so the two larger sets are the fairer comparison.
 
 ### Measured (bge-m3 through Ollama, recall@5 / MRR)
 
@@ -470,7 +483,8 @@ Defaults are starting values, to be tuned with the test set. The model and embed
 | Files | `include` / `exclude` patterns | all `.md` files |
 | Storage | `index_path` | none (in memory) |
 | Search | `search_mode` (keyword, vector, hybrid) | hybrid with an embedder, otherwise keyword |
-| | `keyword_weight` (keyword share in hybrid) | 0.3 |
+| | `fusion` (how hybrid combines both searches: score, rrf) | score |
+| | `keyword_weight` (keyword share in hybrid) | 0.3, with rrf 1 |
 | | `top_k` | 5 |
 | | `max_results` (cap on the model's `limit`) | 10 |
 | | `search_mode_tool` (model may choose the mode) | off |

@@ -43,6 +43,9 @@ Hook = Callable[[Step], None]
 _INDEX_KEY = "index"
 _EMBED_AT_ONCE = 256  # texts per embedder call; finished calls survive a failed refresh
 SEARCH_MODES = ("keyword", "vector", "hybrid")
+# How hybrid search combines both searches, with the default keyword weight of each.
+KEYWORD_WEIGHTS = {"score": 0.3, "rrf": 1.0}
+_RRF_K = 60  # the usual constant: a higher one makes the first ranks count less
 
 
 class Index:
@@ -58,6 +61,8 @@ class Index:
     With an ``embedder``, search is hybrid by default: vector similarity plus
     ``keyword_weight`` (default 0.3) times a normalized keyword score, so exact words
     and codes still count while search by meaning leads. 0 means vector only.
+    ``fusion="rrf"`` combines the two result lists by rank instead (reciprocal rank
+    fusion), which ranked worse on our test sets.
     Changing the embedder or chunking settings rebuilds the index on the next refresh.
 
     By default everything is kept in memory and rebuilt on each start. Pass
@@ -86,7 +91,10 @@ class Index:
         embedder: Turns text into vectors, for vector and hybrid search.
         search_mode: ``"keyword"``, ``"vector"`` or ``"hybrid"``. By default hybrid with
             an embedder, otherwise keyword.
-        keyword_weight: Weight of keyword matches in hybrid search.
+        fusion: How hybrid search combines both searches: ``"score"``, weighted score
+            fusion (recommended), or ``"rrf"``, reciprocal rank fusion.
+        keyword_weight: Weight of keyword matches in hybrid search. Defaults to 0.3 with
+            ``fusion="score"`` and to 1, equal weights, with ``"rrf"``.
         top_k: Results per search when no ``limit`` is given.
         reranker: Reorders the best results of each search.
         rerank_candidates: How many results the reranker reads.
@@ -106,7 +114,8 @@ class Index:
         store: Store | None = None,
         embedder: Embedder | None = None,
         search_mode: str | None = None,
-        keyword_weight: float = 0.3,
+        fusion: str = "score",
+        keyword_weight: float | None = None,
         top_k: int = 5,
         reranker: Reranker | None = None,
         rerank_candidates: int = 20,
@@ -116,6 +125,10 @@ class Index:
             raise ValueError("Index needs at least one source")
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
+        if fusion not in KEYWORD_WEIGHTS:
+            raise ValueError(f"fusion must be one of {', '.join(KEYWORD_WEIGHTS)}, not {fusion!r}")
+        if keyword_weight is None:
+            keyword_weight = KEYWORD_WEIGHTS[fusion]
         if keyword_weight < 0:
             raise ValueError("keyword_weight must be at least 0")
         if rerank_candidates < 1:
@@ -134,6 +147,7 @@ class Index:
 
             store = SQLiteStore(index_path)
         self.store: Store = store if store is not None else MemoryStore()
+        self.fusion = fusion
         self.keyword_weight = keyword_weight
         self.embedder = embedder
         self.search_mode = _check_mode(search_mode, embedder) or (
@@ -321,10 +335,12 @@ class Index:
         The keyword score is divided by ``keyword_score_scale``, the score of a chunk that
         contains every query word once, and capped at 1. A chunk matching all the rare
         words of the question gets close to the full ``keyword_weight``; one matching only
-        common words gets little, so it cannot outrank a strong vector match. (Reciprocal
-        rank fusion did exactly that: it counts ranks, so weak keyword matches counted
-        as much as strong ones.) The best chunks of either search are compared by both
-        scores, also when one search did not rank them among its best.
+        common words gets little, so it cannot outrank a strong vector match. The best
+        chunks of either search are compared by both scores, also when one search did not
+        rank them among its best.
+
+        With ``fusion="rrf"``, only the ranks in the two lists count, so a weak keyword
+        match counts as much as a strong one.
         """
         assert self.embedder is not None
         embedded = self.embedder.embed_query(query.text)
@@ -352,7 +368,13 @@ class Index:
             keyword_part = min(keyword.get(chunk_id, 0.0) / scale, 1.0)
             return vector.get(chunk_id, 0.0) + self.keyword_weight * keyword_part
 
-        scores = {chunk_id: combined(chunk_id) for chunk_id in chunks}
+        if self.fusion == "rrf":
+            scores = dict.fromkeys(chunks, 0.0)
+            for weight, ranked in ((1.0, by_vector), (self.keyword_weight, by_keyword)):
+                for r in ranked:
+                    scores[r.chunk.id] += weight / (_RRF_K + r.rank)
+        else:
+            scores = {chunk_id: combined(chunk_id) for chunk_id in chunks}
         # Ties keep the order of ``chunks``: vector order first, then keyword order.
         ids = sorted(chunks, key=lambda i: -scores[i])
         return [

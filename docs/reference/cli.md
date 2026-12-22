@@ -25,7 +25,8 @@ All commands accept these:
 | `--embedder MODEL` | Embedding model for vector and hybrid search, e.g. `bge-m3` in Ollama |
 | `--embedder-url URL` | OpenAI-compatible server for `--embedder`: a URL, or `openai` or `ollama` (default: Ollama on this machine). `openai` reads the key from `OPENAI_API_KEY`, which is not sent to any other server |
 | `--embedder-key-env NAME` | Environment variable with the API key for `--embedder-url`, for other servers that need one. Pass the variable's name, not the key |
-| `--keyword-weight W` | Weight of keyword matches in hybrid search (default 0.3) |
+| `--fusion FUSION` | How hybrid search combines keywords and vectors: `score` (weighted score fusion, default and recommended) or `rrf` (reciprocal rank fusion). See [How hybrid scores](../guides/search.md#how-hybrid-scores) |
+| `--keyword-weight W` | Weight of keyword matches in hybrid search (default 0.3, with `rrf` 1) |
 | `--reranker MODEL` | Rerank results with this cross-encoder, e.g. `BAAI/bge-reranker-v2-m3` (needs the `local` extra) |
 
 `PATH` is one folder or file; for several, use the [Python API](../guides/sources.md). `marksift --version` prints the version, and `marksift COMMAND --help` lists the options.
