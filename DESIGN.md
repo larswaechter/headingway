@@ -664,6 +664,38 @@ All systems run under the same conditions: the same answering model, embedding m
 
 Within marksift we also compare keyword, vector and hybrid search, and settings such as chunk size and `top_k`.
 
+#### Retrieval against LlamaIndex and LangChain (2026-12-22)
+
+Search only, without a model writing answers. All systems used the same files and `text-embedding-3-small` vectors, and none a reranker. LlamaIndex 0.14 combined its vector index and `BM25Retriever` with reciprocal rank fusion, LangChain (core 1.9) its in-memory vector store and `BM25Retriever` with `EnsembleRetriever` at equal weights. "Markdown" means their markdown splitter, then at most 500 tokens per chunk with 50 overlap.
+
+Hybrid search, recall@5 / MRR (average tokens in the top 5):
+
+| System | Kalvesta (91) | FastAPI (268) | The Turing Way (262) |
+|---|---|---|---|
+| marksift, defaults | 0.98 / 0.86 (266) | 0.93 / 0.81 (867) | 0.92 / 0.81 (1,164) |
+| LlamaIndex, defaults (1,024 tokens) | 0.95 / 0.86 (1,349) | 0.93 / 0.77 (4,198) | 0.89 / 0.73 (4,186) |
+| LlamaIndex, markdown | 0.86 / 0.76 (320) | 0.91 / 0.77 (1,077) | 0.91 / 0.75 (1,413) |
+| LangChain, 1,000 characters | 0.82 / 0.70 (961) | 0.81 / 0.61 (1,011) | 0.81 / 0.59 (826) |
+| LangChain, markdown | 0.71 / 0.60 (256) | 0.82 / 0.66 (887) | 0.86 / 0.65 (1,270) |
+
+Recall when the results may use 1,500 tokens:
+
+| System | Kalvesta | FastAPI | The Turing Way |
+|---|---|---|---|
+| marksift, defaults | 1.00 | 0.94 | 0.92 |
+| LlamaIndex, defaults | 0.96 | 0.68 | 0.66 |
+| LlamaIndex, markdown | 0.99 | 0.94 | 0.91 |
+| LangChain, 1,000 characters | 0.88 | 0.86 | 0.89 |
+| LangChain, markdown | 0.99 | 0.86 | 0.86 |
+
+- **LlamaIndex:** recall@5 differs from marksift's only within noise (95% bootstrap intervals), except with markdown splitting on Kalvesta. Its defaults return 3.5 to 5 times as much text.
+- **LangChain:** below marksift in recall@5 on all three sets, beyond noise. Its vector search alone does as well as marksift on Kalvesta (0.96 and 0.98), but not on the other two.
+- **Keyword search:** LlamaIndex with markdown splitting beats marksift on FastAPI (0.91 to 0.85). Without its stemming it reaches 0.87. The lead is gone in hybrid search.
+
+**Decisions:** search stays as it is. Stemming stays out, because the gain does not carry over to hybrid search. Returning parent sections for sibling matches is less urgent: LlamaIndex's larger chunks did not find more, so it might save `read` calls but probably not raise recall.
+
+**Limits:** the FastAPI and Turing Way questions were written from marksift's chunks, marksift was tuned on the dev questions of all three sets, dev and test questions are both in these numbers, and the other libraries were not tuned. This shows that marksift has no obvious gap, not that it is better, so do not advertise with it. Answer quality is still to be compared.
+
 ### Judging
 
 - The judge compares the answer with the reference answer on a 1-5 rubric with a description for each level, and writes its reasoning before the score.
