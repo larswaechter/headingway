@@ -631,14 +631,17 @@ Tests run without an API key. Automated checks run on every change: tests with n
 
 ### Real documentation folders
 
-Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Python 3.14):
+Indexed without skipped files (`benchmarks/speed.py`, keyword search, MacBook with 16 GB, Python 3.14, 2026-12-22):
 
-| Folder | Files | Chunks | Tokens | Index in memory | Index file: first / later start | Peak memory | Search |
+| Folder | Files | Chunks | Tokens | Index in memory | Index file: first / later start | Peak memory: in memory / index file, later start | Search |
 |---|---|---|---|---|---|---|---|
-| FastAPI docs | 159 | 2,222 | 0.4 M | 0.2 s | 0.3 s / 0.1 s | 76 MB | 0.1 ms |
-| Kubernetes docs | 1,792 | 18,541 | 4.3 M | 1.9 s | 2.0 s / 1.0 s | 222 MB | 3 ms |
-| MDN (en-US) | 14,824 | 124,775 | 15.3 M | 10 s | 12 s / 6 s | 0.8 GB | 9 ms |
+| FastAPI docs | 159 | 2,222 | 0.4 M | 0.3 s | 0.3 s / 0.1 s | 81 / 95 MB | 0.7 ms |
+| The Turing Way | 489 | 4,120 | 0.9 M | 0.5 s | 0.6 s / 0.3 s | 101 / 113 MB | 1.6 ms |
+| Kubernetes docs | 1,792 | 18,291 | 4.1 M | 2.6 s | 2.9 s / 1.3 s | 225 / 278 MB | 10 ms |
+| MDN (en-US) | 14,824 | 124,759 | 15.1 M | 12 s | 13 s / 7 s | 845 / 1,121 MB | 69 ms |
 
+- **Search times** were 0.1, 3 and 9 ms before (FastAPI, Kubernetes, MDN), with queries that were not recorded. With the ten fixed queries, the code of 2026-12-21 is as slow as today's (MDN 68 against 70 ms). Common words make a query slow: 0.2 to 146 ms per query on MDN.
+- **Indexing got slower since 2026-12-21:** Kubernetes from 1.8 to 2.7 s, MDN from 10.3 to 11.7 s. The Kubernetes run parses 2,856 times instead of 1,768: files with HTML comments are parsed again after the comments are removed.
 - Speed-ups from these runs: frontmatter is parsed once instead of twice, with PyYAML's C loader when available; markdown inline syntax is parsed only for headings; the index file no longer runs `MAX(position)` per document, which had made the MDN index file take 101 s.
 - **Memory** is the limit for very large folders: everything, including document text, stays in memory, about 50 bytes per token. Fine up to tens of thousands of files.
 - **Vectors** are kept as float32, 4 bytes per dimension and chunk, and with numpy only once, as rows of the search matrix. Before, they were Python lists plus a float64 matrix. Peak memory for The Turing Way (4,127 chunks), before and after:

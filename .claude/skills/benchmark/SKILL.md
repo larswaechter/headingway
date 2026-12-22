@@ -37,6 +37,7 @@ Never download a model: ask the user to run `ollama pull` or the Hugging Face do
 | Fusion | add `--fusion rrf` |
 | Needle test | `python benchmarks/needle.py --sizes 100 --embedder bge-m3` |
 | Real support questions | `python benchmarks/wixqa/evaluate.py --embedder bge-m3 --index FILE` |
+| Speed and memory | `python benchmarks/speed.py <docs folders>`, with nothing else running; `--dimensions 1024` for the memory of vectors |
 | Agents | `python benchmarks/agent.py benchmarks/kalvesta --embedder bge-m3 --output FILE`, `python benchmarks/claude_code.py benchmarks/kalvesta --embedder bge-m3 --index FILE --output FILE` |
 
 Sets are `kalvesta`, `fastapi` and `turing-way`; the last two and WixQA need their fetch script first. Decision models and the unanswerable questions were measured with one-off scripts that are not in the repository.

@@ -155,14 +155,17 @@ These runs used a separate script that isn't in the repository, and three of the
 
 ## Indexing speed and memory
 
-Indexed without errors or skipped files (keyword search, Python 3.14). Times depend on the hardware, so read them as a comparison between folder sizes:
+Indexed without skipped files (`benchmarks/speed.py`, keyword search, Python 3.14). Search is the average of ten fixed queries. Times depend on the hardware, so read them as a comparison between folder sizes:
 
 | Folder | Files | Chunks | Index in memory | Index file, later starts | Peak memory | Search |
 |---|---:|---:|---:|---:|---:|---:|
-| FastAPI docs | 159 | 2,222 | 0.2 s | 0.1 s | 76 MB | 0.1 ms |
-| Kubernetes docs | 1,792 | 18,541 | 1.9 s | 1.0 s | 222 MB | 3 ms |
-| MDN (en-US) | 14,824 | 124,775 | 10 s | 6 s | 0.8 GB | 9 ms |
+| FastAPI docs | 159 | 2,222 | 0.3 s | 0.1 s | 81 MB | 0.7 ms |
+| The Turing Way | 489 | 4,120 | 0.5 s | 0.3 s | 101 MB | 1.6 ms |
+| Kubernetes docs | 1,792 | 18,291 | 2.6 s | 1.3 s | 225 MB | 10 ms |
+| MDN (en-US) | 14,824 | 124,759 | 12 s | 7 s | 0.8 GB | 69 ms |
 
-*Measured on December 21, 2026, at [`8571fec`](https://github.com/larswaechter/marksift/commit/8571fec859fe3b82bb412850c12b5b9547d9e3fc), FastAPI's chunk count at [`a54d4cc`](https://github.com/larswaechter/marksift/commit/a54d4cc208204d389d2933158b27694a2b153edf). Memory with an embedder, below, at [`545cc89`](https://github.com/larswaechter/marksift/commit/545cc899e01c981db58713cf8b0a6234e57055ee).*
+*Measured on December 22, 2026, at [`0298d8c`](https://github.com/larswaechter/marksift/commit/0298d8c1d465ab5eeb77f2bde066d258f0e9fb51).*
 
-Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files. These runs used keyword search only; an embedder adds 4 bytes per dimension for each chunk. The Turing Way (4,120 chunks) peaks at 95 MB without an embedder, about 150 MB with `bge-m3` (1,024 dimensions) and 270 MB with `text-embedding-3-large` (3,072).
+Everything, including document text, stays in memory, about 50 bytes per token. That is fine up to tens of thousands of files. Peak memory is for an index in memory; opening an index file took 12 to 33% more.
+
+These runs used keyword search only; an embedder adds 4 bytes per dimension for each chunk. With stand-in vectors, The Turing Way peaks at about 160 MB with 1,024 dimensions (as `bge-m3`) and 280 MB with 3,072 (as `text-embedding-3-large`).
