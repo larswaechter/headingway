@@ -88,6 +88,30 @@ def test_hybrid_combines_scores_from_both():
     assert first.vector_score < first.score <= first.vector_score + 0.3
 
 
+class FixedEmbedder(ToyEmbedder):
+    """A text containing ``near`` is a little closer to every query than one without."""
+
+    def _vector(self, text):
+        return [1.0, 0.0] if "near" in text or text.startswith("find") else [0.95, 0.3122]
+
+
+@pytest.mark.parametrize("limit", [1, 5, 20])
+def test_hybrid_compares_every_candidate_by_both_scores(limit):
+    # 60 chunks are closer in meaning, so the exact match is not in the best 50 by vector.
+    docs = {f"n{i:02}.md": f"# N{i}\n\nnear text\n" for i in range(60)}
+    docs["match.md"] = "# Code\n\nfind BL-307\n"
+    first = Index(TextSource(docs), embedder=FixedEmbedder()).search("find BL-307", limit=limit)[0]
+    assert first.chunk.document == "match.md"
+    assert first.vector_score == pytest.approx(0.95, abs=0.001)
+
+    # 60 chunks repeat the word, so the closest one is not in the best 50 by keyword.
+    docs = {f"k{i:02}.md": f"# K{i}\n\nhub hub hub hub\n" for i in range(60)}
+    docs["close.md"] = "# Close\n\nnear the hub, with some more words than the others have\n"
+    results = Index(TextSource(docs), embedder=FixedEmbedder()).search("find hub", limit=limit)
+    close = next(r for r in results if r.chunk.document == "close.md")
+    assert close.keyword_score is not None
+
+
 def test_weak_keyword_matches_do_not_outrank_meaning():
     # "is the" occurs in other chunks; "guarantee" occurs nowhere. Keyword search alone
     # ranks the wrong chunks, but they must not push the warranty chunk down in hybrid.

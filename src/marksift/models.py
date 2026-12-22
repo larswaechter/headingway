@@ -128,8 +128,8 @@ class SearchResult:
         score: The score results are ordered by. Only compares within one query.
         rank: Position in the results, from 1.
         mode: The search mode used.
-        keyword_score: BM25 score, or ``None`` if keywords did not find the chunk.
-        vector_score: Cosine similarity, or ``None`` if vector search did not find it.
+        keyword_score: BM25 score, or ``None`` if no word matched or keywords were not used.
+        vector_score: Cosine similarity, or ``None`` if vectors were not used.
         rerank_score: The reranker's score, or ``None`` without a reranker.
     """
 

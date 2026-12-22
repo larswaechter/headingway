@@ -202,7 +202,7 @@ answer = assistant.ask("How do I change card settings?", history=history)
 ## Vector search
 
 - Without an embedder, search is keyword only, so the first run needs no extra setup.
-- With an embedder, hybrid search is the default: score = cosine similarity + `keyword_weight` × keyword score. The keyword score is BM25 divided by the score of a chunk containing every query word once, capped at 1, so it says how much of the question's rare words a chunk contains. Default weight 0.3; 0 means vector only.
+- With an embedder, hybrid search is the default: score = cosine similarity + `keyword_weight` × keyword score. The keyword score is BM25 divided by the score of a chunk containing every query word once, capped at 1, so it says how much of the question's rare words a chunk contains. Default weight 0.3; 0 means vector only. Candidates are the best chunks of either search, and each gets both scores.
 - Embedders: an OpenAI-compatible one (hosted or local) and an optional in-process local model. Anthropic has no embeddings API, so Claude users pick one of these.
 - **Words** for keyword search are lowercased, with accents in one encoding (NFC), so "ü" matches whether a file stores one character or two. Chinese and Japanese have no spaces, so they are split into overlapping pairs of characters, which needs no dictionary. Not handled: Thai and other languages without spaces, and word endings.
 - Vectors are compared one by one (numpy when installed), which suffices for tens of thousands of chunks. See Storage for why there is no vector database.
@@ -232,13 +232,15 @@ Min-max normalization always gives the best keyword match a full score, however 
 | Kalvesta, paraphrase (24) | 0.46 | 0.96 | 0.88 |
 | Kalvesta, cross-language (9) | 0.11 | 1.00 | 0.89 |
 | Kalvesta, exact codes (7) | 1.00 / 1.00 | 1.00 / 0.83 | 1.00 / 0.93 |
-| FastAPI, 268 questions | 0.85 / 0.70 | 0.78 / 0.64 | 0.89 / 0.77 |
-| The Turing Way, 262 questions | 0.87 / 0.71 | 0.88 / 0.73 | 0.92 / 0.81 |
+| FastAPI, 268 questions | 0.85 / 0.70 | 0.78 / 0.64 | 0.90 / 0.77 |
+| The Turing Way, 262 questions | 0.87 / 0.71 | 0.88 / 0.73 | 0.94 / 0.82 |
 | Needle, 100 files, all | 0.58 / 0.44 | 0.62 / 0.50 | 0.68 / 0.59 |
 | Needle, same wording | 1.00 | 0.89 | 1.00 |
-| Needle, different wording | 0.39 | 0.61 | 0.61 |
+| Needle, different wording | 0.39 | 0.61 | 0.58 |
 
 Using author heading IDs and leaving out HTML comments kept hybrid search as good: FastAPI went from 0.88 / 0.75 to 0.89 / 0.77, The Turing Way stayed at 0.92 / 0.81.
+
+**Both scores for every candidate (2026-12-22).** Hybrid search takes the best 50 chunks (or 5 × `limit`) of each search. A chunk in only one of the lists used to count as 0 in the other, so a larger `limit` could change the top 5: for 61 of 268 FastAPI and 63 of 262 Turing Way questions between 5 and 20 results. Now the missing scores are calculated, and it changes none. `bge-m3`, recall@5 / MRR on the test questions: FastAPI 0.88 / 0.76 to 0.90 / 0.77, The Turing Way 0.93 / 0.80 to 0.94 / 0.82, Kalvesta unchanged; `text-embedding-3-small` was equal or better too. The needle test stayed at 0.68 / 0.59, with one of 36 differently worded facts lost and more two-file facts found. It costs a second pass over each list: 8 instead of 4 ms per search with 4,120 chunks and numpy, without embedding the question. The stemming and reranking results below were measured before this.
 
 Hybrid stays the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow. In the small Kalvesta folder, vector search alone is slightly ahead (5 vs. 2 misses); the extra misses are paraphrases where the question shares a word like "controller" or "hub" with many chunks.
 
@@ -672,7 +674,7 @@ Hybrid search, recall@5 / MRR (average tokens in the top 5):
 
 | System | Kalvesta (91) | FastAPI (268) | The Turing Way (262) |
 |---|---|---|---|
-| marksift, defaults | 0.98 / 0.86 (266) | 0.93 / 0.81 (867) | 0.92 / 0.81 (1,164) |
+| marksift, defaults | 0.98 / 0.86 (266) | 0.93 / 0.81 (855) | 0.92 / 0.81 (1,153) |
 | LlamaIndex, defaults (1,024 tokens) | 0.95 / 0.86 (1,349) | 0.93 / 0.77 (4,198) | 0.89 / 0.73 (4,186) |
 | LlamaIndex, markdown | 0.86 / 0.76 (320) | 0.91 / 0.77 (1,077) | 0.91 / 0.75 (1,413) |
 | LangChain, 1,000 characters | 0.82 / 0.70 (961) | 0.81 / 0.61 (1,011) | 0.81 / 0.59 (826) |
@@ -682,7 +684,7 @@ Recall when the results may use 1,500 tokens:
 
 | System | Kalvesta | FastAPI | The Turing Way |
 |---|---|---|---|
-| marksift, defaults | 1.00 | 0.94 | 0.92 |
+| marksift, defaults | 1.00 | 0.94 | 0.93 |
 | LlamaIndex, defaults | 0.96 | 0.68 | 0.66 |
 | LlamaIndex, markdown | 0.99 | 0.94 | 0.91 |
 | LangChain, 1,000 characters | 0.88 | 0.86 | 0.89 |

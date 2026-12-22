@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker
-from .embeddings import Embedder
+from .embeddings import Embedder, Vector
 from .filters import Filter, FilterSpec
 from .models import (
     Chunk,
@@ -291,9 +291,12 @@ class Index:
             for i, (c, s) in enumerate(hits, start=1)
         ]
 
-    def _vector(self, query: Query, limit: int, filters: Filter) -> list[SearchResult]:
+    def _vector(
+        self, query: Query, limit: int, filters: Filter, vector: Vector | None = None
+    ) -> list[SearchResult]:
         assert self.embedder is not None
-        vector = self.embedder.embed_query(query.text)
+        if vector is None:
+            vector = self.embedder.embed_query(query.text)
         phrases = query.phrases
 
         def allowed(chunk: Chunk) -> bool:
@@ -320,38 +323,49 @@ class Index:
         words of the question gets close to the full ``keyword_weight``; one matching only
         common words gets little, so it cannot outrank a strong vector match. (Reciprocal
         rank fusion did exactly that: it counts ranks, so weak keyword matches counted
-        as much as strong ones.)
+        as much as strong ones.) The best chunks of either search are compared by both
+        scores, also when one search did not rank them among its best.
         """
+        assert self.embedder is not None
+        embedded = self.embedder.embed_query(query.text)
         candidates = max(limit * 5, 50)
-        keyword = {r.chunk.id: r for r in self._keyword(query, candidates, filters)}
-        vector = {r.chunk.id: r for r in self._vector(query, candidates, filters)}
+        by_keyword = self._keyword(query, candidates, filters)
+        by_vector = self._vector(query, candidates, filters, embedded)
+        chunks = {r.chunk.id: r.chunk for r in [*by_vector, *by_keyword]}
+        keyword = {r.chunk.id: r.score for r in by_keyword}
+        vector = {r.chunk.id: r.score for r in by_vector}
+        no_keyword, no_vector = chunks.keys() - keyword.keys(), chunks.keys() - vector.keys()
         with self._lock:
+            if no_keyword:
+                hits = self.store.keyword_search(
+                    query, len(no_keyword), lambda c: c.id in no_keyword
+                )
+                keyword.update((c.id, score) for c, score in hits)
+            if no_vector:
+                hits = self.store.vector_search(
+                    embedded, len(no_vector), lambda c: c.id in no_vector
+                )
+                vector.update((c.id, score) for c, score in hits)
             scale = self.store.keyword_score_scale(query) or 1.0
 
         def combined(chunk_id: str) -> float:
-            k, v = keyword.get(chunk_id), vector.get(chunk_id)
-            keyword_part = min(k.score / scale, 1.0) if k else 0.0
-            return (v.score if v else 0.0) + self.keyword_weight * keyword_part
+            keyword_part = min(keyword.get(chunk_id, 0.0) / scale, 1.0)
+            return vector.get(chunk_id, 0.0) + self.keyword_weight * keyword_part
 
-        scores = {chunk_id: combined(chunk_id) for chunk_id in {*keyword, *vector}}
-        order: dict[str, int] = {}  # ties: vector order first, then keyword order
-        for chunk_id in [*vector, *keyword]:
-            order.setdefault(chunk_id, len(order))
-        ids = sorted(scores, key=lambda i: (-scores[i], order[i]))
-        results = []
-        for rank, chunk_id in enumerate(ids[:limit], start=1):
-            k, v = keyword.get(chunk_id), vector.get(chunk_id)
-            results.append(
-                SearchResult(
-                    chunk=(v or k).chunk,  # type: ignore[union-attr]
-                    score=scores[chunk_id],
-                    rank=rank,
-                    mode="hybrid",
-                    keyword_score=k.score if k else None,
-                    vector_score=v.score if v else None,
-                )
+        scores = {chunk_id: combined(chunk_id) for chunk_id in chunks}
+        # Ties keep the order of ``chunks``: vector order first, then keyword order.
+        ids = sorted(chunks, key=lambda i: -scores[i])
+        return [
+            SearchResult(
+                chunk=chunks[chunk_id],
+                score=scores[chunk_id],
+                rank=rank,
+                mode="hybrid",
+                keyword_score=keyword.get(chunk_id),
+                vector_score=vector.get(chunk_id),
             )
-        return results
+            for rank, chunk_id in enumerate(ids[:limit], start=1)
+        ]
 
     def _embed(self, results: list[ChunkResult]) -> list[list[array[float]] | None]:
         """Embed the chunks of changed documents in batches across documents."""

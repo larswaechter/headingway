@@ -19,13 +19,13 @@ Recall@5 / MRR with `bge-m3` through Ollama:
 | Kalvesta, paraphrased (24) | 0.46 | **0.96** | 0.88 |
 | Kalvesta, other language (9) | 0.11 | **1.00** | 0.89 |
 | Kalvesta, exact codes (7) | **1.00 / 1.00** | 1.00 / 0.83 | 1.00 / 0.93 |
-| FastAPI, 268 questions | 0.85 / 0.70 | 0.78 / 0.64 | **0.89 / 0.77** |
-| FastAPI, in their own words (125) | 0.70 / 0.56 | 0.69 / 0.53 | **0.79 / 0.64** |
-| The Turing Way, 262 questions | 0.87 / 0.71 | 0.88 / 0.73 | **0.92 / 0.81** |
-| The Turing Way, in their own words (114) | 0.75 / 0.53 | 0.86 / 0.70 | **0.89 / 0.72** |
+| FastAPI, 268 questions | 0.85 / 0.70 | 0.78 / 0.64 | **0.90 / 0.77** |
+| FastAPI, in their own words (125) | 0.70 / 0.56 | 0.69 / 0.53 | **0.81 / 0.65** |
+| The Turing Way, 262 questions | 0.87 / 0.71 | 0.88 / 0.73 | **0.94 / 0.82** |
+| The Turing Way, in their own words (114) | 0.75 / 0.53 | 0.86 / 0.70 | **0.92 / 0.75** |
 | Needle, 100 files | 0.58 / 0.44 | 0.62 / 0.50 | **0.68 / 0.59** |
 | Needle, same wording as the docs | **1.00** | 0.89 | **1.00** |
-| Needle, different wording | 0.39 | **0.61** | **0.61** |
+| Needle, different wording | 0.39 | **0.61** | 0.58 |
 
 Hybrid is the default: it is the best on FastAPI, The Turing Way and the larger needle set, and it keeps exact matches that vector search alone loses as folders grow.
 
@@ -39,7 +39,7 @@ Hybrid is the default: it is the best on FastAPI, The Turing Way and the larger 
 | The Turing Way (262) | 0.92 / 0.81 | 0.91 / 0.81 | **0.94 / 0.83** |
 | The Turing Way, in their own words (114) | 0.89 / 0.73 | 0.88 / 0.74 | **0.91 / 0.76** |
 
-Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices). These numbers, including those for `bge-m3`, were measured before a small change to how documents are split, so they can differ by a point or two from the table above. See [Choosing a model](guides/search.md#choosing-a-model).
+Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices). These numbers, including those for `bge-m3`, were measured before small changes to how documents are split and to hybrid search, so they can differ by a point or two from the table above. See [Choosing a model](guides/search.md#choosing-a-model).
 
 ## Reranking
 
@@ -53,7 +53,7 @@ With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the third
 | The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
 | The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
 
-These numbers were measured before the same change. Reranking makes each search slower; how much depends on the hardware. See [Reranking](guides/search.md#reranking).
+These numbers were measured before the same changes. Reranking makes each search slower; how much depends on the hardware. See [Reranking](guides/search.md#reranking).
 
 ## Agents
 
