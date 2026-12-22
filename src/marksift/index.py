@@ -335,13 +335,14 @@ class Index:
         assert self.embedder is not None
         embedded = self.embedder.embed_query(query.text)
         candidates = max(limit if self.fusion == "rrf" else limit * 5, 50)
-        by_keyword = self._keyword(query, candidates, filters)
-        by_vector = self._vector(query, candidates, filters, embedded)
-        chunks = {r.chunk.id: r.chunk for r in [*by_vector, *by_keyword]}
-        keyword = {r.chunk.id: r.score for r in by_keyword}
-        vector = {r.chunk.id: r.score for r in by_vector}
-        no_keyword, no_vector = chunks.keys() - keyword.keys(), chunks.keys() - vector.keys()
-        with self._lock:
+        with self._lock:  # once for all steps, so a refresh cannot come in between
+            by_keyword = self._keyword(query, candidates, filters)
+            by_vector = self._vector(query, candidates, filters, embedded)
+            chunks = {r.chunk.id: r.chunk for r in [*by_vector, *by_keyword]}
+            keyword = {r.chunk.id: r.score for r in by_keyword}
+            vector = {r.chunk.id: r.score for r in by_vector}
+            no_keyword = chunks.keys() - keyword.keys()
+            no_vector = chunks.keys() - vector.keys()
             if no_keyword:
                 hits = self.store.keyword_search(
                     query, len(no_keyword), lambda c: c.id in no_keyword
