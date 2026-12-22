@@ -103,6 +103,49 @@ pymdownx.superfences.custom_fences = [
 pymdownx.tabbed.alternate_style = true
 pymdownx.tabbed.combine_header_slug = true
 
+# llms.txt: an overview of the docs for AI tools. A new page needs a line here too.
+[project.plugins.llmstxt]
+markdown_description = """
+marksift is a library, not a framework: your app keeps the model, the prompt and the loop. \
+marksift indexes a folder of markdown files, provides the tools `search`, `outline` and `read`, \
+and runs the model's tool calls. It is not on PyPI yet: \
+`pip install "git+https://github.com/larswaechter/marksift.git"`."""
+
+[project.plugins.llmstxt.sections]
+"Start" = [
+  { "getting-started.md" = "Install marksift, run a search and connect a model" },
+  { "how-it-works.md" = "Chunks, references, storage and what the tools return" },
+  { "examples.md" = "Runnable programs for OpenAI and local models, and a tour notebook" },
+]
+"Index and search" = [
+  { "guides/sources.md" = "Folders, texts and your own sources; refresh and chunking" },
+  { "guides/search.md" = "Keyword, vector and hybrid search; choosing an embedder" },
+  { "guides/reranking.md" = "Reorder results with a cross-encoder or a decision model" },
+]
+"Connect your model" = [
+  { "guides/model-loop.md" = "Tool loops for OpenAI-compatible and Anthropic models" },
+  { "guides/citations.md" = "Check the sources an answer cites and turn them into links" },
+  { "guides/frameworks.md" = "Use the tools in Pydantic AI, LangChain and other frameworks" },
+  { "guides/context.md" = "Classic RAG with `context()`: one search, one model call" },
+  { "guides/mcp.md" = "Serve the docs to Claude Code, Cursor and other MCP clients" },
+]
+"Go to production" = [
+  { "guides/filters.md" = "Limit what each user and the model can see" },
+  { "guides/security.md" = "Access control, data isolation, prompt injection and privacy" },
+  { "guides/web-app.md" = "One index for all requests, with FastAPI" },
+  { "guides/observability.md" = "Steps, search log and OpenTelemetry tracing" },
+  { "guides/evaluation.md" = "Measure search quality on your own docs with `marksift eval`" },
+]
+"Reference" = [
+  { "reference/api.md" = "All public classes and functions" },
+  { "reference/cli.md" = "The `marksift` command" },
+]
+"Optional" = [
+  { "benchmarks.md" = "Search quality, agentic vs. classic RAG, speed and memory" },
+  { "troubleshooting.md" = "Common problems and what to do" },
+  { "limits.md" = "What marksift does not do, and frequent questions" },
+]
+
 # API reference from the docstrings
 [project.plugins.mkdocstrings.handlers.python]
 paths = ["src"]
