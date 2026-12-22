@@ -14,7 +14,7 @@ import argparse
 import json
 from pathlib import Path
 
-from marksift import Index, OpenAICompatibleEmbedder
+from marksift import Index, OpenAICompatibleEmbedder, SentenceTransformerReranker
 from marksift.index import FUSIONS
 
 HERE = Path(__file__).parent
@@ -34,6 +34,7 @@ def main() -> None:
     parser.add_argument("-k", type=int, default=5, help="results per search")
     parser.add_argument("--embedder", metavar="MODEL", help="e.g. bge-m3 in Ollama")
     parser.add_argument("--embedder-url", default="http://localhost:11434/v1", metavar="URL")
+    parser.add_argument("--reranker", metavar="MODEL", help="rerank the top 20 with this model")
     parser.add_argument("--index", metavar="FILE", help="cache the index in a SQLite file")
     parser.add_argument("--fusion", choices=list(FUSIONS), default="score")
     args = parser.parse_args()
@@ -44,7 +45,13 @@ def main() -> None:
         if args.embedder
         else None
     )
-    index = Index(HERE / "docs", embedder=embedder, index_path=args.index, fusion=args.fusion)
+    index = Index(
+        HERE / "docs",
+        embedder=embedder,
+        reranker=SentenceTransformerReranker(args.reranker) if args.reranker else None,
+        index_path=args.index,
+        fusion=args.fusion,
+    )
     index.refresh()
     print(f"{len(index.chunks())} chunks, {len(questions)} questions")
     print(f"\n{f'recall@{args.k} / MRR':<10} {'all':>13} {'tickets':>15} {'chats':>15}")

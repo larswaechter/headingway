@@ -310,6 +310,11 @@ Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranki
 
 - Reading 512 instead of 1,024 tokens per chunk saved only 5 % of the time but changed the top 5 for 42 % of FastAPI questions, so `max_length` stays 1,024. Batches of 32 were slower than 16 on the Apple GPU.
 - Off by default: it needs a 2.3 GB model and seconds per search on a laptop.
+- **It did not help on real questions (2026-12-22).** WixQA, 400 questions, `text-embedding-3-large`: hybrid 0.68 / 0.52 to 0.68 / 0.50, vector 0.69 / 0.56 to 0.69 / 0.51 (MRR -0.042 [-0.077, -0.010]). The docs no longer say that reranking helps in general, but to measure it first.
+- **Decision models** (yes/no with a probability) plug in through `Reranker`; `docs/guides/decision-models.md` shows how, with a hosted one as the example. marksift ships none and depends on none. Measured with `jev-1.16.0` on the top 20 results (question "Does this passage state information usable in a direct answer?"):
+  - Sorting, 280 held-back WixQA questions, `text-embedding-3-large`, one request per section: hybrid 0.69 / 0.52 to 0.74 / 0.58 (recall +0.050 [+0.004, +0.097]), vector 0.70 / 0.55 to 0.77 / 0.60 (+0.067 [+0.022, +0.114]). "Does this passage address the subject of the query?" sorted better with hybrid search (0.75 / 0.63) but noticed missing answers less well.
+  - Dropping below 0.5, Kalvesta: nothing left for 34 of 36 unanswerable and 3 of 91 answerable questions with one request per section, 31 and 4 with one per search.
+  - No separate filter option: on WixQA, dropping without a cap found no more articles than a shorter result list of the same length, while sorting did.
 
 ## Storage
 

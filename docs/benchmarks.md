@@ -79,7 +79,41 @@ With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the third
 | The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
 | The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
 
-These numbers were measured before the same changes. Reranking makes each search slower; how much depends on the hardware. See [Reranking](guides/search.md#reranking).
+These numbers were measured with `bge-m3`, before the same changes.
+
+**On real support questions, the same reranker did not help.** All 400 WixQA questions, with `text-embedding-3-large`, scored [by article](#real-support-questions):
+
+| Search | Without reranker | With reranker |
+|---|:---:|:---:|
+| Hybrid | 0.68 / **0.52** | 0.68 / 0.50 |
+| Vector | 0.69 / **0.56** | 0.69 / 0.51 |
+
+Only the lower MRR with vector search is beyond chance. The embedder is stronger here than in the table above, so the questions are not the only difference. Measure a reranker on your own questions before you turn it on.
+
+Reranking makes each search slower; how much depends on the hardware. See [Reranking](guides/search.md#reranking).
+
+### Decision models
+
+A [decision model](guides/decision-models.md) used as a reranker: `jev-1.16.0` by TypeSafe, asked "Does this passage state information usable in a direct answer?" about each of the top 20 results. Measured in December 2026 with a one-off script that is not in the repository.
+
+**Sorting real support questions:** recall@5 / MRR on 280 WixQA questions that were not used to choose settings, with `text-embedding-3-large`, scored [by article](#real-support-questions):
+
+| Search | Search alone | `bge-reranker-v2-m3` | Jev |
+|---|:---:|:---:|:---:|
+| Hybrid | 0.69 / 0.52 | 0.69 / 0.50 | **0.74 / 0.58** |
+| Vector | 0.70 / 0.55 | 0.71 / 0.52 | **0.77 / 0.60** |
+
+Jev's lead over search alone is beyond chance in all four numbers (95% bootstrap intervals).
+
+**Noticing that the docs have no answer:** Kalvesta, hybrid search with `bge-m3`, results rated below 0.5 dropped:
+
+| | One request per search | One request per section |
+|---|:---:|:---:|
+| Unanswerable questions with nothing left (36) | 31 | **34** |
+| Answerable questions with nothing left (91) | 4 | **3** |
+| recall@5 (0.95 without dropping) | 0.92 | **0.93** |
+
+The guide's example sends one request per search; the sorting results above come from one request per section. We compared several limits on these same Kalvesta questions, so expect somewhat weaker results on new ones. No limit worked for `bge-reranker-v2-m3`: it rated some answerable questions as low as the unanswerable ones.
 
 ## Agents
 

@@ -192,11 +192,16 @@ index = Index(
 
     An error raised in `rerank()` makes the search fail; there is no fallback as for embedders.
 
-On our test sets, reranking raised recall@5 by 0.03 to 0.09 and MRR by 0.04 to 0.22 ([all numbers](../benchmarks.md#reranking)). The reranker mainly moves the right section to the top, and helps most with questions in other words than the docs. The cost is time: every search also runs the reranker on all candidates. How long that takes depends on the hardware, the model and the length of the chunks; a GPU helps a lot. Use it where answers matter more than speed, and measure it on the hardware you will run it on.
+**Does it help?** That depends on your docs and questions, so measure it before you turn it on ([all numbers](../benchmarks.md#reranking)). With `BAAI/bge-reranker-v2-m3`:
+
+- **On our own three test sets,** it raised recall@5 by 0.03 to 0.09 and MRR by 0.04 to 0.22. It mainly moved the right section to the top, and helped most with questions in other words than the docs.
+- **On 400 real support questions,** with a stronger embedder, it found no more of the right articles, and with vector search it ranked them worse.
+
+The cost is time: every search also runs the reranker on all candidates. How long that takes depends on the hardware, the model and the length of the chunks; a GPU helps a lot. Use it where answers matter more than speed, and measure it on the hardware you will run it on.
 
 ### Noticing that the docs have no answer
 
-Search always returns its best matches, even when the docs don't cover the question. If your reranker's scores mean the same for every question, such as the probability that a section is relevant, `min_score` can drop the weak ones:
+Search always returns its best matches, even when the docs don't cover the question. If your reranker's scores mean the same for every question, such as the probabilities of a [decision model](decision-models.md), `min_score` can drop the weak ones:
 
 ```python
 session = index.session(min_score=0.5)  # the search tool and session.context()

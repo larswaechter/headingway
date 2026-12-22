@@ -54,6 +54,17 @@ Over all questions, with 95% bootstrap intervals:
 - **Vector search:** ranks better than hybrid search with `text-embedding-3-large` and finds about as many articles. With the other two embedders, the differences are within chance.
 - **Reciprocal rank fusion:** the default ranks better with every embedder. It also finds more articles with the two OpenAI models, and about as many with `bge-m3`.
 
+### Reranking
+
+`--reranker BAAI/bge-reranker-v2-m3` reranks the top 20 (needs the `local` extra). With `text-embedding-3-large`, all 400 questions:
+
+| Search | Without | With reranker | Difference in recall@5 | Difference in MRR |
+|---|:---:|:---:|:---:|:---:|
+| Vector | 0.69 / **0.56** | 0.69 / 0.51 | +0.003 [-0.030, +0.033] | -0.042 [-0.077, -0.010] |
+| Hybrid | 0.68 / **0.52** | 0.68 / 0.50 | -0.005 [-0.043, +0.036] | -0.018 [-0.052, +0.017] |
+
+The reranker does not help here: it finds no more articles, and with vector search it ranks them worse.
+
 ## License
 
 WixQA is by Wix.com AI Research, under the MIT license. The articles and questions are not in this repository.
