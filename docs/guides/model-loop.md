@@ -32,7 +32,7 @@ A session holds the limits and filters for one question. Create a new one for ev
 | `filters` | none | [Application filters](filters.md). Applied to every tool call; invisible to the model |
 | `model_filters` | none | Metadata fields the model may filter on, with allowed values or `None` for any |
 | `max_searches` | 5 | Searches per question. After that, the model is told to answer with what it has |
-| `max_results` | 10 | Most results per search. Also caps the index's `top_k` |
+| `max_results` | 10 | Most results the `search` tool returns. Also caps the index's `top_k` there |
 | `timeout` | none | Seconds for the whole question; later tool calls tell the model to answer now. A call that is already running is not interrupted |
 | `outline_tool` | `True` | Offer the `outline` tool. Small local models often do better with only `search` and `read` |
 | `min_score` | off | Drop weaker results in the `search` tool and in `session.context()`. Made for [rerankers](reranking.md#drop-weak-results-with-min_score) |
@@ -263,7 +263,7 @@ Every blocking method has an async twin with an `a` prefix: `session.aexecute()`
 
 ## Small local models
 
-Small models tend to search once with a few keywords and rarely search again. Measured on our test set, qwen3:8b found the needed evidence for 85% of questions, where Claude Sonnet found 100% with the same tools. What helps:
+Small models tend to search once with a few keywords and rarely search again. Measured on our test set, qwen3:8b found the needed evidence for 85% of questions, where Claude Sonnet 5.6 found 100% with the same tools. What helps:
 
 - Hybrid search with a good embedder, so short keyword queries still find paraphrased sections.
 - `outline_tool=False`, so the model chooses between fewer tools.

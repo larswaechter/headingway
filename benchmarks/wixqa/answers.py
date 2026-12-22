@@ -22,11 +22,12 @@ import argparse
 import json
 import random
 import re
-import statistics
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from itertools import combinations
 from pathlib import Path
+from statistics import mean, median
 
 from openai import OpenAI
 
@@ -160,6 +161,14 @@ def run(client: OpenAI, args: argparse.Namespace, index: Index, question: dict, 
     }
 
 
+def interval(differences: list[int], samples: int = 10_000) -> tuple[float, float]:
+    """95% bootstrap interval of the mean."""
+    rng = random.Random(0)
+    n = len(differences)
+    means = sorted(sum(rng.choices(differences, k=n)) / n for _ in range(samples))
+    return means[int(samples * 0.025)], means[int(samples * 0.975)]
+
+
 def summarize(rows: list[dict]) -> str:
     lines = [
         f"{'':<10}{'n':>4}"
@@ -170,10 +179,6 @@ def summarize(rows: list[dict]) -> str:
     for way in dict.fromkeys(r["way"] for r in rows):
         group = [r for r in rows if r["way"] == way]
         verdicts = Counter(r["verdict"] for r in group)
-
-        def mean(values) -> float:
-            return statistics.mean(values)
-
         lines.append(
             f"{way:<10}{len(group):>4}"
             + "".join(f"{verdicts[v] / len(group):>10.2f}" for v in VERDICTS)
@@ -183,8 +188,15 @@ def summarize(rows: list[dict]) -> str:
                 f"{mean(r['usage'][k] for r in group):>{w}.0f}"
                 for k, w in (("input", 9), ("cached", 8), ("output", 8))
             )
-            + f"{statistics.median(r['seconds'] for r in group):>10.1f}"
+            + f"{median(r['seconds'] for r in group):>10.1f}"
         )
+    correct: dict[str, dict[str, bool]] = {}
+    for row in rows:
+        correct.setdefault(row["way"], {})[row["id"]] = row["verdict"] == "correct"
+    for a, b in combinations(reversed(correct), 2):
+        differences = [correct[a][i] - correct[b][i] for i in correct[a]]
+        low, high = interval(differences)
+        lines.append(f"correct, {a} minus {b}: {mean(differences):+.2f} [{low:+.2f}, {high:+.2f}]")
     total = Counter()
     for row in rows:
         total.update(row["usage"])

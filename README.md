@@ -176,7 +176,7 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 | WixQA, 400 customer support questions   |  0.38   |   0.57   | **0.58** |
 | Needle test, 100 files                  |  0.58   |   0.62   | **0.68** |
 
-WixQA is scored by article instead of by the text that answers the question, so don't compare it with the others.
+WixQA is scored by article instead of by the text that answers the question, so don't compare it with the others. The [benchmarks page](https://larswaechter.github.io/marksift/benchmarks/) has all results with their dates and commits.
 
 Measure your own docs with `marksift eval`, find unanswered questions with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
 

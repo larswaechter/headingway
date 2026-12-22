@@ -16,7 +16,7 @@ The defaults are a good start, but the best settings depend on your docs, your u
 | `rerank_candidates` | Number of results the reranker reads | 20 | More if the right section is not among them, fewer for speed |
 | `chunk_size` | Most tokens per chunk; longer sections are split | 500 | Smaller for single facts in long sections, larger to keep long sections in one piece |
 
-Changing the `embedder` or `chunk_size` embeds all docs again. The other settings need no new embeddings.
+Changing the `embedder`, `chunk_size`, `chunk_overlap` or `include_headings` embeds all docs again. The other settings need no new embeddings.
 
 `chunk_overlap` (50), `include_headings` (on) and `fusion` (`score`) rarely need a change. See [Chunk settings](sources.md#chunk-settings) and [Reciprocal rank fusion](search.md#reciprocal-rank-fusion).
 
@@ -41,7 +41,7 @@ These are arguments of `index.session()`. [Model loop](model-loop.md) lists the 
 
 | Setting | What it does | Default | When to change it |
 |---|---|---|---|
-| `max_results` | Most results one search may return | 10 | Raise it together with `top_k`, which it also caps |
+| `max_results` | Most results the `search` tool returns | 10 | Raise it together with `top_k`, which it also caps there |
 | `max_searches` | Searches the model may run per question | 5 | More for questions that need several pages, fewer to limit time and cost |
 | `max_read_tokens` | Most text `read` and `outline` return at once | 2000 | More if the model often has to read long sections in parts |
 | `outline_tool` | Offers the model the table of contents | on | Off for [small local models](model-loop.md#small-local-models) |
@@ -58,10 +58,10 @@ session = index.session(
 For a single call with [`context()`](context.md), raise `limit` and `max_tokens` (3000) together, or the extra results may not fit:
 
 ```python
-context = index.context(question, limit=20, max_tokens=12000)
+context = index.context("How do I reset the hub?", limit=20, max_tokens=12000)
 ```
 
-## What we measured
+## Measured effects
 
 Two settings on our [test sets](../benchmarks.md#test-sets), hybrid search with `bge-m3`, recall@5 unless another number of results is given:
 
@@ -82,7 +82,7 @@ Two settings on our [test sets](../benchmarks.md#test-sets), hybrid search with 
 
 [Benchmarks](../benchmarks.md) compares embedders, search modes and rerankers.
 
-## Compare settings
+## Compare with `marksift eval`
 
 `marksift eval` takes most search settings as options:
 

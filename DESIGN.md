@@ -108,9 +108,10 @@ Measured on 2026-12-22 with `benchmarks/wixqa/answers.py`: 100 random WixQA ques
 | Input / output tokens per question | 5,619 / 424 | 3,230 / 263 | **886 / 212** |
 | Model cost per 1,000 questions | $1.22 | $0.96 | **$0.43** |
 
-- Correct answers, with 95% bootstrap intervals: agent minus classic RAG +0.29 [0.18, 0.40], agent minus large +0.16 [0.07, 0.26], large minus classic RAG +0.13 [0.04, 0.21].
+- Correct answers, with 95% bootstrap intervals: agent minus classic RAG +0.29 [0.18, 0.40], agent minus large +0.16 [0.06, 0.26], large minus classic RAG +0.13 [0.04, 0.22].
 - **It is not only finding more.** Large classic RAG received an article WixQA names for 88% of the questions, the agent for 82%, classic RAG for 71%.
 - **The lead over large is probably overstated.** A second look at 14 of the 28 questions where only one of the two was marked correct: the agent was ahead in 12, 7 of them clearly, 5 about equal. On the 49 questions where its answer was at most 20% longer, it was correct in 36, large in 33.
+- The agent's cost includes the discount for cached input (40% of its input tokens). Without it, $1.63.
 - The defaults of `context()` were not changed: one model on one corpus, and 20 results cost more than twice as much.
 
 ## Chatbot requirements
@@ -275,7 +276,7 @@ MRR is better beyond noise in all 12 comparisons (95% bootstrap intervals), reca
 
 Using author heading IDs and leaving out HTML comments kept hybrid search as good: FastAPI went from 0.88 / 0.75 to 0.89 / 0.77, The Turing Way stayed at 0.92 / 0.81.
 
-**Both scores for every candidate (2026-12-22).** Hybrid search takes the best 50 chunks (or 5 × `limit`) of each search. A chunk in only one of the lists used to count as 0 in the other, so a larger `limit` could change the top 5: for 61 of 268 FastAPI and 63 of 262 Turing Way questions between 5 and 20 results. Now the missing scores are calculated, and it changed none of them. That is measured, not guaranteed: a chunk outside both lists is still missed. `bge-m3`, recall@5 / MRR on the test questions: FastAPI 0.88 / 0.76 to 0.90 / 0.77, The Turing Way 0.93 / 0.80 to 0.94 / 0.82, Kalvesta unchanged; `text-embedding-3-small` was equal or better too. The needle test stayed at 0.68 / 0.59, with one of 36 differently worded facts lost and more two-file facts found. It costs a second pass over each list: 8 instead of 4 ms per search with 4,120 chunks and numpy, without embedding the question. The stemming and reranking results below were measured before this.
+**Both scores for every candidate (2026-12-22).** Hybrid search takes the best 50 chunks (or 5 × `limit`) of each search. A chunk in only one of the lists used to count as 0 in the other, so a larger `limit` could change the top 5: for 61 of 268 FastAPI and 63 of 262 Turing Way questions between 5 and 20 results. Now the missing scores are calculated, and it changed none of them. That is measured, not guaranteed: a chunk outside both lists is still missed. `bge-m3`, recall@5 / MRR on the test questions: FastAPI 0.88 / 0.76 to 0.90 / 0.77, The Turing Way 0.93 / 0.80 to 0.94 / 0.82, Kalvesta unchanged; `text-embedding-3-small` was equal or better too. The needle test stayed at 0.68 / 0.59, with one of 36 differently worded facts lost and more two-file facts found. It costs a second pass over each list: 8 instead of 4 ms per search with 4,120 chunks and numpy, without embedding the question. The stemming results below were measured before this.
 
 Hybrid stays the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow. In the small Kalvesta folder, vector search alone is slightly ahead (5 vs. 2 misses); the extra misses are paraphrases where the question shares a word like "controller" or "hub" with many chunks.
 
@@ -296,6 +297,18 @@ Hybrid minus the others, 95% bootstrap intervals:
 | RRF | +0.018 [-0.015, +0.050] | +0.034 [+0.014, +0.054] | +0.060 [+0.029, +0.090] | +0.062 [+0.038, +0.088] | +0.072 [+0.044, +0.101] | +0.081 [+0.056, +0.106] |
 
 Weighted score fusion stays the default: it ranks better than RRF on real questions too, with all three embedders. Hybrid is not shown to be better than vector search on real questions, and with `text-embedding-3-large` vector search ranks better. Hybrid stays the default because of FastAPI, The Turing Way and exact terms; the docs suggest trying vector search with a strong embedder. A lower `keyword_weight` might suit strong embedders, but it was not tuned on this set.
+
+### Number of results and keyword weight
+
+Measured on 2026-12-22 at `013d030` with `bge-m3`, hybrid search, dev questions, recall@5 unless another number of results is given. The docs show the table on the Tuning page.
+
+| | Kalvesta (65) | FastAPI (177) | The Turing Way (175) |
+|---|---|---|---|
+| 5 / 10 / 20 results | 0.95 / 0.97 / 0.98 | 0.89 / 0.93 / 0.97 | 0.94 / 0.97 / 0.98 |
+| `keyword_weight` 0.1 / 0.3 / 0.8 | 0.97 / 0.95 / 0.91 | 0.85 / 0.89 / 0.92 | 0.91 / 0.94 / 0.93 |
+
+- **`top_k` stays at 5.** More results always find more, but every search then sends more text to the model, and an agent can search again. Whether 10 is the better default for answers is not measured.
+- **`keyword_weight` stays at 0.3.** No value is best on all three sets, and 0.3 is never far from the best one.
 
 ### Stemming (tried, not added)
 
@@ -676,7 +689,7 @@ Indexed without skipped files (`benchmarks/speed.py`, keyword search, MacBook wi
 
 ## Evaluation
 
-Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality and comparisons with other libraries follow once the `Assistant` exists.
+Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality is measured on WixQA (see "Agentic vs. classic RAG").
 
 `marksift eval PATH QUESTIONS` brings the retrieval metrics to the command line, with an embedder for all search modes side by side. It warns about evidence that is in no chunk the question's filters allow: a typo there would look like a failed search. `--min-recall` sets a pass mark for CI: below it, the exit code is 1 (2 stays for errors). It judges the last measured mode, hybrid with an embedder, since that is what the app uses. Without it, scores do not change the exit code.
 
@@ -767,9 +780,9 @@ Recall when the results may use 1,500 tokens:
 
 ### Judging
 
-- The judge compares the answer with the reference answer on a 1-5 rubric with a description for each level, and writes its reasoning before the score.
-- The judge is from a different model family than the answering model.
-- Check about 20 verdicts by hand before trusting it.
+- The judge compares the answer with the reference answer and the articles it is based on, gives its reason first, then one of four verdicts: correct, partly, wrong or declined.
+- It is not told how an answer was made.
+- Read some of its verdicts before trusting it.
 
 ### Running it
 

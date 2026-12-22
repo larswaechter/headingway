@@ -86,7 +86,7 @@ How much of the text that answers a question is in the top 5 results (recall@5),
 | The Turing Way, 262 generated questions | 0.87 | 0.88 | **0.94** |
 | WixQA, 400 customer support questions | 0.38 | 0.57 | **0.58** |
 
-WixQA is scored differently, by article, so don't compare it with the others. [Benchmarks](benchmarks.md) has all results, and `marksift eval` [measures your own docs](guides/evaluation.md).
+WixQA is scored differently, by article, so don't compare it with the others. [Benchmarks](benchmarks.md) has all results with their dates and commits, and `marksift eval` [measures your own docs](guides/evaluation.md).
 
 ## Features
 

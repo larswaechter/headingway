@@ -20,17 +20,21 @@ Some documents must stay apart, for example those of different teams, projects o
 With one index, give each group a folder and filter by it:
 
 ```python
+import re
+
 from marksift import Index
 
 index = Index("docs")  # docs/team-a/..., docs/team-b/...
 
 
 def session_for(group: str):
+    if not re.fullmatch(r"[A-Za-z0-9-]+", group):
+        raise ValueError("invalid group name")
     return index.session(filters={"path": {"glob": f"{group}/**"}})
 ```
 
-- **Take the group from the login,** not from anything the user or the model can set. Allow only letters, digits and hyphens in its name: `*` would match every group.
-- **Filter by `path`, not by a frontmatter field,** if the groups write their own documents. They could change the field, but not the path.
+- **Take the group from the login,** not from anything the user or the model can set. Keep the check of its name: an empty name or `*` would match every group.
+- **Filter by `path`, not by a frontmatter field,** if the groups write their own documents. They could change the field, but not the path. Don't let them add symbolic links: a link to another group's file is indexed under the group that holds the link.
 
 ## Prompt injection
 

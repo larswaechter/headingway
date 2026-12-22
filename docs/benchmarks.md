@@ -165,11 +165,11 @@ Is it worth letting the model search for itself? `gpt-5.6-luna` answered 100 ran
 | Input / output tokens per question | 5,619 / 424 | 3,230 / 263 | **886 / 212** |
 | Model cost per 1,000 questions | $1.22 | $0.96 | **$0.43** |
 
-*Measured on December 22, 2026, at [`8cbe151`](https://github.com/larswaechter/marksift/commit/8cbe1513aa1ff44b5214ac1ac1bf2d4230ff4528), with `benchmarks/wixqa/answers.py`. Prices of December 2026.*
+*Measured on December 22, 2026, at [`75cd393`](https://github.com/larswaechter/marksift/commit/75cd3930022af3a4d3fe3b722fd7d083180dde6c), with `benchmarks/wixqa/answers.py`, one answer per question and way. Costs are calculated from the tokens and OpenAI's prices of December 2026.*
 
-The agent answered 29 percentage points more questions correctly than classic RAG (95% interval 18 to 40), for about three times the cost and time. More results alone also helped: large classic RAG gained 13 points (4 to 21).
+The agent answered 29 percentage points more questions correctly than classic RAG (95% interval 18 to 40), for about three times the cost and time. Its cost includes OpenAI's discount for cached input, which applied to 40% of its input tokens; without it, the agent would cost $1.63 per 1,000 questions, almost four times as much as classic RAG. More results alone also helped: large classic RAG gained 13 points (4 to 22).
 
-**The lead over large classic RAG is probably smaller than the 16 points in the table** (7 to 26). The model checked its own answers, and the agent's were longer. A second look at 14 of the 28 questions where only one of the two was marked correct: the agent was ahead in 12, but in 5 of these both answers were about equally good. This is one model on one set of support articles, so [compare both on your own questions](guides/context.md#context-or-tools).
+**The lead over large classic RAG is probably smaller than the 16 points in the table** (6 to 26). The model checked its own answers, and the agent's were longer. A second look at 14 of the 28 questions where only one of the two was marked correct: the agent was ahead in 12, but in 5 of these both answers were about equally good. This is one model on one set of support articles, so [compare both on your own questions](guides/context.md#context-or-tools).
 
 ### Unanswerable questions
 
