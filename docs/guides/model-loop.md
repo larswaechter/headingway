@@ -180,6 +180,38 @@ The same loop for the three common APIs. Each stops when the model answers in te
         return "No answer within the step limit."
     ```
 
+## Preloading the first results
+
+By default, the model has to ask for a search before it sees anything. You can run the first search for it with `session.context()`, and the model still has the tools if that isn't enough. **This buys speed and lower cost, not better answers:**
+
+```python
+session = index.session(filters={"audience": "public"})
+context = session.context(question, history=history, limit=5)
+
+messages = [
+    {"role": "system", "content": DEFAULT_INSTRUCTIONS},
+    *history,
+    {"role": "user", "content": f"{context.text}\n\nQuestion: {question}"},
+]
+# ... then the same loop as above, with the session's tools
+```
+
+| `limit` | |
+|---|---|
+| not set | The index's `top_k`, 5 by default |
+| a number | That many results, as far as they fit `max_tokens` (3000 by default) |
+| `0` | Off: no search, and `context.text` is empty |
+
+- **Faster and cheaper:** many questions need only one model call. With `gpt-5.6-luna`, the median time fell from 3.4 to 1.5 seconds on our small test docs, with about 30% fewer input tokens. On The Turing Way, a large handbook, it fell from 3.6 to 1.6 seconds with keyword search, with about 20% fewer. The answers cited the right sections about as often as before.
+- **The model may stop too early:** if the first results come close to the answer but miss a detail, it sometimes answers from them instead of searching again. If complete answers matter more than speed, compare both on your own questions, or use `limit=0`.
+- **When it doesn't pay off:** the results are also sent with "Thanks!", and with questions your docs don't cover. Use `limit=0` where you know no search is needed.
+- **Same rules as the tools:** the session's filters apply, the search counts towards `max_searches`, and the sources count as received when you [check citations](#checking-and-linking-citations).
+- **Follow-up questions:** pass `history`, and the previous question is added to the search.
+- **In the history, keep only the question**, without the preloaded text.
+- **If the embedder fails**, hybrid search falls back to keywords, as in the `search` tool.
+
+Use `session.context()` here, not [`index.context()`](context.md): that one is for a single call without tools and tells the model to answer only from the given results.
+
 ## Checking and linking citations
 
 `DEFAULT_INSTRUCTIONS` asks the model to cite its sources in square brackets, as a document name plus a heading anchor:
@@ -233,7 +265,7 @@ The anchors are the IDs you set in headings, such as `{ #install }`, and otherwi
 
 - **It does not check whether the source supports the statement**, only that the model received it.
 - **Each question has its own session.** A source cited again from an earlier answer is unknown, unless the model looked it up again.
-- **Received** means that `search` or `read` returned text from the section. Citing the section or document around it is fine too. Of a long page that `read` returns in parts, only the sections on the parts the model received count. Headings from `outline` don't count, because the model has not seen their text.
+- **Received** means that `search`, `read` or `session.context()` returned text from the section. Citing the section or document around it is fine too. Of a long page that `read` returns in parts, only the sections on the parts the model received count. Headings from `outline` don't count, because the model has not seen their text.
 - **Other spellings**, such as `[a.md#x, b.md#y]` or `[see a.md#x]`, are checked too, but the code above only links or removes a source that stands alone in its brackets.
 - **Made-up names:** `unknown()` recognizes a made-up source by its anchor or its markdown file name, so it misses one that has neither. If the name contains spaces, it reports only the last part.
 
@@ -339,7 +371,7 @@ The arguments are text. Write allowed values as strings; `"2"` also matches the 
 ## What a session records
 
 - `result.results` holds the `SearchResult` objects of a `search` call, for example to show the sources next to the answer: `[r.chunk.section_id for r in result.results]`. It is empty for `outline` and `read`.
-- `session.trace` lists a [`Step`](observability.md#hooks) for every tool call so far, with its duration and details.
+- `session.trace` lists a [`Step`](observability.md#hooks) for every tool call and every `session.context()` so far, with its duration and details.
 - `session.searches`, `session.tool_calls`, `session.remaining_searches` and `session.expired` tell how much of the limits is used.
 
 ## Follow-up questions
@@ -348,7 +380,7 @@ Keep the conversation's questions and answers in your messages as usual; the mod
 
 ## Async
 
-Every blocking method has an async twin with an `a` prefix: `session.aexecute()`, `index.asearch()`, `index.acontext()` and `index.arefresh()`. Searches and tool calls on one index are safe to run concurrently. See [Running it in a web app](web-app.md).
+Every blocking method has an async twin with an `a` prefix: `session.aexecute()`, `session.acontext()`, `index.asearch()`, `index.acontext()` and `index.arefresh()`. Searches and tool calls on one index are safe to run concurrently. See [Running it in a web app](web-app.md).
 
 ## Small local models
 

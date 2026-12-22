@@ -25,6 +25,7 @@ from .filters import Filter, FilterSpec
 from .models import Chunk, SearchResult, Section, Step
 
 if TYPE_CHECKING:
+    from .context import Context, Message
     from .index import Index
 
 DEFAULT_INSTRUCTIONS = """\
@@ -95,7 +96,7 @@ class RetrievalSession:
     Attributes:
         searches: Searches made so far.
         tool_calls: Tool calls made so far, including failed ones.
-        trace: A ``Step`` for every tool call so far.
+        trace: A ``Step`` for every tool call and every ``context()`` so far.
     """
 
     def __init__(
@@ -200,10 +201,83 @@ class RetrievalSession:
         """Names of the offered tools: ``search``, ``outline`` (unless turned off) and ``read``."""
         return [s.name for s in self.tool_specs()]
 
+    # Preloading
+
+    def context(
+        self,
+        question: str,
+        *,
+        limit: int | None = None,
+        history: Sequence[Message] = (),
+        history_messages: int = 1,
+        max_tokens: int = 3000,
+    ) -> Context:
+        """Search once before the first model call and format the results for your prompt.
+
+        Put the text next to the question and offer the tools as usual: the model can
+        answer at once, or search again if something is missing. Uses the session's
+        filters, counts as one search, and its sources count as received in ``cited()``.
+        The text is empty if ``limit`` is 0, no searches are left, or a vector-only
+        search fails; the model then starts with the tools.
+
+        Args:
+            question: The user's question. Quoted phrases in it must match, as in ``search()``.
+            limit: Number of results. Defaults to the index's ``top_k``; 0 turns it off.
+            history: Earlier messages, without the current question.
+            history_messages: How many earlier user messages to add to the search query.
+            max_tokens: Token budget for the instruction and the sections together.
+        """
+        from .context import Context, search_context
+
+        if limit is not None and limit < 0:
+            raise ValueError("limit must be at least 0")
+        nothing = Context(text="", query="")
+        if limit == 0:
+            return nothing
+        with self._lock:
+            if self.searches >= self.max_searches:
+                return nothing
+            self.searches += 1
+        self.index._ensure_refreshed()  # an index that cannot be built is an error
+
+        def run(mode: str | None = None) -> tuple[Context, Step]:
+            return search_context(
+                self.index,
+                question,
+                history=history,
+                history_messages=history_messages,
+                limit=limit,
+                max_tokens=max_tokens,
+                filters=self.filters,
+                mode=mode,
+                with_tools=True,
+            )
+
+        try:
+            context, step = run()
+        except EmbeddingError as exc:
+            if self.index.search_mode != "hybrid":
+                warnings.warn(f"marksift could not search: {exc}", stacklevel=2)
+                return nothing
+            warnings.warn(f"marksift used keyword search instead: {exc}", stacklevel=2)
+            context, step = run("keyword")
+            step.details["fallback"] = "keyword"
+        self._remember(context.results)
+        self.trace.append(step)
+        self.index.emit(step)
+        return context
+
+    async def acontext(self, question: str, **kwargs: Any) -> Context:
+        """``context()`` in a worker thread, for async code. Takes the same arguments."""
+        import asyncio
+
+        return await asyncio.to_thread(self.context, question, **kwargs)
+
     # Citations
 
     def cited(self, answer: str) -> list[str]:
-        """References ``answer`` cites in square brackets that ``search`` or ``read`` returned.
+        """References ``answer`` cites in square brackets that ``search``, ``read`` or
+        ``context()`` returned.
 
         A section also counts if the model got text from one of its subsections, and a
         document if it got text from any of its sections. In order, each once. This does
@@ -361,10 +435,14 @@ class RetrievalSession:
         noun = "section" if len(results) == 1 else "sections"
         parts = [f"Found {len(results)} {noun}:"]
         parts += [_render_source(self.index, r.chunk) for r in results]
+        self._remember(results)
+        return ToolResult(SEARCH, "\n\n".join(parts), results=tuple(results))
+
+    def _remember(self, results: Sequence[SearchResult]) -> None:
+        """Count the results' sections, and those around them, as received by the model."""
         tree = _Tree(self.index, self.filters)
         for r in results:
             self._returned |= tree.with_parents(r.chunk.document, {r.chunk.section_id})
-        return ToolResult(SEARCH, "\n\n".join(parts), results=tuple(results))
 
     def _model_filter(self, args: dict[str, Any]) -> Filter:
         spec: dict[str, Any] = {}

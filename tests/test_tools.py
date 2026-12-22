@@ -1,3 +1,4 @@
+import asyncio
 import json
 import sys
 import time
@@ -5,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from marksift import DEFAULT_INSTRUCTIONS, Index, TextSource
+from marksift import DEFAULT_INSTRUCTIONS, EmbeddingError, Index, TextSource
 
 DOCS = {
     "cards.md": "---\ntags: [cards]\n---\n# Cards\n\nIntro to cards.\n\n## Card settings\n\n"
@@ -516,3 +517,67 @@ def test_citation_spellings(answer, cited, unknown):
     session.execute("search", {"query": "hub"})
     assert session.cited(answer) == cited
     assert session.unknown(answer) == unknown
+
+
+def test_context_preloads_results_the_model_can_build_on(index):
+    session = index.session(filters=PUBLIC)
+    context = session.context("daily limit")
+    assert 'ref="cards.md#limits"' in context.text and "search again" in context.text
+    assert "Answer only from it" not in context.text
+    assert session.cited("[cards.md#limits]") == ["cards.md#limits"]
+    assert session.searches == 1 and session.tool_calls == 0
+    assert [step.kind for step in session.trace] == ["context"]
+
+
+def test_context_limit_sets_the_number_of_results_and_zero_turns_it_off(index):
+    question = "card settings limit refunds"
+    assert len(index.session().context(question).results) > 1
+    assert len(index.session().context(question, limit=1).results) == 1
+
+    off = index.session()
+    context = off.context(question, limit=0)
+    assert context.text == "" and context.results == ()
+    assert off.searches == 0 and off.trace == [] and off.unknown("[cards.md]") == ["cards.md"]
+    with pytest.raises(ValueError, match="limit"):
+        off.context(question, limit=-1)
+
+
+def test_context_respects_filters_and_max_searches(index):
+    session = index.session(filters=PUBLIC, max_searches=1)
+    assert "internal/ops.md" not in session.context("ops internal").text
+    assert session.context("daily limit").text == ""  # no searches left
+    assert session.execute("search", {"query": "limit"}).is_error
+    assert index.session(max_searches=0).context("daily limit").text == ""
+
+
+def test_context_without_matches_tells_the_model_to_search(index):
+    context = index.session().context("xylophone")
+    assert context.results == () and "Search with other words" in context.text
+
+
+def test_context_uses_the_previous_question(index):
+    history = [{"role": "user", "content": "daily limit"}, {"role": "assistant", "content": "x"}]
+    context = asyncio.run(index.session().acontext("xylophone", history=history))
+    assert "cards.md#limits" in context.refs
+
+
+@pytest.mark.parametrize("mode", ["hybrid", "vector"])
+def test_context_survives_a_failing_embedder(mode):
+    class Embedder:
+        identifier = "fake"
+        max_input_tokens = None
+
+        def embed_documents(self, texts):
+            return [[1.0, 0.0] for _ in texts]
+
+        def embed_query(self, text):
+            raise EmbeddingError("down")
+
+    source = TextSource({"a.md": "# A\n\nhub\n"})
+    session = Index(source, embedder=Embedder(), search_mode=mode).session()
+    with pytest.warns(UserWarning, match="down"):
+        context = session.context("hub")
+    if mode == "hybrid":
+        assert context.refs == ["a.md#a"] and session.trace[-1].details["fallback"] == "keyword"
+    else:
+        assert context.text == ""  # the model starts with the tools
