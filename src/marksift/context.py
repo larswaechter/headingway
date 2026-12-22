@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from .filters import Filter, FilterSpec
 from .models import SearchResult, Step
+from .search import Query
 from .tools import _render_source
 
 if TYPE_CHECKING:
@@ -60,7 +61,8 @@ class Context:
 
     Attributes:
         text: The text for your prompt.
-        query: What was searched for: the question and any earlier messages.
+        query: What was searched for: the question and any earlier messages, without quotes
+            if the quoted words were not found.
         results: The results included in ``text``.
         tokens: Tokens in ``text``.
     """
@@ -108,6 +110,10 @@ def search_context(
     query = context_query(question, history, history_messages)
     started, clock = time.time(), time.perf_counter()
     results = index.search(query, limit=limit, filters=filters, mode=mode)
+    if not results and Query.parse(query).phrases:
+        # People also quote what the docs word differently, so do not insist on it.
+        query = query.replace('"', "")
+        results = index.search(query, limit=limit, filters=filters, mode=mode)
     if min_score is not None:
         results = [r for r in results if r.score >= min_score]
 

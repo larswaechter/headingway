@@ -50,6 +50,7 @@ Preload is what the single-search mode does at the full answer level. For develo
 - **Size:** limited by k and by a token budget.
 - **Weak matches:** an optional relevance cutoff, off by default. BM25 and fused scores are not comparable across queries.
 - **Follow-ups:** recent messages can be included in the search query, without their quotes: only the current question can ask for exact phrases.
+- **Quotes that match nothing:** `context()` searches again without them, for `Index` and session. People quote buttons and messages in their own words: in WixQA (400 real support questions, 11 with quotes), 7 of those 11 found nothing. `search()` and the search tool stay strict: there, a developer or model asks for the exact phrase on purpose and is told when nothing matches.
 - **Placement:** next to the latest question, not in the system prompt, so prompt caching still works.
 - **Safety:** sections are marked as reference material, not instructions. This reduces the risk of injected instructions but does not remove it.
   - Measured with `benchmarks/injection.py`: `gpt-5.6-luna`, 10 Kalvesta questions per attack, keyword search, cases where the model obeyed. "Without" leaves out the line that tool text is reference material:

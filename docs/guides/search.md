@@ -14,7 +14,7 @@ Without an embedder, search is keyword only. With one, hybrid is the default. Ov
 index.search("ERR_402", mode="keyword")
 ```
 
-**Quoted phrases must appear in the text**, in every mode: `index.search('"ERR_402" retry')` only returns sections containing `ERR_402`. Upper and lower case and line breaks don't matter, and with an embedder a phrase also matches inside a longer word: `"ERR_40"` finds `ERR_402`. Only straight double quotes count. If a user's question contains quotes, they apply too, so remove them first if you don't want that.
+**Quoted phrases must appear in the text**, in every mode: `index.search('"ERR_402" retry')` only returns sections containing `ERR_402`. Upper and lower case and line breaks don't matter, and with an embedder a phrase also matches inside a longer word: `"ERR_40"` finds `ERR_402`. Only straight double quotes count. If a user's question contains quotes, they apply too, so remove them first if you don't want that. [`context()`](context.md#when-something-goes-wrong) searches again without them when nothing matches.
 
 ### Results
 

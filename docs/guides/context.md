@@ -60,7 +60,7 @@ The returned `Context` holds `text`, the `results`, their `refs`, the `tokens` u
         context = index.context(question, mode="keyword")
     ```
 
-- **The question contains quotes:** quoted words [must appear in the text](search.md#search-modes), so *What does "refund policy" mean?* finds nothing if no section contains that phrase. Pass `question.replace('"', "")` to turn this off.
+- **The question contains quotes:** quoted words [must appear in the text](search.md#search-modes), as in `search()`. If no section contains them, `context()` searches again without the quotes, because people often quote a button or message in other words than the docs. `context.query` shows which query was used. Pass `question.replace('"', "")` to always ignore quotes.
 
 ## Follow-up questions
 

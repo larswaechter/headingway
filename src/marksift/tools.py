@@ -231,7 +231,8 @@ class RetrievalSession:
         search fails; the model then starts with the tools.
 
         Args:
-            question: The user's question. Quoted phrases in it must match, as in ``search()``.
+            question: The user's question. Quoted phrases must match, as in ``search()``; if
+                nothing does, it searches again without the quotes.
             limit: Number of results. Defaults to the index's ``top_k``; 0 turns it off.
             history: Earlier messages, without the current question.
             history_messages: How many earlier user messages to add to the search query.

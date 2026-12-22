@@ -82,3 +82,32 @@ def test_results_that_do_not_fit_are_not_reported_as_missing():
     assert context.left_out == 1 and context.results == ()
     assert "too long" in context.text
     assert "No documentation matched" not in context.text
+
+
+def test_quotes_that_match_nothing_are_dropped(index):
+    # People quote buttons and messages, not always in the words of the docs.
+    question = 'What does the "warranty package" for the hub cover?'
+    assert index.search(question) == []
+    steps = []
+    index.on_event(steps.append)
+    expected = index.context(question.replace('"', ""))
+    steps.clear()
+    context = index.context(question)
+    assert context.refs == expected.refs != []
+    assert context.query == question.replace('"', "")
+    assert [step.kind for step in steps] == ["search", "search", "context"]
+    session = index.session()
+    assert session.context(question).refs == expected.refs
+    assert session.searches == 1
+
+
+def test_quotes_that_match_still_limit_the_results(index):
+    everything = index.context("sensors warranty 30 months", limit=10).refs
+    quoted = index.context('sensors warranty "30 months"', limit=10)
+    assert 0 < len(quoted.refs) < len(everything)
+    assert '"' in quoted.query
+
+
+def test_without_any_match_quotes_make_no_difference(index):
+    assert index.context('"zebra"').results == ()
+    assert index.context('Is there a 5" screen?', filters={"path": "none.md"}).results == ()
