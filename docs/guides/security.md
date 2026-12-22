@@ -10,33 +10,27 @@ What marksift protects, and what stays your app's job.
 - **Frontmatter applies to the whole document.** To protect one section, best move it to its own file. A filter on `heading_path` can hide it too, but stops working when someone renames the heading. A chunker that drops chunks does not hide their text from `read`.
 - **The whole index is one trust zone.** If some documents must never reach a process, leave them out of its index.
 
-## Separate customers
+## Data isolation
 
-If customers have their own documents, there are two ways to keep them apart:
+Some documents must stay apart, for example those of different teams, projects or customers. There are two ways:
 
-| | One index with a filter | One index per customer |
-|---|---|---|
-| **Fits** | Many customers | Few customers, or strict separation |
-| **A forgotten filter** | Shows other customers' documents | Shows only that customer's documents |
-| **Cost** | Search slows down as all documents together grow | One open file per index, more memory, and each index is refreshed on its own |
+- **One index with a filter** is the simple choice, also for many groups. A forgotten filter shows everything, so create every session in one place.
+- **One index per group** is the stricter choice: a forgotten filter shows only that group's documents. It takes more memory, and each index has its own file and refresh.
 
-With one index, give each customer a folder and build every session in one place, so the filter cannot be forgotten:
+With one index, give each group a folder and filter by it:
 
 ```python
 from marksift import Index
 
-index = Index("docs")  # docs/acme/..., docs/globex/...
+index = Index("docs")  # docs/team-a/..., docs/team-b/...
 
 
-def session_for(customer_id: str):
-    return index.session(filters={"path": {"glob": f"{customer_id}/**"}})
+def session_for(group: str):
+    return index.session(filters={"path": {"glob": f"{group}/**"}})
 ```
 
-- **Take the customer from the login,** not from the question or anything else the user or the model can set. Use IDs of letters, digits and hyphens only: `*` in a pattern matches every customer.
-- **Filter by `path`, not by a frontmatter field,** if customers write their own documents. They could change the field, but not the path.
-- **Test it:** search as one customer for a text that only another customer has.
-
-With one index per customer, you don't have to keep all of them open: open an index file when a customer needs it, and close it with `index.close()`.
+- **Take the group from the login,** not from anything the user or the model can set. Allow only letters, digits and hyphens in its name: `*` would match every group.
+- **Filter by `path`, not by a frontmatter field,** if the groups write their own documents. They could change the field, but not the path.
 
 ## Prompt injection
 
