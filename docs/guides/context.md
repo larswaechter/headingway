@@ -39,7 +39,7 @@ With no results, the text tells the model to say it could not find the answer.
 | `history_messages` | 1 | How many earlier user messages are added to the search query |
 | `limit` | `top_k` (5) | Number of results |
 | `max_tokens` | 3000 | Token budget for the instruction and the sections together |
-| `min_score` | off | Drop weak results. Off by default, because scores do not compare across queries. Not useful with [`fusion="rrf"`](search.md#reciprocal-rank-fusion), whose scores never exceed about 0.033 |
+| `min_score` | off | Drop weak results. Off by default, because the search's scores do not compare across queries; those of some [rerankers](search.md#noticing-that-the-docs-have-no-answer) do. Not useful with [`fusion="rrf"`](search.md#reciprocal-rank-fusion), whose scores never exceed about 0.033 |
 | `filters` | none | [Application filters](filters.md) |
 | `mode` | index default | `keyword`, `vector` or `hybrid` |
 

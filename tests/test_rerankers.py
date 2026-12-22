@@ -2,7 +2,13 @@ import sys
 
 import pytest
 
-from marksift import Index, Reranker, SentenceTransformerReranker, TextSource
+from marksift import (
+    EmbeddingError,
+    Index,
+    Reranker,
+    SentenceTransformerReranker,
+    TextSource,
+)
 
 DOCS = {
     "a.md": "# Settings\n\nChange settings in the app.\n",
@@ -100,3 +106,54 @@ def test_protocol_and_missing_package(monkeypatch):
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
     with pytest.raises(ImportError, match=r"marksift\[local\]"):
         SentenceTransformerReranker("BAAI/bge-reranker-v2-m3")
+
+
+def test_session_min_score_drops_weak_results():
+    index = Index(TextSource(DOCS), reranker=WordReranker("warranty"))
+    session = index.session(min_score=1)
+    result = session.execute("search", {"query": "settings"})
+    assert [r.chunk.document for r in result.results] == ["b.md", "internal.md"]
+    assert session.trace[-1].details["below_min_score"] == 2
+    assert session.context("settings").refs == ["b.md#warranty", "internal.md#ops"]
+    assert session.trace[-1].details["below_min_score"] == 2
+    assert session.unknown("Yes [a.md#settings].") == ["a.md#settings"]  # never received
+
+
+def test_session_min_score_can_drop_everything():
+    index = Index(TextSource(DOCS), reranker=WordReranker("warranty"))
+    session = index.session(min_score=99)
+    result = session.execute("search", {"query": "settings"})
+    assert result.results == ()
+    assert "No sections matched" in result.content
+    assert not result.is_error
+    context = session.context("settings")
+    assert context.results == ()
+    assert "found nothing" in context.text
+
+
+def test_without_min_score_nothing_is_dropped():
+    session = Index(TextSource(DOCS), reranker=WordReranker("zebra")).session()
+    assert len(session.execute("search", {"query": "settings"}).results) == 4
+    assert "below_min_score" not in session.trace[-1].details
+
+
+class DownEmbedder:
+    identifier = "down"
+    max_input_tokens = None
+
+    def embed_documents(self, texts):
+        return [[1.0, 0.0] for _ in texts]
+
+    def embed_query(self, text):
+        raise EmbeddingError("refused")
+
+
+@pytest.mark.parametrize(("reranker", "found"), [(None, 4), (WordReranker("warranty"), 0)])
+def test_min_score_after_a_keyword_fallback(reranker, found):
+    # The limit was chosen for the usual scores: only a reranker's stay the same.
+    index = Index(TextSource(DOCS), embedder=DownEmbedder(), reranker=reranker)
+    session = index.session(min_score=99)
+    with pytest.warns(UserWarning, match="keyword search instead"):
+        assert len(session.execute("search", {"query": "settings"}).results) == found
+    with pytest.warns(UserWarning, match="keyword search instead"):
+        assert len(session.context("settings").results) == found

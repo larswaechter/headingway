@@ -296,6 +296,8 @@ The keyword gain on the dev questions did not hold on the test questions, and hy
 
 Optional, in 0.1: `Index(reranker=..., rerank_candidates=20)`. The search fetches the top 20 candidates, a cross-encoder reads the query with each and keeps the best `limit` in its order. `Reranker` is a protocol (`identifier`, `rerank(query, texts)`); `SentenceTransformerReranker` runs one in process (extra `local`). Filters and quoted phrases apply before reranking; `score` becomes the reranker's, `keyword_score` and `vector_score` stay. Searches report `reranked` and `rerank_seconds`.
 
+**`min_score` for sessions (2026-12-22).** `index.session(min_score=...)` drops weaker results in the `search` tool and in `session.context()`, as `index.context()` already could, so a model can be told that the docs have no answer. Off by default. It is meant for rerankers with comparable scores, such as a decision model (yes/no with a probability) behind the `Reranker` protocol; no separate filter option is needed for those. Steps report the number of dropped results as `below_min_score`. After a fallback to keywords the limit is ignored unless there is a reranker, because it was chosen for other scores. On Kalvesta, `bge-reranker-v2-m3` was no use for this: at the cost of 3 of 91 answerable questions, no limit caught any of the 36 unanswerable ones.
+
 Chosen on the dev splits (20 candidates; 30 and 50 not finished, because reranking takes 1–4 s per search on a MacBook Air) and checked once on the test splits, `bge-reranker-v2-m3`, recall@5 / MRR:
 
 | Held-back questions | Hybrid | Hybrid + reranker |
@@ -509,7 +511,7 @@ Defaults are starting values, to be tuned with the test set. The model and embed
 | | `search_mode_tool` (model may choose the mode) | off |
 | Preload | `preload_k` | same as `top_k` |
 | | `max_context_tokens` | 3000 |
-| | `min_score` | off |
+| | `min_score` (also for the `search` tool) | off |
 | Agent | `retrieval_mode` (preload, agentic, both) | both |
 | | `outline_tool` | on |
 | | `max_steps` (model calls per question) | 5 |

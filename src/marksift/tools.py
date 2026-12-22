@@ -120,6 +120,7 @@ class RetrievalSession:
         timeout: float | None = None,
         outline_tool: bool = True,
         max_read_tokens: int = 2000,
+        min_score: float | None = None,
     ) -> None:
         if max_searches < 0:
             raise ValueError("max_searches must be at least 0")
@@ -144,6 +145,7 @@ class RetrievalSession:
         self.outline_tool = outline_tool
         self.max_read_tokens = max_read_tokens
         self.timeout = timeout
+        self.min_score = min_score
         self.searches = 0
         self.tool_calls = 0
         self.trace: list[Step] = []
@@ -226,7 +228,8 @@ class RetrievalSession:
 
         Put the text next to the question and offer the tools as usual: the model can
         answer at once, or search again if something is missing. Uses the session's
-        filters, counts as one search, and its sources count as received in ``cited()``.
+        filters and ``min_score``, counts as one search, and its sources count as received
+        in ``cited()``.
         The text is empty if ``limit`` is 0, no searches are left, or a vector-only
         search fails; the model then starts with the tools.
 
@@ -262,6 +265,7 @@ class RetrievalSession:
                 history_messages=history_messages,
                 limit=limit,
                 max_tokens=max_tokens,
+                min_score=self._min_score(mode),
                 filters=self.filters,
                 mode=mode,
                 next_step=next_step,
@@ -438,6 +442,12 @@ class RetrievalSession:
             ) from exc
         if fell_back:
             details["fallback"] = "keyword"
+        min_score = self._min_score("keyword" if fell_back else None)
+        if min_score is not None:
+            strong = [r for r in results if r.score >= min_score]
+            if len(strong) < len(results):
+                details["below_min_score"] = len(results) - len(strong)
+            results = strong
         if not results:
             return ToolResult(
                 SEARCH,
@@ -469,6 +479,13 @@ class RetrievalSession:
                 raise
             warnings.warn(f"marksift used keyword search instead: {exc}", stacklevel=3)
             return search("keyword"), True
+
+    def _min_score(self, mode: str | None) -> float | None:
+        """The limit for results of a search in ``mode``. None if the embedder failed and there
+        is no reranker: keyword scores are on another scale than the limit was chosen for."""
+        if mode == "keyword" and self.index.reranker is None:
+            return None
+        return self.min_score
 
     def _remember(self, results: Sequence[SearchResult]) -> None:
         """Count the results' sections, and those around them, as received by the model."""

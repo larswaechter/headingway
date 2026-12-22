@@ -114,8 +114,10 @@ def search_context(
         # People also quote what the docs word differently, so do not insist on it.
         query = query.replace('"', "")
         results = index.search(query, limit=limit, filters=filters, mode=mode)
+    found = len(results)
     if min_score is not None:
         results = [r for r in results if r.score >= min_score]
+    below_min_score = found - len(results)
 
     header, no_results, did_not_fit = CONTEXT_HEADER, NO_RESULTS, DID_NOT_FIT
     if next_step:
@@ -154,7 +156,10 @@ def search_context(
         tokens=used,
         left_out=len(results) - len(kept),
     )
-    return context, context_step(index, context, started, time.perf_counter() - clock)
+    step = context_step(index, context, started, time.perf_counter() - clock)
+    if below_min_score:
+        step.details["below_min_score"] = below_min_score
+    return context, step
 
 
 def context_step(index: Index, context: Context, started: float, duration: float) -> Step:

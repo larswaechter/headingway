@@ -193,3 +193,20 @@ index = Index(
     An error raised in `rerank()` makes the search fail; there is no fallback as for embedders.
 
 On our test sets, reranking raised recall@5 by 0.03 to 0.09 and MRR by 0.04 to 0.22 ([all numbers](../benchmarks.md#reranking)). The reranker mainly moves the right section to the top, and helps most with questions in other words than the docs. The cost is time: every search also runs the reranker on all candidates. How long that takes depends on the hardware, the model and the length of the chunks; a GPU helps a lot. Use it where answers matter more than speed, and measure it on the hardware you will run it on.
+
+### Noticing that the docs have no answer
+
+Search always returns its best matches, even when the docs don't cover the question. If your reranker's scores mean the same for every question, such as the probability that a section is relevant, `min_score` can drop the weak ones:
+
+```python
+session = index.session(min_score=0.5)  # the search tool and session.context()
+context = index.context(question, min_score=0.5)  # classic RAG
+```
+
+If nothing is left, the model is told that nothing was found, instead of getting sections that don't answer the question.
+
+- **Choose the limit on your own questions,** including some your docs can't answer. A limit that is too high hides good sections, and the right one differs between models and docs.
+- **Not every reranker suits this.** In our tests, `bge-reranker-v2-m3` sorted well but scored some right sections close to 0, so no limit worked.
+- **Watch what is dropped:** steps report it as [`below_min_score`](observability.md).
+- **Returning equal scores when the reranker fails,** as in the example above, can fall below the limit and look like "not in the docs". Raise the error instead.
+- **Without a reranker,** leave it off: the search's own scores don't compare across questions. If the embedder fails, a session ignores the limit, because keyword scores are on another scale.

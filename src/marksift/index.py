@@ -495,6 +495,7 @@ class Index:
         timeout: float | None = None,
         outline_tool: bool = True,
         max_read_tokens: int = 2000,
+        min_score: float | None = None,
     ) -> RetrievalSession:
         """Start a session for one question in your own model loop.
 
@@ -512,6 +513,9 @@ class Index:
                 answer; a call that is already running is not interrupted.
             outline_tool: Whether to offer the ``outline`` tool.
             max_read_tokens: How much text ``read`` and ``outline`` return at once.
+            min_score: Drop results that score lower, in the ``search`` tool and in
+                ``session.context()``. Meant for a reranker whose scores mean the same for
+                every question; the search's own scores do not.
         """
         from .tools import RetrievalSession
 
@@ -524,6 +528,7 @@ class Index:
             timeout=timeout,
             outline_tool=outline_tool,
             max_read_tokens=max_read_tokens,
+            min_score=min_score,
         )
 
     # Hooks
