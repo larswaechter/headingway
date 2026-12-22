@@ -94,26 +94,27 @@ Reranking makes each search slower; how much depends on the hardware. See [Reran
 
 ### Decision models
 
-A [decision model](guides/decision-models.md) used as a reranker: `jev-1.16.0` by TypeSafe, asked "Does this passage state information usable in a direct answer?" about each of the top 20 results. Measured in December 2026 with a one-off script that is not in the repository.
+`jev-1.16.0` by TypeSafe, used as a reranker for the top 20 results as in [our guide](guides/decision-models.md). Measured in December 2026 with a one-off script that is not in the repository.
 
-**Sorting real support questions:** recall@5 / MRR on 280 WixQA questions that were not used to choose settings, with `text-embedding-3-large`, scored [by article](#real-support-questions):
+**Sorting real support questions:** recall@5 / MRR on 280 WixQA questions that were not used to choose settings, hybrid search with `text-embedding-3-large`, scored [by article](#real-support-questions):
 
-| Search | Search alone | `bge-reranker-v2-m3` | Jev |
+| Search alone | `bge-reranker-v2-m3` | Jev |
+|:---:|:---:|:---:|
+| 0.69 / 0.52 | 0.69 / 0.50 | **0.78 / 0.67** |
+
+Jev's lead over search alone is beyond chance (95% bootstrap intervals). We have not compared it with newer or hosted rerankers. Sending each candidate inside its own question, instead of all of them together, gave only 0.74 / 0.58.
+
+**Noticing that the docs have no answer:** Kalvesta, hybrid search with `bge-m3`, results rated below the limit dropped:
+
+| Limit | Unanswerable questions with nothing left (36) | Answerable questions with nothing left (91) | recall@5 |
 |---|:---:|:---:|:---:|
-| Hybrid | 0.69 / 0.52 | 0.69 / 0.50 | **0.74 / 0.58** |
-| Vector | 0.70 / 0.55 | 0.71 / 0.52 | **0.77 / 0.60** |
+| none | 0 | 0 | 0.99 |
+| 0.3 | 29 | 0 | 0.99 |
+| 0.5 | 32 | 0 | 0.99 |
+| 0.7 | 33 | 0 | 0.98 |
+| 0.9 | **36** | 0 | 0.98 |
 
-Jev's lead over search alone is beyond chance in all four numbers (95% bootstrap intervals).
-
-**Noticing that the docs have no answer:** Kalvesta, hybrid search with `bge-m3`, results rated below 0.5 dropped:
-
-| | One request per search | One request per section |
-|---|:---:|:---:|
-| Unanswerable questions with nothing left (36) | 31 | **34** |
-| Answerable questions with nothing left (91) | 4 | **3** |
-| recall@5 (0.95 without dropping) | 0.92 | **0.93** |
-
-The guide's example sends one request per search; the sorting results above come from one request per section. We compared several limits on these same Kalvesta questions, so expect somewhat weaker results on new ones. No limit worked for `bge-reranker-v2-m3`: it rated some answerable questions as low as the unanswerable ones.
+Search alone has a recall@5 of 0.95. Kalvesta is small and its questions are clear, so expect weaker results on your own docs, and choose the limit there. No limit worked for `bge-reranker-v2-m3`: it rated some answerable questions as low as the unanswerable ones.
 
 ## Agents
 

@@ -20,14 +20,14 @@ pip install typesafe-sdk
 export TYPESAFE_API_KEY="..."
 ```
 
-The reranker asks one yes/no question (`Noul` in the SDK) per candidate, all in one request:
+The reranker sends all candidates together and asks one yes/no question (`Noul` in the SDK) about each:
 
 ```python
 from typesafe_sdk import Noul, TypeSafeClient
 
 from marksift import Index, OpenAICompatibleEmbedder
 
-QUESTION = "Does this passage state information usable in a direct answer?"
+QUESTION = "Does passage P{} state information usable in a direct answer to the query?"
 
 
 class JevReranker:
@@ -38,20 +38,20 @@ class JevReranker:
 
     def rerank(self, query, texts):
         response = self.client.system_one(
-            state={"query": query},
-            questions={
-                str(i): Noul(instructions={"question": QUESTION, "passage": text})
-                for i, text in enumerate(texts)
+            state={
+                "query": query,
+                "passages": {f"P{i}": text for i, text in enumerate(texts)},
             },
+            questions={f"P{i}": Noul(instructions=QUESTION.format(i)) for i in range(len(texts))},
         )
-        return [response.nouls[str(i)].noul for i in range(len(texts))]
+        return [response.nouls[f"P{i}"].noul for i in range(len(texts))]
 
 
 embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
 index = Index("docs", embedder=embedder, reranker=JevReranker())
 ```
 
-Each answer is the probability of yes. Name a fixed model version, as here: with an alias such as `jev-latest`, the model can change, and your limit may no longer fit. For another provider, only `__init__()` and the request in `rerank()` change.
+Each answer is the probability of yes. Put the candidates in the shared `state`, not into the questions: in our tests that sorted clearly better. Name a fixed model version: with an alias such as `jev-latest`, the model can change, and your limit may no longer fit. For another provider, only `__init__()` and the request in `rerank()` change.
 
 ## Dropping weak results
 
@@ -66,11 +66,11 @@ context = index.context(question, min_score=0.5)  # classic RAG
 
 ## What we measured
 
-With `jev-1.16.0` and the question from the example, on the top 20 results of each search ([details](../benchmarks.md#decision-models)):
+With this example and `jev-1.16.0`, on the top 20 results of each search ([details](../benchmarks.md#decision-models)):
 
-- **Sorting:** on real support questions, it found 5 to 7 percentage points more of the right articles in the top 5 than search alone. `bge-reranker-v2-m3` did not improve these searches.
-- **Noticing missing answers:** with a limit of 0.5, nothing was left for 31 of 36 questions our test docs can't answer, and for 4 of 91 they can.
-- **Dropping is not free:** a limit also removes some right sections. If you only want better results, sort without one.
+- **Sorting:** on real support questions, it found 8 percentage points more of the right articles in the top 5 than search alone. `bge-reranker-v2-m3` did not improve these searches. We have not compared it with newer or hosted rerankers.
+- **Noticing missing answers:** with a limit of 0.5, nothing was left for 32 of 36 questions our test docs can't answer, and something was left for all 91 they can.
+- **Dropping has a risk:** a limit that is too high also removes right sections. If you only want better results, sort without one.
 
 ## Before you use one
 
