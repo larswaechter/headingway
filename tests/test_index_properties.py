@@ -3,10 +3,11 @@
 import os
 import tempfile
 
+from helpers import DictSource
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from marksift import Document, Filter, Index, ToolResult
+from marksift import Filter, Index, ToolResult
 
 EXAMPLES = int(os.environ.get("HYPOTHESIS_EXAMPLES", 100))
 SETTINGS = settings(
@@ -32,14 +33,6 @@ QUERIES = st.lists(
 )
 
 
-class Source:
-    def __init__(self, docs):
-        self.docs = docs
-
-    def documents(self):
-        return [Document(name, text) for name, text in sorted(self.docs.items())]
-
-
 def snapshot(index, queries):
     chunks = [(c.id, c.text, c.start_line, c.end_line) for c in index.chunks()]
     searches = [
@@ -53,12 +46,12 @@ def snapshot(index, queries):
 @given(CORPUS, CORPUS, QUERIES)
 def test_incremental_refresh_matches_a_fresh_index(first, second, queries):
     """Refreshing after changes gives the same chunks and search results as a rebuild."""
-    source = Source(dict(first))
+    source = DictSource(dict(first))
     index = Index(source)
     index.refresh()
     source.docs = dict(second)
     index.refresh()
-    assert snapshot(index, queries) == snapshot(Index(Source(dict(second))), queries)
+    assert snapshot(index, queries) == snapshot(Index(DictSource(dict(second))), queries)
 
 
 @SETTINGS
@@ -67,7 +60,7 @@ def test_index_file_matches_memory(first, second, queries):
     """An index file, changed and reopened, behaves exactly like the in-memory index."""
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "index.sqlite")
-        source = Source(dict(first))
+        source = DictSource(dict(first))
         with Index(source, index_path=path) as index:
             index.refresh()
             source.docs = dict(second)
@@ -75,7 +68,7 @@ def test_index_file_matches_memory(first, second, queries):
         with Index(source, index_path=path) as reopened:
             report = reopened.refresh()
             assert not report.added and not report.changed and not report.removed
-            assert snapshot(reopened, queries) == snapshot(Index(Source(dict(second))), queries)
+            assert snapshot(reopened, queries) == snapshot(Index(DictSource(dict(second))), queries)
 
 
 JSON = st.recursive(
@@ -106,7 +99,7 @@ ARGUMENTS = st.one_of(
 )
 def test_tools_never_raise(docs, calls):
     """Whatever a model sends, tools answer with text instead of raising."""
-    session = Index(Source(docs)).session(model_filters={"lang": ["en", "de"]}, max_searches=3)
+    session = Index(DictSource(docs)).session(model_filters={"lang": ["en", "de"]}, max_searches=3)
     for name, arguments in calls:
         result = session.execute(name, arguments)
         assert isinstance(result, ToolResult)

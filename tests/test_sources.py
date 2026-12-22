@@ -1,6 +1,7 @@
 import os
 
 import pytest
+from helpers import DictSource
 
 from marksift import (
     Document,
@@ -187,24 +188,16 @@ def test_file_name_that_is_not_utf8_is_skipped(tmp_path):
     assert skipped == SkippedDocument("caf\ufffd.md", "file name is not valid UTF-8")
 
 
-class YieldsDocuments:
-    def __init__(self, *documents):
-        self._documents = documents
-
-    def documents(self):
-        yield from self._documents
-
-
 def test_custom_source_reads_frontmatter():
     text = "---\naudience: internal\nlang: en\n---\n# Pay\n\nSalary bands.\n"
-    index = Index(YieldsDocuments(Document("pay.md", text, {"lang": "de"})))
+    index = Index(DictSource({"pay.md": (text, {"lang": "de"})}))
     assert index.document("pay.md").metadata == {"audience": "internal", "lang": "de"}
     assert index.search("salary", filters={"audience": {"not": "internal"}}) == []
     assert index.refresh().unchanged == 1
 
 
 def test_custom_source_with_invalid_frontmatter_stays_hidden():
-    index = Index(YieldsDocuments(Document("pay.md", "---\na: [\n---\n# Pay\n\nSalary.\n")))
+    index = Index(DictSource({"pay.md": "---\na: [\n---\n# Pay\n\nSalary.\n"}))
     with pytest.warns(UserWarning, match="invalid YAML"):
         index.refresh()
     assert index.search("salary", filters={"audience": {"not": "internal"}}) == []

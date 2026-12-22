@@ -5,6 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from helpers import DictSource, DownEmbedder
 
 from marksift import DEFAULT_INSTRUCTIONS, EmbeddingError, Index, TextSource
 
@@ -256,20 +257,6 @@ def test_unknown_references_suggest_close_visible_ones():
 
     hidden = session.execute("read", {"path": "sensors-plan.md"}).content
     assert "internal/" not in hidden  # hidden documents are never suggested
-
-
-class DownEmbedder:
-    identifier = "down"
-    max_input_tokens = None
-
-    def __init__(self, error):
-        self.error = error
-
-    def embed_documents(self, texts):
-        return [[1.0, 0.0] for _ in texts]
-
-    def embed_query(self, text):
-        raise self.error
 
 
 def test_search_falls_back_to_keywords_when_the_embedder_is_down():
@@ -655,3 +642,36 @@ def test_context_warnings_point_to_the_app(use):
     with pytest.warns(UserWarning, match="max_tokens") as caught:
         target.context("warranty", max_tokens=150)
     assert caught[0].filename == __file__
+
+
+def test_read_does_not_mix_two_versions_when_the_index_refreshes_meanwhile():
+    source = DictSource({"a.md": "# Guide\n\n## Public\n\nopen\n"})
+    index = Index(source)
+    index.refresh()
+    fetch = index.store.results
+
+    def fetch_then_refresh(document=None):
+        found = fetch(document)
+        source.docs["a.md"] = "# Guide\n\n## Internal\n\nsecret\n\n## Public\n\nopen\n"
+        index.refresh()
+        return found
+
+    index.store.results = fetch_then_refresh
+    session = index.session(filters={"heading_path": {"not": "Internal"}})
+    for _ in range(2):  # the old version, then the new one
+        content = session.execute("read", {"path": "a.md#public"}).content
+        assert "open" in content and "secret" not in content
+
+
+def test_custom_stores_get_quoted_phrases_as_part_of_the_predicate():
+    index = Index(TextSource(DOCS))
+    predicates = []
+    search = index.store.keyword_search
+
+    def keyword_search(query, limit, predicate=None):
+        predicates.append(predicate)
+        return search(query, limit, predicate)
+
+    index.store.keyword_search = keyword_search
+    index.search('"no such phrase" settings')
+    assert not any(predicates[0](chunk) for chunk in index.chunks())

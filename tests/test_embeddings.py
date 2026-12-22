@@ -7,43 +7,15 @@ import types
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
+from helpers import DictSource, ToyEmbedder
 
 from marksift import (
-    Document,
     EmbeddingError,
     Index,
     OpenAICompatibleEmbedder,
     TextSource,
 )
 from marksift.embeddings import Embedder, normalize
-
-# A toy embedder: each dimension is a concept, and synonyms share a dimension.
-CONCEPTS = [
-    {"warranty", "guarantee", "covered"},
-    {"refund", "money", "back"},
-    {"price", "cost", "costs", "euros"},
-    {"phone", "call", "ring", "number"},
-    {"error", "code", "fault"},
-]
-
-
-class ToyEmbedder:
-    def __init__(self, identifier="toy-v1", max_input_tokens=None):
-        self.identifier = identifier
-        self.max_input_tokens = max_input_tokens
-        self.embedded: list[str] = []
-
-    def _vector(self, text):
-        words = {w.strip(".,?!:|").lower() for w in text.split()}
-        return [float(len(words & group)) for group in CONCEPTS] + [0.01]
-
-    def embed_documents(self, texts):
-        self.embedded.extend(texts)
-        return [self._vector(t) for t in texts]
-
-    def embed_query(self, text):
-        return self._vector(text)
-
 
 DOCS = {
     "warranty.md": "---\nlang: en\n---\n# Warranty\n\nThe hub has a warranty of 30 months.\n",
@@ -181,12 +153,8 @@ def test_filters_and_phrases_apply_to_vector_search():
 def test_refresh_embeds_only_changed_documents():
     docs = dict(DOCS)
 
-    class Source:
-        def documents(self):
-            return [Document(n, t) for n, t in docs.items()]
-
     embedder = ToyEmbedder()
-    index = Index(Source(), embedder=embedder)
+    index = Index(DictSource(docs), embedder=embedder)
     index.refresh()
     assert len(embedder.embedded) == 4
     docs["refunds.md"] = "# Refunds\n\nMoney back within 5 days.\n"

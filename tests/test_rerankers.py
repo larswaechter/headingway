@@ -1,6 +1,7 @@
 import sys
 
 import pytest
+from helpers import DownEmbedder
 
 from marksift import (
     EmbeddingError,
@@ -137,21 +138,12 @@ def test_without_min_score_nothing_is_dropped():
     assert "below_min_score" not in session.trace[-1].details
 
 
-class DownEmbedder:
-    identifier = "down"
-    max_input_tokens = None
-
-    def embed_documents(self, texts):
-        return [[1.0, 0.0] for _ in texts]
-
-    def embed_query(self, text):
-        raise EmbeddingError("refused")
-
-
 @pytest.mark.parametrize(("reranker", "found"), [(None, 4), (WordReranker("warranty"), 0)])
 def test_min_score_after_a_keyword_fallback(reranker, found):
     # The limit was chosen for the usual scores: only a reranker's stay the same.
-    index = Index(TextSource(DOCS), embedder=DownEmbedder(), reranker=reranker)
+    index = Index(
+        TextSource(DOCS), embedder=DownEmbedder(EmbeddingError("refused")), reranker=reranker
+    )
     session = index.session(min_score=99)
     with pytest.warns(UserWarning, match="keyword search instead"):
         assert len(session.execute("search", {"query": "settings"}).results) == found

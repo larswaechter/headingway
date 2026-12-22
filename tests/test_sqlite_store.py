@@ -4,35 +4,9 @@ import tracemalloc
 from datetime import date
 
 import pytest
+from helpers import DictSource, ToyEmbedder
 
-from marksift import Document, Index, SQLiteStore, TextSource, stores
-
-
-class ToyEmbedder:
-    identifier = "toy"
-    max_input_tokens = None
-
-    def __init__(self):
-        self.calls = 0
-
-    def _vector(self, text):
-        return [text.lower().count(w) + 0.01 for w in ("warranty", "refund", "price")]
-
-    def embed_documents(self, texts):
-        self.calls += len(texts)
-        return [self._vector(t) for t in texts]
-
-    def embed_query(self, text):
-        return self._vector(text)
-
-
-class MutableSource:
-    def __init__(self, docs):
-        self.docs = docs
-
-    def documents(self):
-        return [Document(n, t, m) for n, (t, m) in self.docs.items()]
-
+from marksift import Index, SQLiteStore, TextSource, stores
 
 DOCS = {
     "warranty.md": (
@@ -46,7 +20,7 @@ DOCS = {
 
 def test_index_file_survives_restart(tmp_path):
     path = tmp_path / "docs.sqlite"
-    source = MutableSource(dict(DOCS))
+    source = DictSource(dict(DOCS))
     first = Index(source, index_path=path)
     expected = [(r.chunk.id, r.score) for r in first.search("warranty photo")]
     first.close()
@@ -68,26 +42,26 @@ def test_only_changed_documents_are_embedded_again(tmp_path):
     path = tmp_path / "docs.sqlite"
     docs = dict(DOCS)
     embedder = ToyEmbedder()
-    with Index(MutableSource(docs), index_path=path, embedder=embedder) as index:
+    with Index(DictSource(docs), index_path=path, embedder=embedder) as index:
         index.refresh()
-    assert embedder.calls == 4
+    assert len(embedder.embedded) == 4
 
     docs["refunds.md"] = ("# Refunds\n\nRefund within 5 days.\n", {})
     del docs["preise.md"]
     embedder = ToyEmbedder()
-    with Index(MutableSource(docs), index_path=path, embedder=embedder) as index:
+    with Index(DictSource(docs), index_path=path, embedder=embedder) as index:
         report = index.refresh()
         assert report.changed == ("refunds.md",)
         assert report.removed == ("preise.md",)
-        assert embedder.calls == 1
+        assert len(embedder.embedded) == 1
         assert index.search("warranty", mode="vector")[0].chunk.document == "warranty.md"
         assert index.search("refund", mode="vector")[0].chunk.text.endswith("5 days.")
 
 
 def test_filters_work_after_reload(tmp_path):
     path = tmp_path / "docs.sqlite"
-    Index(MutableSource(dict(DOCS)), index_path=path).refresh()
-    index = Index(MutableSource(dict(DOCS)), index_path=path)
+    Index(DictSource(dict(DOCS)), index_path=path).refresh()
+    index = Index(DictSource(dict(DOCS)), index_path=path)
     index.refresh()
     hits = index.search("price warranty refund", filters={"updated": {"after": "2026-01-01"}})
     assert {r.chunk.document for r in hits} == {"warranty.md"}
@@ -95,8 +69,8 @@ def test_filters_work_after_reload(tmp_path):
 
 def test_changing_settings_rebuilds_the_file(tmp_path):
     path = tmp_path / "docs.sqlite"
-    Index(MutableSource(dict(DOCS)), index_path=path).refresh()
-    index = Index(MutableSource(dict(DOCS)), index_path=path, embedder=ToyEmbedder())
+    Index(DictSource(dict(DOCS)), index_path=path).refresh()
+    index = Index(DictSource(dict(DOCS)), index_path=path, embedder=ToyEmbedder())
     report = index.refresh()
     assert len(report.changed) == 3
     assert index.search("warranty", mode="vector")
@@ -105,7 +79,7 @@ def test_changing_settings_rebuilds_the_file(tmp_path):
 def test_failed_refresh_leaves_the_file_unchanged(tmp_path):
     path = tmp_path / "docs.sqlite"
     docs = dict(DOCS)
-    Index(MutableSource(docs), index_path=path).refresh()
+    Index(DictSource(docs), index_path=path).refresh()
 
     docs["new.md"] = ("# New\n\ntext\n", {})
     store = SQLiteStore(path)
@@ -115,11 +89,11 @@ def test_failed_refresh_leaves_the_file_unchanged(tmp_path):
 
     original = store.add
     store.add = failing_add
-    index = Index(MutableSource(docs), store=store)
+    index = Index(DictSource(docs), store=store)
     with pytest.raises(RuntimeError, match="disk full"):
         index.refresh()
     store.add = original
-    assert store.document("new.md") is None
+    assert store.results("new.md") == []
     assert len(store.document_hashes()) == 3
     store.close()
     assert sqlite3.connect(path).execute("SELECT COUNT(*) FROM documents").fetchone()[0] == 3

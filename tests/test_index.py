@@ -3,6 +3,7 @@ import threading
 import time
 
 import pytest
+from helpers import DictSource
 
 from marksift import (
     Document,
@@ -207,30 +208,24 @@ class FlakyEmbedder:
         return [1.0, 0.5]
 
 
-class Docs:
-    def __init__(self, **docs):
-        self.docs = docs
-
-    def documents(self):
-        return [Document(f"{name}.md", text) for name, text in self.docs.items()]
-
-
 @pytest.mark.parametrize("stored", ["memory", "sqlite"])
 def test_failed_refresh_leaves_the_index_unchanged(tmp_path, stored):
-    source = Docs(a="# A\n\nold apple\n", b="# B\n\nold banana\n", c="# C\n\ncherry\n")
+    source = DictSource(
+        {"a.md": "# A\n\nold apple\n", "b.md": "# B\n\nold banana\n", "c.md": "# C\n\ncherry\n"}
+    )
     index_path = tmp_path / "docs.sqlite" if stored == "sqlite" else None
     index = Index(source, embedder=FlakyEmbedder(), index_path=index_path)
     index.refresh()
     before = index.chunks(), [ids(index.search(q)) for q in ("apple", "banana", "cherry")]
 
-    source.docs = {"a": "# A\n\nnew apple\n", "b": "# B\n\nbroken banana\n", "d": "# D\n"}
+    source.docs = {"a.md": "# A\n\nnew apple\n", "b.md": "# B\n\nbroken banana\n", "d.md": "# D\n"}
     for _ in range(2):  # the second attempt must not think the documents are up to date
         with pytest.raises(EmbeddingError):
             index.refresh()
         assert index.chunks() == before[0]
         assert [ids(index.search(q)) for q in ("apple", "banana", "cherry")] == before[1]
 
-    source.docs["b"] = "# B\n\nnew banana\n"
+    source.docs["b.md"] = "# B\n\nnew banana\n"
     report = index.refresh()
     assert (report.added, report.changed, report.removed) == (
         ("d.md",),
@@ -242,7 +237,9 @@ def test_failed_refresh_leaves_the_index_unchanged(tmp_path, stored):
 
 def test_simultaneous_first_searches_load_the_index_once():
     embedder = FlakyEmbedder(delay=0.05)
-    index = Index(Docs(a="# A\n\napple\n", b="# B\n\nbanana\n"), embedder=embedder)
+    index = Index(
+        DictSource({"a.md": "# A\n\napple\n", "b.md": "# B\n\nbanana\n"}), embedder=embedder
+    )
     found = []
     threads = [
         threading.Thread(target=lambda: found.append(len(index.search("apple")))) for _ in range(8)
@@ -257,7 +254,7 @@ def test_simultaneous_first_searches_load_the_index_once():
 
 def test_simultaneous_refreshes_run_one_after_the_other():
     embedder = FlakyEmbedder(delay=0.05)
-    index = Index(Docs(a="# A\n\napple\n"), embedder=embedder)
+    index = Index(DictSource({"a.md": "# A\n\napple\n"}), embedder=embedder)
     reports = []
     threads = [threading.Thread(target=lambda: reports.append(index.refresh())) for _ in range(4)]
     for thread in threads:
@@ -278,7 +275,9 @@ def test_a_retried_refresh_embeds_only_what_is_missing():
             return super().embed_documents(texts)
 
     embedder = Fails()
-    index = Index(Docs(**{f"d{n}": f"# D{n}\n\ntext {n}\n" for n in range(300)}), embedder=embedder)
+    index = Index(
+        DictSource({f"d{n}.md": f"# D{n}\n\ntext {n}\n" for n in range(300)}), embedder=embedder
+    )
     with pytest.raises(EmbeddingError):
         index.refresh()
     done = embedder.embedded
@@ -294,7 +293,7 @@ def test_empty_query_finds_nothing_and_is_not_embedded():
         def embed_query(self, text):
             raise AssertionError("must not be called")
 
-    index = Index(Docs(a="# A\n\napple\n"), embedder=Embedder())
+    index = Index(DictSource({"a.md": "# A\n\napple\n"}), embedder=Embedder())
     assert index.search("  ") == []
 
 
@@ -305,3 +304,9 @@ def test_half_an_emoji_does_not_stop_the_index(tmp_path, stored):
     index = Index(TextSource([broken, Document("b.md", "# B\n")]), index_path=path)
     assert index.refresh().added == ("a.md", "b.md")
     assert index.search("apple")[0].chunk.text == "A \ufffd\n\napple \U0001f34e"
+
+
+def test_chunk_heading_body_and_lines():
+    index = Index(TextSource({"a.md": "Intro.\n\n# Cards\n\n## Limits\n\nOne.\nTwo.\n"}))
+    shown = [(c.heading, c.body, c.lines) for c in index.chunks()]
+    assert shown == [("a.md", "Intro.", "1"), ("Cards > Limits", "One.\nTwo.", "7-8")]
