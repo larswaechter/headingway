@@ -18,10 +18,20 @@ CI runs the same checks on Python 3.10 to 3.14, so don't use syntax newer than 3
 - `benchmarks/questions.py benchmarks/kalvesta` and `benchmarks/needle.py` measure retrieval. Vector and hybrid runs need a local Ollama with `bge-m3` (`--embedder bge-m3`).
 - Tune settings with `--split dev`; run `--split test` once to confirm, never to choose.
 - Record results that drive a decision in `DESIGN.md`.
+- Ask before any run that costs money (OpenAI, TypeSafe, Claude), with an estimate of price and time.
+- Put the date and commit directly below each published table; the home page and `README.md` link to the benchmarks page instead. See `.claude/skills/benchmark/SKILL.md`.
+
+## Docs
+
+- The public docs are `README.md` and `docs/`. Follow the writing rules in `.claude/skills/docs-review/SKILL.md`.
+- Never mention `DESIGN.md` or name a personal computer there.
+- When a setting or default changes, update its guide, `docs/guides/tuning.md` and `DESIGN.md`.
+- A new page needs a line in both the nav and the `llmstxt` section of `zensical.toml`.
 
 ## Rules
 
 - Never download models (`ollama pull`, Hugging Face): ask the user to run it.
+- Commit or push only when asked. "Commit" does not include pushing.
 - Stage only the files you changed; never `git add -A` or `git add .`.
 - No new runtime dependencies without discussing them first. Optional extras (`local`, `fast`) are the place for heavy ones.
 - API conventions: async methods have an `a` prefix (`search` / `asearch`), settings are keyword arguments, `Index` and `Assistant` stay separate.
