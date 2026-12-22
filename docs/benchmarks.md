@@ -30,7 +30,7 @@ Recall@5 / MRR with `bge-m3` through Ollama:
 | Needle, same wording as the docs | **1.00** | 0.89 | **1.00** |
 | Needle, different wording | 0.39 | **0.61** | 0.58 |
 
-Hybrid is the default: it is the best on FastAPI, The Turing Way and the larger needle set, and it keeps exact matches that vector search alone loses as folders grow. On [real support questions](#real-support-questions), it was level with vector search.
+Hybrid is the default: it is the best on FastAPI, The Turing Way and the larger needle set, and it keeps exact matches that vector search alone loses as folders grow. On [real support questions](#real-support-questions), it was level with vector search with two embedders, and vector search ranked better with the third.
 
 ### Real support questions
 
@@ -40,14 +40,17 @@ WixQA, recall@5 / MRR:
 |---|---|:---:|:---:|:---:|
 | All (400) | `bge-m3` | 0.38 / 0.29 | 0.57 / **0.44** | **0.58** / 0.42 |
 | | `text-embedding-3-small` | 0.38 / 0.29 | **0.65** / **0.52** | **0.65** / 0.51 |
+| | `text-embedding-3-large` | 0.38 / 0.29 | **0.69** / **0.56** | 0.68 / 0.52 |
 | From support tickets (200) | `bge-m3` | 0.41 / 0.33 | 0.62 / **0.48** | **0.63** / 0.47 |
 | | `text-embedding-3-small` | 0.41 / 0.33 | 0.67 / **0.58** | **0.69** / 0.57 |
+| | `text-embedding-3-large` | 0.41 / 0.33 | **0.71** / **0.59** | 0.70 / 0.55 |
 | From support chats (200) | `bge-m3` | 0.34 / 0.24 | 0.53 / **0.40** | **0.54** / 0.36 |
 | | `text-embedding-3-small` | 0.34 / 0.24 | **0.62** / **0.47** | **0.62** / 0.45 |
+| | `text-embedding-3-large` | 0.34 / 0.24 | **0.67** / **0.52** | **0.67** / 0.49 |
 
 - **An embedder matters most here.** Users rarely use the words of the docs, so keyword search alone finds far fewer articles.
-- **Hybrid or vector?** With both embedders, the differences between them are within chance, so try both on your own docs.
-- **Weighted score fusion or RRF?** The default ranked better than [reciprocal rank fusion](guides/search.md#reciprocal-rank-fusion) with both embedders: 0.58 / 0.42 against 0.57 / 0.38 with `bge-m3`, and 0.65 / 0.51 against 0.59 / 0.45 with `text-embedding-3-small`.
+- **Hybrid or vector?** With `text-embedding-3-large`, vector search ranked better, beyond chance, and found about as many articles. With the other two embedders, the differences are within chance. If you use a strong embedder, try `search_mode="vector"` on your own docs too.
+- **Weighted score fusion or RRF?** The default ranked better than [reciprocal rank fusion](guides/search.md#reciprocal-rank-fusion) with all three embedders: 0.58 / 0.42 against 0.57 / 0.38 with `bge-m3`, 0.65 / 0.51 against 0.59 / 0.45 with `text-embedding-3-small`, and 0.68 / 0.52 against 0.61 / 0.44 with `text-embedding-3-large`.
 - **Don't compare these numbers with the table above.** WixQA names the right articles, not the passage: a result counts when it comes from one of them, and other articles that answer the question count as misses.
 
 [How it was measured](https://github.com/larswaechter/marksift/tree/main/benchmarks/wixqa), with the script that downloads the articles and converts them to markdown.

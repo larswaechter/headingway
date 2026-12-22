@@ -7,7 +7,7 @@ python benchmarks/wixqa/fetch.py  # downloads about 54 MB and converts the artic
 python benchmarks/wixqa/evaluate.py --embedder bge-m3 --index wixqa.sqlite
 ```
 
-Embedding the 32,761 chunks takes a while with a local model, depending on the hardware. With `--index`, later runs reuse them. For OpenAI's models, add `--embedder-url https://api.openai.com/v1`; `text-embedding-3-small` costs about $0.08 (about 4 million tokens). Without `--embedder`, only keyword search is measured.
+Embedding the 32,761 chunks takes a while with a local model, depending on the hardware. With `--index`, later runs reuse them. For OpenAI's models, add `--embedder-url https://api.openai.com/v1`; `text-embedding-3-small` costs about $0.08 and `text-embedding-3-large` about $0.54 (about 4 million tokens, December 2026 prices). Without `--embedder`, only keyword search is measured.
 
 ## Questions
 
@@ -40,7 +40,19 @@ With `text-embedding-3-small`:
 | Tickets (200) | 0.41 / 0.33 | 0.67 / **0.58** | **0.69** / 0.57 | 0.62 / 0.48 |
 | Chats (200) | 0.34 / 0.24 | **0.62** / **0.47** | **0.62** / 0.45 | 0.57 / 0.42 |
 
-Over all questions, with 95% bootstrap intervals: hybrid search is clearly better than keyword search, and its differences to vector search are within chance. It ranks better than reciprocal rank fusion with both embedders. It also finds more articles with `text-embedding-3-small`, and about as many with `bge-m3`.
+With `text-embedding-3-large`:
+
+| Questions | Keyword | Vector | Hybrid | Hybrid, `--fusion rrf` |
+|---|:---:|:---:|:---:|:---:|
+| All (400) | 0.38 / 0.29 | **0.69** / **0.56** | 0.68 / 0.52 | 0.61 / 0.44 |
+| Tickets (200) | 0.41 / 0.33 | **0.71** / **0.59** | 0.70 / 0.55 | 0.63 / 0.49 |
+| Chats (200) | 0.34 / 0.24 | **0.67** / **0.52** | **0.67** / 0.49 | 0.58 / 0.39 |
+
+Over all questions, with 95% bootstrap intervals:
+
+- **Keyword search:** hybrid search is clearly better with every embedder.
+- **Vector search:** ranks better than hybrid search with `text-embedding-3-large` and finds about as many articles. With the other two embedders, the differences are within chance.
+- **Reciprocal rank fusion:** the default ranks better with every embedder. It also finds more articles with the two OpenAI models, and about as many with `bge-m3`.
 
 ## License
 
