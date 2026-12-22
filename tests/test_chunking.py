@@ -258,6 +258,24 @@ def test_html_comments_are_left_out():
     assert "before" in lines[last.start_line - 1]  # line numbers still match the file
 
 
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [
+        ("```\n<!-- a -->\n```\n\nText", True),
+        ("```\n<!-- a -->\nnever closed", True),
+        ("Text\n\n    <!-- a -->", True),
+        ("Text\n\n\t<!-- a -->", True),
+        ("- ~~~\n  <!-- a -->\n  ~~~", True),
+        ("<!-- a -->\n\n```\ncode\n```", False),
+        ("Text\n    <!-- a -->", False),  # an indented line continues the paragraph
+        ("<!-- a\n``` --> `b`", False),  # a backtick after it: not a fence
+    ],
+)
+def test_comments_stay_only_in_code(text, kept):
+    chunks = chunk(text).chunks
+    assert any("<!--" in c.text for c in chunks) == kept
+
+
 def test_many_unclosed_comments_are_fast():
     started = time.perf_counter()
     chunk("# A\n\n<!-- closed -->\n\n" + "<!-- x\n" * 20000)

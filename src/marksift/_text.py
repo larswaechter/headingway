@@ -14,6 +14,8 @@ _CODE_OR_COMMENT = re.compile(
     r"(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)(?P=ticks)(?!`)"
     r"|(?P<comment><!--[\s\S]*?-->)"
 )
+# Every code block has one of these: a fence, or an indentation of four columns.
+_MAYBE_CODE = re.compile(r"```|~~~| {4}|\t")
 
 
 def split_lines(text: str) -> list[str]:
@@ -59,10 +61,14 @@ def without_comments(lines: list[str], start: int = 0) -> list[str]:
     text = "\n".join(lines[start:])
     if "<!--" not in text or "-->" not in text:
         return lines
+    # The lines after the last comment do not decide whether an earlier one is code.
+    end = text.find("\n", text.rfind("-->"))
+    text = text if end < 0 else text[:end]
     code: set[int] = set()
-    for token in _BLOCKS.parse(text):
-        if token.type in ("fence", "code_block") and token.map:
-            code.update(range(start + token.map[0], start + token.map[1]))
+    if _MAYBE_CODE.search(text):
+        for token in _BLOCKS.parse(text):
+            if token.type in ("fence", "code_block") and token.map:
+                code.update(range(start + token.map[0], start + token.map[1]))
     result = lines[:start]
     prose: list[str] = []
     for number in range(start, len(lines)):
