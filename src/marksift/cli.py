@@ -13,6 +13,8 @@ from typing import TextIO
 
 from . import __version__
 from .embeddings import EmbeddingError, OpenAICompatibleEmbedder
+from .evaluation import RetrievalReport, evaluate_retrieval, load_cases
+from .evaluation.metrics import _normalize
 from .filters import Filter
 from .index import Index
 from .models import Chunk
@@ -122,6 +124,26 @@ def _parser() -> argparse.ArgumentParser:
     )
     search.add_argument("--full", action="store_true", help="show full chunk text")
     search.set_defaults(handler=_search)
+
+    evaluate = commands.add_parser(
+        "eval", parents=[common], help="measure how often search finds the answers to questions"
+    )
+    evaluate.add_argument("questions", help="YAML or JSON file with questions and evidence")
+    evaluate.add_argument(
+        "-k", type=int, default=5, metavar="N", help="results per question (default 5)"
+    )
+    evaluate.add_argument(
+        "--mode",
+        choices=["keyword", "vector", "hybrid"],
+        help="measure only this mode (default: all three with --embedder)",
+    )
+    evaluate.add_argument(
+        "--by", action="append", metavar="LABEL", help="also split by this label (repeatable)"
+    )
+    evaluate.add_argument(
+        "--failures", action="store_true", help="list the questions whose evidence was not found"
+    )
+    evaluate.set_defaults(handler=_eval)
 
     mcp = commands.add_parser(
         "mcp",
@@ -252,6 +274,70 @@ def _search(args: argparse.Namespace, out: TextIO) -> int:
         print(f"{result.rank}. {result.score:.3f}  {chunk.id}  lines {_lines(chunk)}", file=out)
         _print_body(chunk, out, full=args.full)
     return 0
+
+
+def _eval(args: argparse.Namespace, out: TextIO) -> int:
+    cases = load_cases(args.questions)
+    scored = sum(bool(case.evidence) for case in cases)
+    if not scored:
+        raise ValueError(f"{args.questions}: no question has evidence, so nothing can be scored")
+    index = _index(args)
+    if args.mode:
+        modes = [args.mode]
+    else:
+        modes = ["keyword", "vector", "hybrid"] if index.embedder else ["keyword"]
+    reports = {m: evaluate_retrieval(index, cases, k=args.k, mode=m) for m in modes}
+
+    unscored = f", {len(cases) - scored} without evidence not scored" if scored < len(cases) else ""
+    print(f"{len(index.chunks())} chunks, {len(cases)} questions{unscored}", file=out)
+    print(file=out)
+    _print_scores(reports, args.k, args.by or [], out)
+    if args.failures:
+        _print_failures(reports[modes[-1]], modes[-1], out)
+
+    # A typo in the evidence looks like a failed search, so always point it out.
+    texts = [_normalize(chunk.text) for chunk in index.chunks()]
+    failed = dict.fromkeys(r.case for report in reports.values() for r in report.failures())
+    for case in failed:
+        for evidence in case.evidence:
+            if not any(_normalize(evidence) in text for text in texts):
+                print(
+                    f"marksift: warning: question {case.id}: no chunk contains the "
+                    f"evidence {evidence!r}, so no search can find it",
+                    file=sys.stderr,
+                )
+    return 0
+
+
+def _print_scores(
+    reports: dict[str, RetrievalReport], k: int, labels: Sequence[str], out: TextIO
+) -> None:
+    """recall@k / MRR with one column per search mode, overall and by label."""
+    rows = [("all", list(reports.values()))]
+    for label in labels:
+        split = [report.by(label) for report in reports.values()]
+        values = [v for v, part in split[0].items() if v is not None and part.scored]
+        if not values:
+            raise ValueError(f"No scored question has the label {label!r}")
+        rows += [(f"{label}: {value}", [parts[value] for parts in split]) for value in values]
+    title = f"recall@{k} / MRR"
+    width = max(len(title), *(len(name) for name, _ in rows))
+    print(f"{title:<{width}}  questions" + "".join(f"  {m:>11}" for m in reports), file=out)
+    for name, row in rows:
+        cells = "".join(f"  {r.recall_at_k:.2f} / {r.mrr:.2f}" for r in row)
+        print(f"{name:<{width}}  {len(row[0].scored):>9}{cells}", file=out)
+
+
+def _print_failures(report: RetrievalReport, mode: str, out: TextIO) -> None:
+    failures = report.failures()
+    print(f"\nNot found by {mode} search: {len(failures)}", file=out)
+    for result in failures:
+        print(f"\n{result.case.id}: {result.case.question}", file=out)
+        for evidence, found in zip(result.case.evidence, result.found, strict=True):
+            if not found:
+                print(f"  missing  {evidence}", file=out)
+        top = ", ".join(r.chunk.section_id for r in result.results[:3]) or "nothing"
+        print(f"  found    {top}", file=out)
 
 
 def _mcp(args: argparse.Namespace, out: TextIO) -> int:

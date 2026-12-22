@@ -141,7 +141,7 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 | The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.92** |
 | Needle test, 100 files                  |  0.58   |   0.62   | **0.68** |
 
-Measure your own docs with `marksift.evaluation`, find unanswered questions with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
+Measure your own docs with `marksift eval`, find unanswered questions with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
 
 ## 🧑‍💻 Development
 

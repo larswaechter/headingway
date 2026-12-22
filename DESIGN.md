@@ -586,6 +586,8 @@ Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Pyt
 
 Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality and comparisons with other libraries follow once the `Assistant` exists.
 
+`marksift eval PATH QUESTIONS` brings the retrieval metrics to the command line, with all search modes side by side. It warns about evidence that is in no chunk: a typo there would look like a failed search. It has no pass mark; the exit code is 0 whatever the scores are.
+
 ### Corpora
 
 - **Real markdown docs** whose license allows reuse (for example Kubernetes or FastAPI docs). Check each license before adding anything to the repository.

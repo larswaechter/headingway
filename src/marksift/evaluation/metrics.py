@@ -162,7 +162,10 @@ def evaluate_retrieval(
 def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
     """Load cases from a YAML or JSON file: a list of mappings with ``question``,
     ``evidence`` (text or list), and optional ``id``, ``filters`` and ``labels``."""
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    try:
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{path}: not valid YAML or JSON: {exc}") from exc
     if not isinstance(data, list):
         raise ValueError(f"{path}: expected a list of cases")
     cases = []
@@ -172,10 +175,15 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
         unknown = set(item) - {"question", "evidence", "id", "filters", "labels"}
         if unknown:
             raise ValueError(f"{path}: case {i} has unknown keys {sorted(unknown)}")
+        evidence = item.get("evidence")
+        if evidence is None:
+            evidence = []
+        elif not isinstance(evidence, list):
+            evidence = [evidence]
         cases.append(
             RetrievalCase(
                 question=str(item["question"]),
-                evidence=item.get("evidence") or (),
+                evidence=tuple(str(e) for e in evidence if e != ""),  # YAML reads 2017 as a number
                 id=str(item.get("id", i)),
                 filters=item.get("filters"),
                 labels=dict(item.get("labels") or {}),

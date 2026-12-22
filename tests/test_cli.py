@@ -154,3 +154,92 @@ def test_locked_index_file_is_an_error_without_traceback(
     finally:
         other.close()
     assert code == 2 and "docs.sqlite" in err and "locked" in err
+
+
+QUESTIONS = """\
+- id: settings
+  question: Where do I change card settings?
+  evidence: Change settings in the app
+  labels: {kind: lookup}
+- id: limit
+  question: What does ERR_402 mean?
+  evidence: [the limit was reached, 402]
+  labels: {kind: code}
+- id: hidden
+  question: profile settings
+  evidence: [under your profile, no such text]
+  labels: {kind: lookup}
+- id: unanswerable
+  question: Who is the CEO?
+"""
+
+
+@pytest.fixture
+def questions(tmp_path_factory):
+    file = tmp_path_factory.mktemp("eval") / "questions.yaml"
+    file.write_text(QUESTIONS, encoding="utf-8")
+    return file
+
+
+def test_eval_scores_and_splits_by_label(docs, questions, capsys):
+    code, out, err = run(capsys, "eval", docs, questions, "--by", "kind")
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[0].endswith("4 questions, 1 without evidence not scored")
+    assert lines[2].split() == ["recall@5", "/", "MRR", "questions", "keyword"]
+    assert lines[3].split() == ["all", "3", "0.83", "/", "1.00"]
+    assert lines[4].split() == ["kind:", "lookup", "2", "0.75", "/", "1.00"]
+    assert lines[5].split() == ["kind:", "code", "1", "1.00", "/", "1.00"]
+    assert "Not found" not in out
+    # evidence that no search can find is a mistake in the questions
+    assert "question hidden" in err and "'no such text'" in err and err.count("warning") == 1
+
+
+def test_eval_lists_failures(docs, questions, capsys):
+    code, out, _ = run(capsys, "eval", docs, questions, "--failures")
+    assert code == 0 and "Not found by keyword search: 1" in out
+    assert "hidden: profile settings\n  missing  no such text\n  found    faq.md#faq" in out
+
+
+def test_eval_compares_all_modes_with_an_embedder(docs, questions, capsys, monkeypatch):
+    import marksift.cli
+
+    class Embedder:
+        identifier = "fake"
+        max_input_tokens = None
+
+        def __init__(self, model, **options):
+            pass
+
+        def embed_documents(self, texts):
+            return [self.embed_query(t) for t in texts]
+
+        def embed_query(self, text):
+            return [1.0, float("ERR_402" in text)]
+
+    monkeypatch.setattr(marksift.cli, "OpenAICompatibleEmbedder", Embedder)
+    _, out, _ = run(capsys, "eval", docs, questions, "--embedder", "m")
+    assert out.splitlines()[2].split()[-3:] == ["keyword", "vector", "hybrid"]
+    _, out, _ = run(capsys, "eval", docs, questions, "--embedder", "m", "--mode", "hybrid")
+    assert out.splitlines()[2].split()[-2:] == ["questions", "hybrid"]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("- question: [", "not valid YAML or JSON"),
+        ("question: x", "expected a list"),
+        ("- question: x", "no question has evidence"),
+        ("- {question: x, evidence: y, filters: {a: {bad: 1}}}", "Unknown filter operator"),
+    ],
+)
+def test_eval_reports_mistakes_in_the_questions(docs, questions, capsys, text, message):
+    questions.write_text(text)
+    code, _, err = run(capsys, "eval", docs, questions)
+    assert code == 2 and message in err
+
+
+def test_eval_with_an_unknown_label_or_missing_file(docs, questions, capsys):
+    code, _, err = run(capsys, "eval", docs, questions, "--by", "topic")
+    assert code == 2 and "'topic'" in err
+    assert run(capsys, "eval", docs, docs / "none.yaml")[0] == 2

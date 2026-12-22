@@ -1,6 +1,6 @@
 # Measuring quality
 
-Before you trust marksift with your docs, measure it on them. `marksift.evaluation` scores retrieval against a list of questions, without a model or a judge.
+Before you trust marksift with your docs, measure it on them: write down some questions with the text that answers them, and `marksift eval` counts how often search finds it. No language model is needed.
 
 ## Questions
 
@@ -29,6 +29,24 @@ Write questions in YAML or JSON. Each has **evidence**: a short piece of text a 
 - `labels` are free-form; reports can be split by any of them.
 
 ## Running it
+
+```sh
+marksift eval docs questions.yaml --embedder bge-m3 --by kind
+```
+
+```text
+79 chunks, 99 questions, 8 without evidence not scored
+
+recall@5 / MRR        questions      keyword       vector       hybrid
+all                          91  0.71 / 0.63  0.98 / 0.88  0.95 / 0.87
+kind: lookup                 19  1.00 / 0.93  1.00 / 0.97  1.00 / 0.97
+kind: paraphrase             24  0.46 / 0.30  0.96 / 0.81  0.88 / 0.77
+...
+```
+
+This is our own test set, Kalvesta, shortened. Without `--embedder`, only keyword search is measured. Add `--failures` to list the questions whose evidence was not found, with the sections search returned instead. If the evidence is in no chunk at all, usually because of a typo, the command warns you. Use the same embedder, chunk and reranker settings as your app; see the [CLI reference](../reference/cli.md#marksift-eval).
+
+### From Python
 
 ```python
 from marksift import Index, OpenAICompatibleEmbedder

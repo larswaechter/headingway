@@ -1,11 +1,12 @@
 # CLI
 
-The `marksift` command inspects and searches a folder or file, and serves it over MCP. None of the commands needs a language model.
+The `marksift` command inspects and searches a folder or file, measures search quality, and serves it over MCP. None of the commands needs a language model.
 
 ```sh
 marksift info PATH                 # documents, chunks and metadata in the index
 marksift chunks PATH               # list the stored chunks
 marksift search PATH QUERY         # show what a query finds, with scores
+marksift eval PATH QUESTIONS       # measure how often search finds the answers
 marksift mcp PATH                  # serve search, outline and read to MCP clients
 ```
 
@@ -52,6 +53,19 @@ Counts of documents, sections, chunks and tokens, the store and embedder, files 
 | `--full` | Show the full chunk text |
 
 Quote phrases for exact matches: `marksift search docs '"ERR_402"'`.
+
+## `marksift eval`
+
+`QUESTIONS` is a YAML or JSON file with questions and the text that answers them, as described in [Measuring quality](../guides/evaluation.md). The command prints recall@k and MRR, with an embedder for keyword, vector and hybrid search side by side.
+
+| Option | Meaning |
+|---|---|
+| `-k N` | Results per question (default 5) |
+| `--mode MODE` | Measure only `keyword`, `vector` or `hybrid` |
+| `--by LABEL` | Also split the results by this label (repeatable) |
+| `--failures` | List the questions whose evidence was not found, by the measured mode or, with several, by hybrid search |
+
+It warns on stderr about evidence that is in no chunk, usually a typo in the questions. The exit code is 0 whatever the scores are.
 
 ## `marksift mcp`
 
