@@ -17,7 +17,7 @@ nav = [
   { "Getting started" = "getting-started.md" },
   { "How it works" = "how-it-works.md" },
   { "Examples" = "examples.md" },
-  { "Index your docs" = [
+  { "Index and search" = [
     "guides/sources.md",
     "guides/search.md",
     "guides/reranking.md",

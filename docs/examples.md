@@ -22,7 +22,7 @@ Each example's README lists its options and what to expect.
 
 More code to copy:
 
-- [A complete loop](guides/model-loop.md#a-complete-loop) for OpenAI, Ollama and Anthropic
-- [A FastAPI backend](guides/web-app.md#example-with-fastapi) with per-user filters and background refreshes
-- [Pydantic AI and LangChain](guides/frameworks.md) with marksift's tools
+- [Complete examples](guides/model-loop.md#complete-examples) for OpenAI, Ollama and Anthropic
+- [A FastAPI backend](guides/web-app.md#fastapi-example) with per-user filters and background refreshes
+- [Agent frameworks](guides/frameworks.md): Pydantic AI and LangChain with marksift's tools
 - [Checking citations and linking them](guides/citations.md) to your docs site

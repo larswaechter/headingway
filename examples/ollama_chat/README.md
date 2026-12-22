@@ -56,7 +56,7 @@ Each `->` line is a tool call the model made. The reference in square brackets i
 | `--base-url` | `http://localhost:11434/v1` | OpenAI-compatible server for both models |
 | `--max-steps` | `6` | Model calls per question. The last one gets no tools, so the model has to answer |
 | `--max-searches` | `5` | Searches per question |
-| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preloading the first results](https://larswaechter.github.io/marksift/guides/model-loop/#preloading-the-first-results) |
+| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preload the first results](https://larswaechter.github.io/marksift/guides/model-loop/#preload-the-first-results) |
 | `--no-outline` | off | Offer only the `search` and `read` tools |
 | `-v`, `--verbose` | off | Print what each tool returned |
 

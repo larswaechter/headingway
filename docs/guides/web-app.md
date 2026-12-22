@@ -8,7 +8,7 @@ How to run marksift inside a backend that answers many users at once: one index 
 - **Create a session for every question.** It is cheap, and it holds that user's filters and limits.
 - **Searches and tool calls on one index are safe to run at the same time**, from threads or with the `a`-prefixed async methods.
 
-## Example with FastAPI
+## FastAPI example
 
 ```python
 import asyncio
@@ -100,7 +100,7 @@ What it shows:
 
 To check the citations in the answer and link them to your docs site, see [Citations](citations.md).
 
-## Keeping the index up to date
+## Keep the index up to date
 
 There is no file watcher. Call `refresh()` when the content changes:
 
@@ -109,7 +109,7 @@ There is no file watcher. Call `refresh()` when the content changes:
 
 Searches keep answering from the current index while a refresh embeds new chunks; the new content appears when the refresh finishes. If a refresh fails, for example because the embedder is unreachable, the index stays as it was. Within one process, refreshes wait for each other.
 
-## Index files and several processes
+## Multiple processes
 
 - **One process should write to an index file at a time.** With several worker processes (for example `uvicorn --workers 4`), give each worker its own index file, or build the file once in your deploy step and give each worker a copy.
 
@@ -134,16 +134,16 @@ Searches keep answering from the current index while a refresh embeds new chunks
 
     Each worker then refreshes by itself, and embeds later changes itself.
 
-- **Each process holds its own copy of the index in memory**, about 50 bytes per token of docs, plus 4 bytes per embedding dimension for each chunk. See [Benchmarks](../benchmarks.md#real-documentation).
+- **Each process holds its own copy of the index in memory**, about 50 bytes per token of docs, plus 4 bytes per embedding dimension for each chunk. See [Benchmarks](../benchmarks.md#indexing-speed-and-memory).
 - `with Index(...) as index:` or `index.close()` releases the index file when you are done, for example in tests.
 
-## Upgrading marksift
+## Upgrade marksift
 
 A new version may split documents differently. The index file is then rebuilt on the first refresh, which embeds all your docs again. With a hosted embedder that costs money, and with large docs it takes time, so build the file in your deploy step rather than when the app starts. The same happens when you change the embedder or the chunk settings.
 
-## Watching it in production
+## Monitoring
 
 - **Read [Security](security.md)** before users outside your team get access.
-- **Watch for `fallback`** in the tool call steps: it means the embedder failed and the search used keywords only. See [Spotting an embedder outage](observability.md#spotting-an-embedder-outage).
+- **Watch for `fallback`** in the tool call steps: it means the embedder failed and the search used keywords only. See [Detect embedder outages](observability.md#detect-embedder-outages).
 - Register hooks with `index.on_event()` to log every search and tool call, or send them to OpenTelemetry. See [Observability](observability.md).
 - A [search log](observability.md#search-log) collects the questions your docs answer badly, so you know which pages to improve.

@@ -25,7 +25,7 @@ All commands accept these:
 | `--embedder MODEL` | Embedding model for vector and hybrid search, e.g. `bge-m3` in Ollama |
 | `--embedder-url URL` | OpenAI-compatible server for `--embedder`: a URL, or `openai` or `ollama` (default: Ollama on this machine). `openai` reads the key from `OPENAI_API_KEY`, which is not sent to any other server |
 | `--embedder-key-env NAME` | Environment variable with the API key for `--embedder-url`, for other servers that need one. Pass the variable's name, not the key |
-| `--fusion FUSION` | How hybrid search combines keywords and vectors: `score` (weighted score fusion, default and recommended) or `rrf` (reciprocal rank fusion). See [How hybrid scores](../guides/search.md#how-hybrid-scores) |
+| `--fusion FUSION` | How hybrid search combines keywords and vectors: `score` (weighted score fusion, default and recommended) or `rrf` (reciprocal rank fusion). See [Hybrid scoring](../guides/search.md#hybrid-scoring) |
 | `--keyword-weight W` | Weight of keyword matches in hybrid search (default 0.3, with `rrf` 1) |
 | `--reranker MODEL` | Rerank results with this cross-encoder, e.g. `BAAI/bge-reranker-v2-m3` (needs the `local` extra) |
 
@@ -57,7 +57,7 @@ Quote phrases for exact matches: `marksift search docs '"ERR_402"'`.
 
 ## `marksift eval`
 
-`QUESTIONS` is a YAML or JSON file with questions and the text that answers them, as described in [Measuring quality](../guides/evaluation.md). The command prints recall@k and MRR, with an embedder for keyword, vector and hybrid search side by side.
+`QUESTIONS` is a YAML or JSON file with questions and the text that answers them, as described in [Evaluation](../guides/evaluation.md). The command prints recall@k and MRR, with an embedder for keyword, vector and hybrid search side by side.
 
 | Option | Meaning |
 |---|---|

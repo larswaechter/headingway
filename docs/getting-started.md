@@ -21,7 +21,7 @@ The core has two dependencies, `markdown-it-py` and `PyYAML`. Optional extras ad
 pip install "marksift[local,mcp] @ git+https://github.com/larswaechter/marksift.git"
 ```
 
-## Your first search
+## Run your first search
 
 Point an `Index` at a folder of markdown files. Without an embedder, marksift uses keyword search (BM25), so no model is needed:
 
@@ -67,7 +67,7 @@ index = Index("path/to/docs", embedder=embedder, index_path="docs.sqlite")
 
 Later starts load the file in a fraction of a second, and `index.refresh()` only processes files that changed.
 
-## Give the model the tools
+## Connect your model
 
 The main way to use marksift is to hand its tools to the model your app already calls:
 

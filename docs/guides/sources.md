@@ -1,4 +1,4 @@
-# Sources and refreshing
+# Sources and chunking
 
 ## Folders and files
 
@@ -52,7 +52,7 @@ Frontmatter in the text works too; metadata you pass wins over frontmatter with 
 
 `TextSource` keeps the texts it was given, so `refresh()` finds nothing new in it. For content that changes while your app runs, write your own source, which loads the current content on every refresh.
 
-## Your own source
+## Custom sources
 
 Anything with a `documents()` method that yields `Document` objects is a source. Yield a `SkippedDocument` for content that cannot be loaded, so it is reported instead of failing the whole index:
 
@@ -82,7 +82,7 @@ class HelpCenterSource:
 - Names must be unique within the source.
 - Frontmatter in the text is read here too; metadata you set wins over frontmatter with the same key. Leaving a field out of `metadata` does not remove it: set another value, or remove it from the text.
 
-## Refreshing
+## Refresh the index
 
 The index loads its sources on first use. Call `refresh()` after documents change:
 
@@ -110,7 +110,7 @@ Files that are not valid UTF-8 or cannot be read are skipped and listed in `repo
 
 Changing them rebuilds the index on the next refresh.
 
-### Counting tokens
+### Token counting
 
 Chunk sizes and token budgets use `estimate_tokens()`, about four characters per token. That is close enough for sizing. Where the exact count matters, for example to stay within an embedding model's input limit, pass your model's tokenizer:
 
@@ -129,7 +129,7 @@ index = Index("docs", count_tokens=count_tokens)
 
 Use a named function: the index notices a different counter by its name, so swapping one lambda for another does not rebuild it.
 
-## Your own chunker
+## Custom chunkers
 
 A chunker turns a `Document` into a `ChunkResult`: its sections (the heading tree) and its chunks. Writing one from scratch is rarely needed; wrapping `MarkdownChunker` covers most cases. This one drops chunks that only hold a template placeholder, such as MDN's `{{Compat}}`:
 

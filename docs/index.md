@@ -34,7 +34,7 @@ marksift provides those tools for markdown docs: `search`, `outline` and `read`.
 - **Light:** two dependencies, in memory or one SQLite file.
 - **Measurable:** retrieval metrics, a search log for questions your docs answer badly, and OpenTelemetry tracing.
 
-## A first look
+## Quick start
 
 ```python
 from marksift import Index
@@ -55,7 +55,7 @@ result = session.execute("search", {"query": "reset the hub"})
 print(result.content)
 ```
 
-## Where to go next
+## Next steps
 
 <div class="grid cards" markdown>
 

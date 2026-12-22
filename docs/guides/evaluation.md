@@ -1,8 +1,8 @@
-# Measuring quality
+# Evaluation
 
 Before you trust marksift with your docs, measure it on them: write down some questions with the text that answers them, and `marksift eval` counts how often search finds it. No language model is needed.
 
-## Questions
+## Write questions
 
 Write questions in YAML or JSON. Each has **evidence**: a short piece of text a good result must contain.
 
@@ -28,11 +28,11 @@ Write questions in YAML or JSON. Each has **evidence**: a short piece of text a 
 - Questions without evidence (unanswerable, or hidden by `filters`) are listed but not scored.
 - `labels` are free-form; reports can be split by any of them.
 
-### Where to get questions
+### Collect questions
 
 1. **Start with 30 to 50 real questions,** from support tickets, search logs or what people ask your colleagues.
 2. **No users yet?** Ask two or three people who would use the app to write ten questions each, without looking at the docs. Then mark the text that answers each one.
-3. **Treat [generated questions](#generating-questions) as a draft.** A model that writes a question from a passage often makes it easy to find that passage again, so edit them and don't rely on their score alone.
+3. **Treat [generated questions](#generate-questions) as a draft.** A model that writes a question from a passage often makes it easy to find that passage again, so edit them and don't rely on their score alone.
 4. **Have someone who knows the docs check each question.** Does the marked text really answer it, and does another page answer it too?
 5. **Keep adding to the set.** When search misses something in real use, add that question. The [search log](observability.md#search-log) lists the weakest searches.
 
@@ -46,7 +46,7 @@ Cover the types of questions your users ask, for example:
 
 Give each type its own label, so `--by` shows where search is weak.
 
-## Running it
+## Run the evaluation
 
 ```sh
 marksift eval docs questions.yaml --embedder bge-m3 --by kind
@@ -64,7 +64,7 @@ kind: paraphrase             24  0.46 / 0.30  0.96 / 0.81  0.88 / 0.77
 
 This is our own test set, Kalvesta, shortened. Without `--embedder`, only keyword search is measured. Add `--failures` to list the questions whose evidence was not found, with the sections search returned instead. If no chunk the question may find contains the evidence, usually because of a typo, the command warns you. Use the same embedder, chunk and reranker settings as your app; see the [CLI reference](../reference/cli.md#marksift-eval).
 
-### In CI
+### Run in CI
 
 With `--min-recall`, the command exits with 1 when recall is too low, so a CI run fails when a change to your docs or settings makes search worse:
 
@@ -74,7 +74,7 @@ marksift eval docs questions.yaml --min-recall 0.9
 
 The limit applies to hybrid search if you pass an embedder, otherwise to keyword search; `--mode` picks another one. Set it a little below your current score.
 
-### From Python
+### Run from Python
 
 ```python
 from marksift import Index, OpenAICompatibleEmbedder
@@ -106,7 +106,7 @@ for result in report.failures():
 
 Recall says whether search brings the facts within the model's reach; MRR matters when only the top results fit the prompt.
 
-## Questions your docs cannot answer
+## Unanswerable questions
 
 `marksift eval` measures search only. Whether your app says "the docs don't cover this" instead of guessing depends on the model, so test it with your own [model loop](model-loop.md):
 
@@ -114,9 +114,9 @@ Recall says whether search brings the facts within the model's reach; MRR matter
 2. **Ask your app, and read the answers.** A good answer says that the docs don't cover it. The [citation check](citations.md) doesn't replace reading them: a wrong answer can cite a real source.
 3. **If the model guesses,** check your instructions first. `DEFAULT_INSTRUCTIONS` tells the model to say when the docs don't contain the answer; keep that sentence if you write your own.
 
-Our own 30 questions are in [`unanswerable.yaml`](https://github.com/larswaechter/marksift/blob/main/benchmarks/kalvesta/unanswerable.yaml), and the results on the [benchmarks page](../benchmarks.md#questions-without-an-answer).
+Our own 30 questions are in [`unanswerable.yaml`](https://github.com/larswaechter/marksift/blob/main/benchmarks/kalvesta/unanswerable.yaml), and the results on the [benchmarks page](../benchmarks.md#unanswerable-questions).
 
-## Generating questions
+## Generate questions
 
 Writing 50 good questions by hand takes a while. The repository's [`benchmarks/generate_questions.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks) generates them from your docs, following the [Hugging Face RAG evaluation cookbook](https://huggingface.co/learn/cookbook/rag_evaluation): a model writes a question and copies the evidence from a sampled chunk, a critic rates groundedness, relevance and whether the question stands on its own, and only questions rated 4 or higher on all three are kept.
 
@@ -134,9 +134,9 @@ python benchmarks/generate_questions.py docs --out questions.yaml -n 150
 - By default the same model writes and rates the questions. Pass `--critic-model` to have another model on the same server rate them.
 - An interrupted run resumes where it stopped. Rejected candidates are written to `--rejected` with the reason, so the filter can be checked.
 
-Read and edit the generated questions before trusting the numbers, and mix them with [questions from real people](#where-to-get-questions).
+Read and edit the generated questions before trusting the numbers, and mix them with [questions from real people](#collect-questions).
 
-## Comparing settings
+## Compare settings
 
 [`benchmarks/questions.py`](https://github.com/larswaechter/marksift/tree/main/benchmarks) runs a question set against keyword, vector and hybrid search side by side, for a folder with `docs/` and `questions.yaml`:
 
@@ -146,6 +146,8 @@ python benchmarks/questions.py my-corpus --embedder bge-m3 --reranker BAAI/bge-r
 ```
 
 `--by LABEL` splits the results, `--split dev` or `test` uses a fixed two thirds or one third of the questions, `--failures` lists the missed ones, and `--reranker` adds a reranked column.
+
+**Tune settings only on `--split dev`,** and check the held-back third once at the end with `--split test`.
 
 ## Needle tests
 
@@ -165,8 +167,3 @@ print(report.summary("wording", "depth", "position"))
 ```
 
 `plant_chains()` splits a fact over two documents, which one search cannot answer: a test for agents that search again. `synthetic_haystack()` generates filler documents when you have no docs at hand.
-
-## Good practice
-
-- **Keep a third of the questions aside** and tune settings only on the rest; check the held-back third once at the end.
-- **Include hard questions,** not only simple facts: see [Where to get questions](#where-to-get-questions).

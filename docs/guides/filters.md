@@ -43,7 +43,7 @@ session = index.session(filters={"audience": "public"})
 ## Application filters and model filters
 
 - **Application filters** are set in code on `search()`, `context()` and `session()`. The model never sees them and cannot change them, so use them for access control: one index, and each user gets the filter for what they may see.
-- **Model filters** are optional: with `session(model_filters=...)` you choose which fields the `search` tool accepts. See [Letting the model filter](model-loop.md#letting-the-model-filter).
+- **Model filters** are optional: with `session(model_filters=...)` you choose which fields the `search` tool accepts. See [Model filters](model-loop.md#model-filters).
 
 The effective filter is application filter AND model filter: the model can narrow, never widen. The same filters apply to `search`, `outline` and `read`, and references to hidden documents are never suggested in error messages.
 

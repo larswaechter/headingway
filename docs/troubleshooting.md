@@ -19,7 +19,7 @@ marksift search docs "reset the hub"      # what a query finds
 ## New content does not show up
 
 - Call `refresh()`; there is no file watcher.
-- `TextSource` keeps the texts it was given. For changing content, use [your own source](guides/sources.md#your-own-source).
+- `TextSource` keeps the texts it was given. For changing content, use [your own source](guides/sources.md#custom-sources).
 
 ## `EmbeddingError`
 
@@ -28,12 +28,12 @@ marksift search docs "reset the hub"      # what a query finds
 - **401 from OpenAI:** set `OPENAI_API_KEY` or pass `api_key`.
 - **The dimensions differ:** the server now returns other vectors under the same model name. Delete the index file, or use a new one.
 
-After a failed refresh, the index stays as it was, and calling `refresh()` again in the same process does not embed the finished texts again. After a restart, and on the command line, embedding starts over. In a session, hybrid searches [fall back to keywords](guides/observability.md#spotting-an-embedder-outage).
+After a failed refresh, the index stays as it was, and calling `refresh()` again in the same process does not embed the finished texts again. After a restart, and on the command line, embedding starts over. In a session, hybrid searches [fall back to keywords](guides/observability.md#detect-embedder-outages).
 
-## The index file
+## Index file errors
 
 - **"exists but is not a marksift index file, or is damaged":** `index_path` points to another file, or to a broken index. marksift does not touch it. Choose another path, or delete the file if it is an old index.
-- **"database is locked":** another process is writing to the file. Give [each process its own](guides/web-app.md#index-files-and-several-processes).
+- **"database is locked":** another process is writing to the file. Give [each process its own](guides/web-app.md#multiple-processes).
 - **Everything is embedded again:** this happens when the embedder's model name or prefixes, a chunk setting, the name of the `count_tokens` function or your chunker's `fingerprint` changed, and after some marksift upgrades. The command line and your app must use the same settings to share a file.
 
 ## Search is slow
@@ -42,8 +42,8 @@ After a failed refresh, the index stays as it was, and calling `refresh()` again
 - A [reranker](guides/reranking.md) reads 20 candidates per search. Lower `rerank_candidates`, or run it on a GPU.
 - The first search builds the index. Call `refresh()` when your app starts, and use `index_path` so later starts are fast.
 
-## The model answers badly
+## Wrong or incomplete answers
 
 - **It does not search, or only once:** use `DEFAULT_INSTRUCTIONS`, and see [Small local models](guides/model-loop.md#small-local-models).
 - **It searched, but the answer is wrong:** look at `session.trace` and what the tools returned. If the right section is missing there, improve search; if it is there, the problem is the model or the prompt.
-- To measure instead of guess, see [Measuring quality](guides/evaluation.md).
+- To measure instead of guess, see [Evaluation](guides/evaluation.md).

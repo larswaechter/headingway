@@ -1,6 +1,6 @@
-# Pydantic AI and LangChain
+# Agent frameworks
 
-An agent framework runs the loop for you. Wrap the session's tools for it: `tool_specs()` lists their names, descriptions and JSON Schemas, and `execute()` runs them. Create the agent inside the function, because every question needs its own session. The examples use the `index` from [Model loop](model-loop.md#sessions).
+An agent framework such as Pydantic AI or LangChain runs the loop for you. Wrap the session's tools for it: `tool_specs()` lists their names, descriptions and JSON Schemas, and `execute()` runs them. Create the agent inside the function, because every question needs its own session. The examples use the `index` from [Model loop](model-loop.md#sessions).
 
 === "Pydantic AI"
 

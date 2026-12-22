@@ -14,13 +14,15 @@ Without an embedder, search is keyword only. With one, hybrid is the default. Ov
 index.search("ERR_402", mode="keyword")
 ```
 
-**Quoted phrases must appear in the text**, in every mode: `index.search('"ERR_402" retry')` only returns sections containing `ERR_402`. Upper and lower case and line breaks don't matter, and with an embedder a phrase also matches inside a longer word: `"ERR_40"` finds `ERR_402`. Only straight double quotes count. If a user's question contains quotes, they apply too, so remove them first if you don't want that. [`context()`](context.md#when-something-goes-wrong) searches again without them when nothing matches.
+### Quoted phrases
 
-### Results
+**Quoted phrases must appear in the text**, in every mode: `index.search('"ERR_402" retry')` only returns sections containing `ERR_402`. Upper and lower case and line breaks don't matter, and with an embedder a phrase also matches inside a longer word: `"ERR_40"` finds `ERR_402`. Only straight double quotes count. If a user's question contains quotes, they apply too, so remove them first if you don't want that. [`context()`](context.md#quotes-in-questions) searches again without them when nothing matches.
+
+### Search results
 
 `search()` returns up to `limit` results (default `top_k`, 5), best first. Each `SearchResult` holds the `chunk` (text, document, heading path, lines, metadata), its `rank` and `score`, and the parts of the score: `keyword_score`, `vector_score` and, with a [reranker](reranking.md), `rerank_score`. Scores only compare within one query.
 
-### Which mode?
+### Choose a search mode
 
 Recall@5 with `bge-m3`:
 
@@ -35,7 +37,9 @@ Recall@5 with `bge-m3`:
 
 Hybrid is the default: it was the best on both real documentation sets and on the larger needle test, and it keeps exact matches that vector search alone loses as folders grow. On a small set like Kalvesta, vector search alone was slightly ahead. Keyword search needs no embedder and is still good when users type the docs' own words. See [Benchmarks](../benchmarks.md).
 
-## How hybrid scores
+**With a strong embedder, try vector search too.** On [400 real support questions](../benchmarks.md#real-support-questions) with `text-embedding-3-large`, it ranked the right articles higher than hybrid (MRR 0.56 against 0.52) and found about as many. With `bge-m3` and `text-embedding-3-small`, the two were level.
+
+## Hybrid scoring
 
 Hybrid search combines both searches with **weighted score fusion**: it adds a keyword bonus to the vector score.
 
@@ -69,7 +73,7 @@ RRF only looks at ranks, so a section that merely shares words like "how long is
 
 ## Embedders
 
-### A server with an OpenAI-style API
+### OpenAI-compatible servers
 
 `OpenAICompatibleEmbedder` works with OpenAI and with local servers such as Ollama, vLLM, LM Studio or Text Embeddings Inference:
 
@@ -88,7 +92,7 @@ Options: `api_key`, `query_prefix` and `document_prefix` for models that need th
 - **API keys:** `OPENAI_API_KEY` is only sent to OpenAI. If another server needs a key, pass it as `api_key`, or on the command line with `--embedder-key-env`.
 - **Retries:** rate limits, server errors and dropped connections are retried with growing pauses while indexing, and once for a search query. A server that cannot be reached or does not answer in time fails at once. If a refresh still fails, calling `refresh()` again in the same process does not embed the finished texts again.
 
-### In your own process
+### In-process models
 
 `SentenceTransformerEmbedder` runs a model from Hugging Face inside your Python process, so text never leaves the machine. Install the `local` extra, which pulls in `sentence-transformers` and PyTorch:
 
@@ -100,7 +104,7 @@ embedder = SentenceTransformerEmbedder("BAAI/bge-m3")
 
 The model downloads on first use. E5 models get their `query: ` and `passage: ` prefixes automatically. Models that need custom code only load with `trust_remote_code=True`.
 
-### Your own
+### Custom embedders
 
 An embedder is any object with:
 
@@ -135,9 +139,9 @@ class MyEmbedder:
 
 Raise `EmbeddingError` when it fails: the `search` tool falls back to keywords only for that error. Retries are up to you.
 
-### Choosing a model
+### Choose an embedding model
 
-In short, from tests on three sets of docs ([all numbers](../benchmarks.md#other-embedders)):
+In short, from tests on three sets of docs ([all numbers](../benchmarks.md#embedder-comparison)):
 
 - **OpenAI's `text-embedding-3-large` was the best on every set in hybrid search**; `-small` beat `bge-m3` on FastAPI's code-heavy docs and tied on the others.
 - **Hosted embedding is fast and cheap:** all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices), and took under two minutes per model.

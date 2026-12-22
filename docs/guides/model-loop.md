@@ -35,14 +35,14 @@ A session holds the limits and filters for one question. Create a new one for ev
 | `max_results` | 10 | Cap on the `limit` the model may ask for |
 | `timeout` | none | Seconds for the whole question; later tool calls tell the model to answer now. A call that is already running is not interrupted |
 | `outline_tool` | `True` | Offer the `outline` tool. Small local models often do better with only `search` and `read` |
-| `min_score` | off | Drop weaker results in the `search` tool and in `session.context()`. Made for [rerankers](reranking.md#noticing-that-the-docs-have-no-answer) |
+| `min_score` | off | Drop weaker results in the `search` tool and in `session.context()`. Made for [rerankers](reranking.md#drop-weak-results-with-min_score) |
 | `max_read_tokens` | 2000 | How much text `read` and `outline` return at once. `read` gives longer text in parts; `outline` says how many headings it left out |
 
 `execute()` never raises because of what the model sent. Unknown tools, bad arguments, unknown references and exhausted limits come back as a `ToolResult` with `is_error=True` and a message the model can act on.
 
 If the embedder fails during a hybrid search, the tool searches by keywords only and warns, so your chatbot keeps working. With `search_mode="vector"` there is nothing to fall back to, and the model is told that search is unavailable. Your own calls to `index.search()` raise an `EmbeddingError` instead.
 
-## Instructions
+## System prompt
 
 `DEFAULT_INSTRUCTIONS` is a short system prompt for answering from the docs:
 
@@ -59,7 +59,7 @@ You answer questions using the documentation tools.
 
 Use it as is, or add it to your own system prompt.
 
-## A complete loop
+## Complete examples
 
 The same loop for the three common APIs. Each stops when the model answers in text, and allows no tool calls on the last step, so the model always answers.
 
@@ -195,7 +195,7 @@ The same loop for the three common APIs. Each stops when the model answers in te
         return "No answer within the step limit."
     ```
 
-## Preloading the first results
+## Preload the first results
 
 By default, the model has to ask for a search before it sees anything. You can run the first search for it with `session.context()`, and the model still has the tools if that isn't enough. **This buys speed and lower cost, not better answers:**
 
@@ -224,15 +224,15 @@ messages = [
 
 Use `session.context()` here, not [`index.context()`](context.md): that one is for a single call without tools and tells the model to answer only from the given results.
 
-## Checking and linking citations
+## Check and link citations
 
 The model cites its sources in square brackets, and can make one up. [Citations](citations.md) shows how to check them with `session.cited()` and `session.unknown()`, and how to link them to your docs site.
 
-## Other frameworks
+## Agent frameworks
 
-If an agent framework runs the loop for you, wrap the session's tools for it: see [Pydantic AI and LangChain](frameworks.md).
+If an agent framework runs the loop for you, wrap the session's tools for it: see [Agent frameworks](frameworks.md), with examples for Pydantic AI and LangChain.
 
-## Letting the model filter
+## Model filters
 
 With `model_filters`, the `search` tool gets extra arguments the model may use to narrow a search:
 
@@ -247,7 +247,7 @@ The model can then search only German documents, for example. Its filters are co
 
 The arguments are text. Write allowed values as strings; `"2"` also matches the number in `version: 2`, and `"true"` the boolean in `draft: true`. Model filters apply to `search`, not to `outline` and `read`.
 
-## What a session records
+## Inspect a session
 
 - `result.results` holds the `SearchResult` objects of a `search` call, for example to show the sources next to the answer: `[r.chunk.section_id for r in result.results]`. It is empty for `outline` and `read`.
 - `session.trace` lists a [`Step`](observability.md#hooks) for every tool call and every search by `session.context()` so far, with its duration and details.

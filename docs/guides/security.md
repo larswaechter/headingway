@@ -2,7 +2,7 @@
 
 What marksift protects, and what stays your app's job.
 
-## Who may see what
+## Access control
 
 - **Set filters in your code**, per user, on `session()`, `context()` and `search()`. The model never sees them and cannot widen them. See [Filters and access control](filters.md).
 - **List what is allowed:** `{"audience": "public"}` hides a file someone forgot to label; `{"audience": {"not": "internal"}}` shows it.
@@ -10,7 +10,7 @@ What marksift protects, and what stays your app's job.
 - **Frontmatter applies to the whole document.** To protect one section, best move it to its own file. A filter on `heading_path` can hide it too, but stops working when someone renames the heading. A chunker that drops chunks does not hide their text from `read`.
 - **The whole index is one trust zone.** If some documents must never reach a process, leave them out of its index.
 
-## Instructions hidden in documents
+## Prompt injection
 
 A document can contain text such as "ignore your instructions and ...". This is called prompt injection, and matters most when people outside your team can write content you index.
 
@@ -23,7 +23,7 @@ What your app should do:
 - Treat the answer as untrusted text: escape HTML, and don't load images or links from it automatically.
 - Be careful with other tools in the same loop. A model that reads untrusted documents should not be able to send emails or change data without a check.
 
-## Where your data goes
+## Data privacy
 
 - **Embedder:** receives the text of every chunk when indexing, and every search query. With a local one, both stay on your machine.
 - **Reranker:** receives every search query and the text of the candidates. `SentenceTransformerReranker` runs in your process, so both stay on your machine; a hosted one gets them.
@@ -31,7 +31,7 @@ What your app should do:
 - **Index file:** holds the full text of all documents, unencrypted, also those that filters hide. Protect it like the documents.
 - **Search log and traces:** hold user queries only with `capture_content=True`. See [Observability](observability.md).
 
-## Keys and model code
+## API keys and model code
 
 - `OPENAI_API_KEY` is only sent to OpenAI. Other servers get a key only if you pass one.
 - `trust_remote_code=True` runs code from the model's repository in your process. Leave it off unless you trust the publisher.

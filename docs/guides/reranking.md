@@ -10,18 +10,18 @@ Reranking is off by default. marksift works with three kinds of rerankers:
 
 | | Runs | Good for |
 |---|---|---|
-| [A local reranker](#a-local-reranker) | In your process | Keeping all data on your machine |
-| [A decision model](#a-decision-model) | Hosted, or your own | Sorting, and [noticing that the docs have no answer](#noticing-that-the-docs-have-no-answer) |
-| [Your own or a hosted reranker](#your-own-or-a-hosted-reranker) | Anywhere | Any other provider or model |
+| [Local reranker](#local-reranker) | In your process | Keeping all data on your machine |
+| [Decision models](#decision-models) | Hosted, or your own | Sorting, and [noticing that the docs have no answer](#drop-weak-results-with-min_score) |
+| [Custom and hosted rerankers](#custom-and-hosted-rerankers) | Anywhere | Any other provider or model |
 
 All of them work the same way:
 
-- Everything uses the reranker: `search()`, `context()`, the `search` tool and, for a local one, the MCP server (`--reranker`).
+- Everything uses the reranker: `search()`, `context()`, the `search` tool and the MCP server. On the command line, `--reranker` takes a local one; from Python, [`serve()`](mcp.md#start-from-python) works with any.
 - Filters and quoted phrases apply before reranking.
 - `SearchResult.score` becomes the reranker's score; `keyword_score` and `vector_score` keep the search's own.
 - `rerank_candidates` sets how many results it reads, 20 by default.
 
-## Does it help?
+## Quality and cost
 
 That depends on your docs, your questions and the model, so [measure it](evaluation.md) before you turn it on, in the languages of your docs and users. What we found ([all numbers](../benchmarks.md#reranking)):
 
@@ -34,7 +34,7 @@ The real questions were searched with a stronger embedder than our own test sets
 
 Every search also runs the reranker on all candidates, which takes time and, with a hosted one, money. How long a local one takes depends on the hardware, the model and the length of the chunks; a GPU helps a lot.
 
-## A local reranker
+## Local reranker
 
 `SentenceTransformerReranker` runs a cross-encoder in your process and needs the `local` extra. `BAAI/bge-reranker-v2-m3` is multilingual and about 2.3 GB; it downloads on first use:
 
@@ -49,7 +49,7 @@ index = Index(
 )
 ```
 
-## A decision model
+## Decision models
 
 A **decision model** answers a question with a probability instead of text, such as "Does this passage help answer the question?" → 0.92. marksift ships none and doesn't depend on one, but you can plug one in as a reranker.
 
@@ -93,7 +93,7 @@ index = Index("docs", embedder=embedder, reranker=JevReranker())
 
 Each answer is the probability of yes. Put the candidates in the shared `state`, not into the questions: in our tests that sorted clearly better. Name a fixed model version: with an alias such as `jev-latest`, the model can change, and your limit may no longer fit. For another provider, only `__init__()` and the request in `rerank()` change.
 
-## Your own or a hosted reranker
+## Custom and hosted rerankers
 
 Implement the `Reranker` protocol: an `identifier` and `rerank(query, texts)`, returning one score per text, higher for better:
 
@@ -112,9 +112,9 @@ class HostedReranker:
 ```
 
 - **Errors:** an error raised in `rerank()` makes the search fail; there is no fallback as for embedders. Catch it where you call marksift, or return equal scores as above, but not together with `min_score` (see below).
-- **Privacy:** a hosted reranker receives every search query and the text of the candidates. See [Security](security.md#where-your-data-goes).
+- **Privacy:** a hosted reranker receives every search query and the text of the candidates. See [Security](security.md#data-privacy).
 
-## Noticing that the docs have no answer
+## Drop weak results with `min_score`
 
 Search always returns its best matches, even when the docs don't cover the question. If your reranker's scores mean the same for every question, such as the probabilities of a decision model, `min_score` can drop the weak ones:
 

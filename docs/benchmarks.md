@@ -1,6 +1,6 @@
 # Benchmarks
 
-Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](https://github.com/larswaechter/marksift/tree/main/benchmarks) folder, with fixed settings, so they can be reproduced. Retrieval is scored by evidence text: a result counts when it contains a short piece of text the answer needs. See [Measuring quality](guides/evaluation.md) for the metrics.
+Unless noted, the numbers come from scripts in the repository's [`benchmarks/`](https://github.com/larswaechter/marksift/tree/main/benchmarks) folder, with fixed settings, so they can be reproduced. Retrieval is scored by evidence text: a result counts when it contains a short piece of text the answer needs. See [Evaluation](guides/evaluation.md) for the metrics.
 
 ## Test sets
 
@@ -55,7 +55,7 @@ WixQA, recall@5 / MRR:
 
 [How it was measured](https://github.com/larswaechter/marksift/tree/main/benchmarks/wixqa), with the script that downloads the articles and converts them to markdown.
 
-### Other embedders
+### Embedder comparison
 
 | Hybrid search, all questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
 |---|:---:|:---:|:---:|
@@ -65,7 +65,7 @@ WixQA, recall@5 / MRR:
 | The Turing Way (262) | 0.92 / 0.81 | 0.91 / 0.81 | **0.94 / 0.83** |
 | The Turing Way, in their own words (114) | 0.89 / 0.73 | 0.88 / 0.74 | **0.91 / 0.76** |
 
-Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices). These numbers, including those for `bge-m3`, were measured before small changes to how documents are split and to hybrid search, so they can differ by a point or two from the table above. See [Choosing a model](guides/search.md#choosing-a-model).
+Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices). These numbers, including those for `bge-m3`, were measured before small changes to how documents are split and to hybrid search, so they can differ by a point or two from the table above. See [Choose an embedding model](guides/search.md#choose-an-embedding-model).
 
 ## Reranking
 
@@ -79,7 +79,7 @@ With `BAAI/bge-reranker-v2-m3` reranking the top 20 hybrid results, on the third
 | The Turing Way (87) | 0.92 / 0.81 | **0.97 / 0.90** |
 | The Turing Way, in their own words (34) | 0.88 / 0.71 | **0.97 / 0.93** |
 
-These numbers were measured with `bge-m3`, before the same changes.
+These numbers were measured with `bge-m3`, before the small changes to splitting and hybrid search mentioned [above](#embedder-comparison).
 
 **On real support questions, the same reranker did not help.** All 400 WixQA questions, with `text-embedding-3-large`, scored [by article](#real-support-questions):
 
@@ -94,7 +94,7 @@ Reranking makes each search slower; how much depends on the hardware. See [Reran
 
 ### Decision models
 
-`jev-1.16.0` by TypeSafe, used as a reranker for the top 20 results as in [our guide](guides/reranking.md#a-decision-model). Measured in December 2026 with a one-off script that is not in the repository.
+`jev-1.16.0` by TypeSafe, used as a reranker for the top 20 results as in [our guide](guides/reranking.md#decision-models). Measured in December 2026 with a one-off script that is not in the repository.
 
 **Sorting real support questions:** recall@5 / MRR on 280 WixQA questions that were not used to choose settings, hybrid search with `text-embedding-3-large`, scored [by article](#real-support-questions):
 
@@ -127,19 +127,19 @@ A model answering 70 Kalvesta questions with the `search`, `outline` and `read` 
 
 The time per question depends on the hardware for local models. Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer.
 
-### Questions without an answer
+### Unanswerable questions
 
 30 separate Kalvesta questions have no answer in the docs, most with a tempting wrong one nearby: the docs give the colour of the visitor badge for one office, and the question asks about another. `gpt-5.6-luna` answered them with hybrid search, up to twice each, and we read every answer:
 
-| | Tools only | [Preloading](guides/model-loop.md#preloading-the-first-results) + tools |
+| | Tools only | [Preloading](guides/model-loop.md#preload-the-first-results) + tools |
 |---|:---:|:---:|
 | Said that the docs don't answer it | 54 of 55 | 54 of 54 |
 | Tool calls per question | 3.0 | **1.6** |
 | Median seconds per question | 7.1 | **5.3** |
 
-These runs used a separate script that isn't in the repository, and three of the 30 questions have been replaced since. One model on a small, tidy set of docs: test your own model with [questions your docs cannot answer](guides/evaluation.md#questions-your-docs-cannot-answer).
+These runs used a separate script that isn't in the repository, and three of the 30 questions have been replaced since. One model on a small, tidy set of docs: test your own model with [questions your docs cannot answer](guides/evaluation.md#unanswerable-questions).
 
-## Real documentation
+## Indexing speed and memory
 
 Indexed without errors or skipped files (keyword search, Python 3.14). Times depend on the hardware, so read them as a comparison between folder sizes:
 

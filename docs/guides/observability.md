@@ -27,7 +27,7 @@ Queries, tool arguments and text are left out by default, because they are user 
 
 **One request can give several steps.** A `search` tool call gives a `search` step and then a `tool_call` step, and `context()` gives a `search` and a `context` step. Count one kind only, or you count twice. Hooks run in the thread of the search, so keep them fast; one that raises only causes a warning.
 
-### Spotting an embedder outage
+### Detect embedder outages
 
 When the embedder fails, the search tool keeps answering with keyword search. The step of the tool call then has `fallback`, so you can raise an alarm:
 
@@ -85,7 +85,7 @@ index.on_event(OpenTelemetryHook())
 
 Spans go to the tracer provider your app configured, and attach to the trace that is current when the step finishes, such as the span around your model loop. Tool calls follow the GenAI semantic conventions (`execute_tool search`, `gen_ai.tool.name`); searches and context builds are `marksift.search` and `marksift.context`. Queries and text are recorded only with `capture_content=True`.
 
-## Inspecting the index
+## Inspect the index
 
 When a search does not find what you expect, the CLI shows what is in the index and how a query scores, without a model:
 

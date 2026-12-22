@@ -6,16 +6,16 @@
 The warranty is 30 months [support/warranty.md#warranty].
 ```
 
-## Checking an answer
+## Check citations
 
-A model can also cite a source that does not exist or that it never read, for example because [a document told it to](security.md#instructions-hidden-in-documents). The session knows what its tools returned, so check the answer before you show it:
+A model can also cite a source that does not exist or that it never read, for example because [a document told it to](security.md#prompt-injection). The session knows what its tools returned, so check the answer before you show it:
 
 ```python
 session.cited(answer)  # ["support/warranty.md#warranty"]: the model received these
 session.unknown(answer)  # ["legal/approved.md#approved"]: made up, or never received
 ```
 
-## Linking to your docs site
+## Link to your docs site
 
 Turn the sources the model received into links, and remove the others. `to_url()` depends on your site, so adapt it:
 
@@ -51,7 +51,7 @@ The warranty is 30 months [support/warranty.md#warranty](https://docs.example.co
 
 The anchors are the IDs you set in headings, such as `{ #install }`, and otherwise follow GitHub's rules (`github_slug()`). Most static site generators create the same ones for simple headings; check a few of yours with punctuation or non-English characters.
 
-## What the check covers
+## Limits of the check
 
 - **It does not check whether the source supports the statement**, only that the model received it. In one of our tests, a model gave a pricing plan that doesn't exist the limit of a real one and cited the pricing table: a wrong answer with a valid source.
 - **Each question has its own session.** A source cited again from an earlier answer is unknown, unless the model looked it up again.
