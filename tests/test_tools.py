@@ -478,3 +478,41 @@ def test_which_brackets_are_citations():
     answer = '[1] [sic] [my faq#q; no.md#x] [a&quot;b.md#x] [C#] `x["k#v"]` [no.md#x] [No.MD]'
     assert session.cited(answer) == ["my faq#q", 'a"b.md#x']
     assert session.unknown(answer) == ["no.md#x", "No.MD"]
+
+
+def test_a_long_read_counts_only_the_parts_the_model_received():
+    text = "# Big\n\n" + "\n\n".join(f"## S{i}\n\n" + f"word{i} " * 60 for i in range(6))
+    session = Index(TextSource({"big.md": text})).session(max_read_tokens=150)
+    assert 'part="1/' in session.execute("read", {"path": "big.md"}).content
+    assert session.cited("[big.md#s0] [big.md]") == ["big.md#s0", "big.md"]
+    assert session.unknown("[big.md#s5]") == ["big.md#s5"]
+    for part in range(2, 20):
+        result = session.execute("read", {"path": "big.md", "part": part})
+        if result.is_error:
+            break
+        for i in range(6):
+            assert f"word{i} " not in result.content or session.cited(f"[big.md#s{i}]")
+    assert session.unknown("[big.md#s5]") == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "cited", "unknown"),
+    [
+        ("[`a.md#a`] [**b.md#b**]", ["a.md#a", "b.md#b"], []),
+        ("[a.md#a,b.md#b;no.md#x]", ["a.md#a", "b.md#b"], ["no.md#x"]),
+        ("[terms, fees.md#t]", ["terms, fees.md#t"], []),
+        ("[app/[slug].md#s] [[a.md#a]]", ["app/[slug].md#s", "a.md#a"], []),
+        ("[see a.md#a.] [ref: no.md#x]", ["a.md#a"], ["no.md#x"]),
+        ("[no.md#x and nope.md] [my fake.md#g]", [], ["no.md#x", "nope.md", "fake.md#g"]),
+        ("[a.md#a-2] [docs/a.md#a] [a.mdx]", [], ["a.md#a-2", "docs/a.md#a", "a.mdx"]),
+        ("[faq] [`faq`, a.md] [read the faq first]", ["faq", "a.md"], []),
+        ('[1] [sic] [issue #12] x["k#v"] [\n  a, # note\n]', [], []),
+    ],
+)
+def test_citation_spellings(answer, cited, unknown):
+    names = {"a.md": "A", "b.md": "B", "terms, fees.md": "T", "app/[slug].md": "S", "faq": "Q"}
+    index = Index(TextSource({name: f"# {title}\n\nhub\n" for name, title in names.items()}))
+    session = index.session()
+    session.execute("search", {"query": "hub"})
+    assert session.cited(answer) == cited
+    assert session.unknown(answer) == unknown

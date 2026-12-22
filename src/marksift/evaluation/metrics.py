@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
+from ..filters import Filter
 from ..models import SearchResult
 
 if TYPE_CHECKING:
@@ -40,6 +41,8 @@ class RetrievalCase:
             object.__setattr__(self, "evidence", (self.evidence,))
         else:
             object.__setattr__(self, "evidence", tuple(self.evidence))
+        if not all(_normalize(e) for e in self.evidence):
+            raise ValueError(f"Empty evidence for {self.question!r}, which any text would contain")
         if not self.question.strip():
             raise ValueError("A case needs a question")
 
@@ -159,6 +162,19 @@ def evaluate_retrieval(
     return RetrievalReport(k, tuple(outcomes))
 
 
+def _unfindable(index: Index, cases: Iterable[RetrievalCase]) -> list[tuple[RetrievalCase, str]]:
+    """Evidence no search can find, because no chunk the case's filters allow contains it."""
+    chunks = [(chunk, _normalize(chunk.text)) for chunk in index.chunks()]
+    found = []
+    for case in cases:
+        allowed = Filter.of(case.filters)
+        for evidence in case.evidence:
+            wanted = _normalize(evidence)
+            if not any(wanted in text and allowed.matches_chunk(c) for c, text in chunks):
+                found.append((case, evidence))
+    return found
+
+
 def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
     """Load cases from a YAML or JSON file: a list of mappings with ``question``,
     ``evidence`` (text or list), and optional ``id``, ``filters`` and ``labels``."""
@@ -176,14 +192,15 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
         if unknown:
             raise ValueError(f"{path}: case {i} has unknown keys {sorted(unknown)}")
         evidence = item.get("evidence")
-        if evidence is None:
+        if evidence is None or evidence == "":
             evidence = []
         elif not isinstance(evidence, list):
             evidence = [evidence]
         cases.append(
             RetrievalCase(
                 question=str(item["question"]),
-                evidence=tuple(str(e) for e in evidence if e != ""),  # YAML reads 2017 as a number
+                # YAML reads 2017 as a number, and an empty list item as None.
+                evidence=tuple("" if e is None else str(e) for e in evidence),
                 id=str(item.get("id", i)),
                 filters=item.get("filters"),
                 labels=dict(item.get("labels") or {}),

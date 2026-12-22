@@ -44,7 +44,7 @@ kind: paraphrase             24  0.46 / 0.30  0.96 / 0.81  0.88 / 0.77
 ...
 ```
 
-This is our own test set, Kalvesta, shortened. Without `--embedder`, only keyword search is measured. Add `--failures` to list the questions whose evidence was not found, with the sections search returned instead. If the evidence is in no chunk at all, usually because of a typo, the command warns you. Use the same embedder, chunk and reranker settings as your app; see the [CLI reference](../reference/cli.md#marksift-eval).
+This is our own test set, Kalvesta, shortened. Without `--embedder`, only keyword search is measured. Add `--failures` to list the questions whose evidence was not found, with the sections search returned instead. If no chunk the question may find contains the evidence, usually because of a typo, the command warns you. Use the same embedder, chunk and reranker settings as your app; see the [CLI reference](../reference/cli.md#marksift-eval).
 
 ### From Python
 

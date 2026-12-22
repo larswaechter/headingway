@@ -49,11 +49,17 @@ _FAKE_TAG = re.compile(
     r"<(?=\s*/\s*(?:source|document)\b|\s*(?:source|document)\b[^>]*?\bref\s*=)", re.IGNORECASE
 )
 
-# Text in square brackets, as DEFAULT_INSTRUCTIONS asks for citations, and what makes such
-# text a reference rather than a note like [1] or [sic]: an anchor or a markdown file name.
-_BRACKETS = re.compile(r"\[([^\[\]]+)\]")
+# Text in square brackets, as DEFAULT_INSTRUCTIONS asks for citations. File names may
+# contain brackets themselves: [app/[slug].md#setup].
+_BRACKETS = re.compile(r"\[((?:[^\[\]\n]|\[[^\[\]\n]*\])+)\]")
+# What makes a word in brackets a reference rather than a note like [1] or [sic]: a markdown
+# file name, or an anchor (not in quotes, as in the code x["a#b"]).
+_WORD = r"[^\s\[\]\"'`*,;#()<>]"
 _LOOKS_LIKE_REF = re.compile(
-    r"[^\s\"'#]+#[^\s\"']+|[^\s\"']+\.(?:md|mdx|markdown)#?", re.IGNORECASE
+    rf"(?<!{_WORD})(?:{_WORD}|\[{_WORD}*\])+"
+    rf"(?:(?<=\.md)|(?<=\.mdx)|(?<=\.markdown))(?!{_WORD})(?:#(?:{_WORD}|#)*)?"
+    rf"|(?<!{_WORD})(?<![\"'])(?:{_WORD}|\[{_WORD}*\])+#(?:{_WORD}|#)+",
+    re.IGNORECASE,
 )
 
 
@@ -203,18 +209,14 @@ class RetrievalSession:
         document if it got text from any of its sections. In order, each once. This does
         not check whether the source supports the statement.
         """
-        return [ref for ref in _citations(answer) if ref in self._returned]
+        return _citations(answer, self._returned)[0]
 
     def unknown(self, answer: str) -> list[str]:
         """References ``answer`` cites that the model made up or never received.
 
         Finds references with an anchor (``guide.md#setup``) or a markdown file name.
         """
-        return [
-            ref
-            for ref in _citations(answer)
-            if ref not in self._returned and _LOOKS_LIKE_REF.fullmatch(ref)
-        ]
+        return _citations(answer, self._returned)[1]
 
     # Execution
 
@@ -417,7 +419,9 @@ class RetrievalSession:
                 break
             shown += 1
             if cost > budget:  # only the first document can be too large on its own
-                lines = _paginate("\n".join(block), budget, self.index.count_tokens)[0].split("\n")
+                lines = _paginate("\n".join(block), budget, self.index.count_tokens)[0][0].split(
+                    "\n"
+                )
                 lines.append(
                     f"... {len(block) - len(lines)} more headings in {document}. "
                     "Use a lower depth, pass a section as path, or search for them."
@@ -446,7 +450,8 @@ class RetrievalSession:
         part = max(_as_int(args.get("part"), "part", 1), 1)
         tree = _Tree(self.index, self.filters)
         section = tree.section(_plain_ref(path.strip()))
-        text = tree.text(section, include_subsections=bool(include))
+        texts = tree.texts(section, include_subsections=bool(include))
+        text = "\n\n".join(t for _, t in texts)
         if not text.strip():
             return ToolResult(
                 READ, f"{section.id} has no text of its own. Use include_subsections or outline."
@@ -454,15 +459,16 @@ class RetrievalSession:
         pages = _paginate(text, self.max_read_tokens, self.index.count_tokens)
         if part > len(pages):
             raise _ToolError(f"{section.id} has only {len(pages)} part(s).")
+        page, shown = pages[part - 1]
         heading = " > ".join(section.heading_path) or section.document
         content = (
             f'<document ref="{_ref(section.id)}" heading="{_attr(heading)}" '
             f'part="{part}/{len(pages)}">\n'
-            f"{_FAKE_TAG.sub('&lt;', pages[part - 1])}\n</document>"
+            f"{_FAKE_TAG.sub('&lt;', page)}\n</document>"
         )
-        read = {s.id for s in tree.subtree(section)} if include else {section.id}
-        read &= tree.visible(section.document)
-        self._returned |= tree.with_parents(section.document, read)
+        # The section each line of the text belongs to; a blank line follows every section.
+        owners = [section_id for section_id, t in texts for _ in range(t.count("\n") + 2)]
+        self._returned |= tree.with_parents(section.document, {owners[i] for i in shown})
         if part < len(pages):
             content += f"\nPart {part} of {len(pages)}. Call read with part={part + 1} to continue."
         return ToolResult(READ, content)
@@ -554,7 +560,8 @@ class _Tree:
             lines.append(f"{indent}{s.title} [{s.id}]")
         return lines
 
-    def text(self, section: Section, *, include_subsections: bool) -> str:
+    def texts(self, section: Section, *, include_subsections: bool) -> list[tuple[str, str]]:
+        """The text of each section to show, with the section's reference."""
         document = self.index.document(section.document)
         if document is None:
             raise _ToolError(f"No document {section.document!r}.")
@@ -565,7 +572,7 @@ class _Tree:
         own_ok = {c.section_id for c in chunks if self.filters.matches_chunk(c)}
         has_chunks = {c.section_id for c in chunks}
         targets = self.subtree(section) if include_subsections else [section]
-        pieces: list[str] = []
+        pieces: list[tuple[str, str]] = []
         for s in targets:
             if s.id not in visible:
                 continue
@@ -573,8 +580,8 @@ class _Tree:
             if s.id in has_chunks and s.id not in own_ok:
                 end = start if s.level > 0 else start - 1  # heading only
             if end >= start:
-                pieces.append("\n".join(lines[start - 1 : end]).strip("\n"))
-        return "\n\n".join(p for p in pieces if p)
+                pieces.append((s.id, "\n".join(lines[start - 1 : end]).strip("\n")))
+        return [(section_id, text) for section_id, text in pieces if text]
 
 
 class _ToolError(Exception):
@@ -742,29 +749,45 @@ def _plain_ref(ref: str) -> str:
     return ref.replace("&quot;", '"')
 
 
-def _citations(answer: str) -> list[str]:
-    """What stands in square brackets, in order, each once. ``[a.md#x, b.md#y]`` gives two."""
-    found = (
-        _plain_ref(part.strip())
-        for match in _BRACKETS.findall(answer)
-        for part in re.split(r"[,;]\s", match)
-    )
-    return list(dict.fromkeys(found))
+def _citations(answer: str, returned: set[str]) -> tuple[list[str], list[str]]:
+    """The references in square brackets that are in ``returned``, and the others.
+
+    Looks for returned references first, so any document name is recognized, and then for
+    words that look like a reference. Markup and words around them do not matter.
+    """
+    names = "|".join(re.escape(ref) for ref in sorted(returned, key=len, reverse=True))
+    # Not inside a longer reference: a.md is not cited by docs/a.md, a.md#x or a.md.txt.
+    known_ref = re.compile(rf"(?<![\w/.#-])(?:{names})(?![\w/#-]|\.\w)") if names else None
+    known: list[str] = []
+    unknown: list[str] = []
+    for text in _BRACKETS.findall(_plain_ref(answer)):
+        if known_ref:
+            for ref in known_ref.findall(text):
+                # A name such as "faq" is also an ordinary word, so it must stand alone.
+                if _LOOKS_LIKE_REF.search(ref) or ref in re.split(r"[\s`*]*[,;]\s*", text):
+                    known.append(ref)
+            text = known_ref.sub(" ", text)
+        unknown += _LOOKS_LIKE_REF.findall(text)
+    return list(dict.fromkeys(known)), list(dict.fromkeys(unknown))
 
 
-def _paginate(text: str, budget: int, count: Any) -> list[str]:
-    pages: list[str] = []
+def _paginate(text: str, budget: int, count: Any) -> list[tuple[str, set[int]]]:
+    """Split a text into pages, each with the numbers of the non-blank lines it shows."""
+    pages: list[tuple[str, set[int]]] = []
     current: list[str] = []
+    shown: set[int] = set()
     lines = [
-        piece
-        for line in text.split("\n")
+        (number, piece)
+        for number, line in enumerate(text.split("\n"))
         for piece in (_split_long(line, budget, count) if count(line) > budget else [line])
     ]
-    for line in lines:
+    for number, line in lines:
         if current and count("\n".join([*current, line])) > budget:
-            pages.append("\n".join(current))
-            current = []
+            pages.append(("\n".join(current), shown))
+            current, shown = [], set()
         current.append(line)
+        if line.strip():
+            shown.add(number)
     if current:
-        pages.append("\n".join(current))
-    return pages or [""]
+        pages.append(("\n".join(current), shown))
+    return pages or [("", set())]

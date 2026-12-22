@@ -164,7 +164,7 @@ QUESTIONS = """\
 - id: limit
   question: What does ERR_402 mean?
   evidence: [the limit was reached, 402]
-  labels: {kind: code}
+  labels: {kind: code, team: app}
 - id: hidden
   question: profile settings
   evidence: [under your profile, no such text]
@@ -191,6 +191,11 @@ def test_eval_scores_and_splits_by_label(docs, questions, capsys):
     assert lines[4].split() == ["kind:", "lookup", "2", "0.75", "/", "1.00"]
     assert lines[5].split() == ["kind:", "code", "1", "1.00", "/", "1.00"]
     assert "Not found" not in out
+    _, out, _ = run(capsys, "eval", docs, questions, "--by", "team")
+    assert [line.split()[:3] for line in out.splitlines()[4:]] == [
+        ["team:", "app", "1"],
+        ["team:", "(none)", "2"],
+    ]
     # evidence that no search can find is a mistake in the questions
     assert "question hidden" in err and "'no such text'" in err and err.count("warning") == 1
 
@@ -230,6 +235,8 @@ def test_eval_compares_all_modes_with_an_embedder(docs, questions, capsys, monke
         ("- question: [", "not valid YAML or JSON"),
         ("question: x", "expected a list"),
         ("- question: x", "no question has evidence"),
+        ("- {question: x, evidence: [y, null]}", "Empty evidence for 'x'"),
+        ("- {question: x, evidence: ' '}", "Empty evidence for 'x'"),
         ("- {question: x, evidence: y, filters: {a: {bad: 1}}}", "Unknown filter operator"),
     ],
 )
@@ -243,3 +250,11 @@ def test_eval_with_an_unknown_label_or_missing_file(docs, questions, capsys):
     code, _, err = run(capsys, "eval", docs, questions, "--by", "topic")
     assert code == 2 and "'topic'" in err
     assert run(capsys, "eval", docs, docs / "none.yaml")[0] == 2
+
+
+def test_eval_warns_when_a_questions_filters_hide_the_evidence(docs, questions, capsys):
+    questions.write_text(
+        "- {question: 'What does ERR_402 mean?', evidence: 402, filters: {path: faq.md}}"
+    )
+    _, _, err = run(capsys, "eval", docs, questions)
+    assert "no chunk that its filters allow contains the evidence '402'" in err

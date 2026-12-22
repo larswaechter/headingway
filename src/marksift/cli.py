@@ -14,7 +14,7 @@ from typing import TextIO
 from . import __version__
 from .embeddings import EmbeddingError, OpenAICompatibleEmbedder
 from .evaluation import RetrievalReport, evaluate_retrieval, load_cases
-from .evaluation.metrics import _normalize
+from .evaluation.metrics import _unfindable
 from .filters import Filter
 from .index import Index
 from .models import Chunk
@@ -296,16 +296,14 @@ def _eval(args: argparse.Namespace, out: TextIO) -> int:
         _print_failures(reports[modes[-1]], modes[-1], out)
 
     # A typo in the evidence looks like a failed search, so always point it out.
-    texts = [_normalize(chunk.text) for chunk in index.chunks()]
     failed = dict.fromkeys(r.case for report in reports.values() for r in report.failures())
-    for case in failed:
-        for evidence in case.evidence:
-            if not any(_normalize(evidence) in text for text in texts):
-                print(
-                    f"marksift: warning: question {case.id}: no chunk contains the "
-                    f"evidence {evidence!r}, so no search can find it",
-                    file=sys.stderr,
-                )
+    for case, evidence in _unfindable(index, failed):
+        where = "chunk that its filters allow" if case.filters else "chunk"
+        print(
+            f"marksift: warning: question {case.id}: no {where} contains the "
+            f"evidence {evidence!r}, so no search can find it",
+            file=sys.stderr,
+        )
     return 0
 
 
@@ -316,10 +314,14 @@ def _print_scores(
     rows = [("all", list(reports.values()))]
     for label in labels:
         split = [report.by(label) for report in reports.values()]
-        values = [v for v, part in split[0].items() if v is not None and part.scored]
-        if not values:
+        values = [v for v, part in split[0].items() if part.scored]
+        if not any(v is not None for v in values):
             raise ValueError(f"No scored question has the label {label!r}")
-        rows += [(f"{label}: {value}", [parts[value] for parts in split]) for value in values]
+        values.sort(key=lambda v: v is None)  # questions without the label come last
+        rows += [
+            (f"{label}: {'(none)' if v is None else v}", [parts[v] for parts in split])
+            for v in values
+        ]
     title = f"recall@{k} / MRR"
     width = max(len(title), *(len(name) for name, _ in rows))
     print(f"{title:<{width}}  questions" + "".join(f"  {m:>11}" for m in reports), file=out)

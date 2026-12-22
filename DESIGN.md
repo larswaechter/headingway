@@ -112,7 +112,7 @@ Names may still change before 0.1. Every blocking method has an async twin with 
 | Object | Job | Main methods |
 |---|---|---|
 | `Index` | Holds sources, store, embedder and chunking settings | `refresh()`, `search()`, `context()`, `session()`, `chunks()`, `info()` |
-| `RetrievalSession` | One question in the developer's own loop; counts searches and applies filters and limits | `openai_tools()`, `openai_responses_tools()`, `anthropic_tools()`, `json_schema_tools()`, `execute(name, arguments)` |
+| `RetrievalSession` | One question in the developer's own loop; counts searches and applies filters and limits | `openai_tools()`, `openai_responses_tools()`, `anthropic_tools()`, `json_schema_tools()`, `execute(name, arguments)`, `cited(answer)`, `unknown(answer)` |
 | `Assistant` (0.2) | Full answer level: index plus model | `ask()`, `stream()` |
 
 ### Building blocks
@@ -416,7 +416,7 @@ docs/                          folder
 - **Section references** look like `cards.md#card-settings`, using GitHub-style heading anchors. An ID set by the author at the end of a heading, `{#id}` or `{ #id }`, is used instead and removed from the title, so citations link to the anchor the docs site really has. It needs a space before it, so `/users/{#id}` stays text. Duplicate headings get a numbered suffix; generated anchors give way to the authors' IDs. They are the same in all tool results.
 - Filters apply to all tools, and the model can only narrow them.
 - Errors (unknown section, bad argument, exhausted limit) return a message the model can act on. An unknown reference comes with up to three close ones the session may see (`sensors.md` → `products/sensors.md`, `#airsense` → `#airsense-a4`); hidden documents are never suggested.
-- **Citation check:** the session remembers the sections `search` and `read` returned, with the sections around them, so `cited(answer)` and `unknown(answer)` tell real references from made-up ones. Citing a parent or the whole document is fine, because it contains what the model saw. `outline` does not count: it shows no text. References are remembered when returned, so a refresh during the question changes nothing.
+- **Citation check:** the session remembers the sections `search` and `read` returned, with the sections around them, so `cited(answer)` and `unknown(answer)` tell real references from made-up ones. Citing a parent or the whole document is fine, because it contains what the model saw. A long `read` counts only the sections on the parts the model received. `outline` does not count: it shows no text. Returned references are recognized first, inside any markup, so every document name works; what is left counts as made up if it looks like a reference. References are remembered when returned, so a refresh during the question changes nothing.
 - Only `search` counts towards `max_searches`. Every tool call counts towards the step limit and the timeout.
 - With the `Assistant`, developers can add their own tools.
 - **Split sections say so.** A result from a section that was split into several chunks carries `part="2/4"` and a line telling the model to `read` the section reference for the rest, so it does not answer from half a list or table. The marker is only added when rendering; the indexed text stays unchanged, since words like "part 2 of 4" in thousands of chunks would only add noise to keyword scores and vectors. `context()` shows the part but not the hint, because a single model call has no tool to read with.
@@ -586,7 +586,7 @@ Indexed without errors or skipped files (keyword search, MacBook with 16 GB, Pyt
 
 Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality and comparisons with other libraries follow once the `Assistant` exists.
 
-`marksift eval PATH QUESTIONS` brings the retrieval metrics to the command line, with all search modes side by side. It warns about evidence that is in no chunk: a typo there would look like a failed search. It has no pass mark; the exit code is 0 whatever the scores are.
+`marksift eval PATH QUESTIONS` brings the retrieval metrics to the command line, with an embedder for all search modes side by side. It warns about evidence that is in no chunk the question's filters allow: a typo there would look like a failed search. It has no pass mark; the exit code is 0 whatever the scores are.
 
 ### Corpora
 

@@ -21,7 +21,7 @@ All commands accept these:
 | `--chunk-size TOKENS` | Maximum tokens per chunk (default 500) |
 | `--chunk-overlap TOKENS` | Tokens that may be repeated when a section is split (default 50) |
 | `--no-headings` | Do not start chunks with their heading path |
-| `--index FILE` | Keep the index in this SQLite file, so later runs only process changed files |
+| `--index FILE` | Keep the index in this SQLite file, so later runs only process changed files. Always use the same embedder and chunk settings with one file: with others, or without `--embedder`, it is rebuilt and its embeddings are lost |
 | `--embedder MODEL` | Embedding model for vector and hybrid search, e.g. `bge-m3` in Ollama |
 | `--embedder-url URL` | OpenAI-compatible server for `--embedder`: a URL, or `openai` or `ollama` (default: Ollama on this machine). `openai` reads the key from `OPENAI_API_KEY`, which is not sent to any other server |
 | `--embedder-key-env NAME` | Environment variable with the API key for `--embedder-url`, for other servers that need one. Pass the variable's name, not the key |
@@ -62,10 +62,10 @@ Quote phrases for exact matches: `marksift search docs '"ERR_402"'`.
 |---|---|
 | `-k N` | Results per question (default 5) |
 | `--mode MODE` | Measure only `keyword`, `vector` or `hybrid` |
-| `--by LABEL` | Also split the results by this label (repeatable) |
+| `--by LABEL` | Also split the results by this label (repeatable). Questions without it are shown as `(none)` |
 | `--failures` | List the questions whose evidence was not found, by the measured mode or, with several, by hybrid search |
 
-It warns on stderr about evidence that is in no chunk, usually a typo in the questions. The exit code is 0 whatever the scores are.
+It warns on stderr about evidence that is in no chunk the question's `filters` allow, usually a typo in the questions. The exit code is 0 whatever the scores are.
 
 ## `marksift mcp`
 
