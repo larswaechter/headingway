@@ -171,6 +171,8 @@ Names may still change before 0.1. Every blocking method has an async twin with 
 | Models | `OpenAICompatibleModel`, `AnthropicModel` | Implement `Model` |
 | Hooks | `on_event(callback)` on `Index` and `Assistant` | Any function |
 
+`Chunk` offers `heading`, `body` (the text without the heading path) and `lines`, so that apps, the tools and the command line need not know how the chunker puts the heading path in front. Search modes and fusion are `Literal` types (`SearchMode`, `Fusion`).
+
 Settings from the Configuration table are keyword arguments. `Index` takes chunking, file, storage and search settings; `Assistant` takes retrieval mode, limits and instructions. Limits and filters can be overridden on each `ask()` and `session()`.
 
 ### Example (illustrative only)
@@ -357,6 +359,8 @@ Rerun on 2026-12-22 with the current splitting and hybrid search; before, recall
 - **In memory** (default): built on each start.
 - **Index file** (`index_path`): one SQLite file holding documents, sections, chunks and vectors (float32). On open, the file is loaded into memory and searched there, so results are identical to the in-memory index. Changes are written in one transaction per refresh; a failed refresh leaves the file as it was. A file from an incompatible marksift version is rebuilt. Any other existing file is refused with a `ValueError`: it is only taken for ours if it holds no tables but marksift's and a schema version in `meta`.
 - **Failed refreshes** change nothing in either store. The in-memory store keeps the previous version of each changed document until the commit, and puts it back on rollback.
+- **One version per tool call (2026-12-22).** A store returns a document with its sections and chunks at once (`results()`), and a tool call fetches each document only once. When they were fetched one by one, a refresh in between could apply old line numbers to new text, and `read` returned a section the filters hide.
+- **Custom stores** get filters and quoted phrases as one `predicate`, so they need not know about phrases.
 - **One refresh at a time** per index, behind its own lock, so simultaneous first searches embed the documents once while later searches go on during a refresh.
 - **Embedding errors:** rate limits, server errors and dropped connections are retried (5 times when indexing, once for a query, because a user is waiting). For the same reason a query gives up after 10 s (`query_timeout`), indexing after 120 s. Texts are embedded 256 at a time, and finished vectors are kept in memory after a failure, so a retry in the same process does not pay for them again. They are not written to the file early: that would break the all-or-nothing refresh.
 - Measured: the 100-file needle set (1,300 chunks, bge-m3) takes 41 s to index the first time and 0.1 s on later starts; the file is 7 MB.

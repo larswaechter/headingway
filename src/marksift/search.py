@@ -1,10 +1,19 @@
-"""Query parsing for keyword search."""
+"""Search modes, and query parsing for keyword search."""
 
 from __future__ import annotations
 
 import re
 import unicodedata
 from dataclasses import dataclass
+from typing import Literal, get_args
+
+SearchMode = Literal["keyword", "vector", "hybrid"]
+"""How to search: by words, by meaning, or both."""
+
+Fusion = Literal["score", "rrf"]
+"""How hybrid search combines both searches: by score or by rank."""
+
+SEARCH_MODES: tuple[SearchMode, ...] = get_args(SearchMode)
 
 _WORD = re.compile(r"\w+")
 # Chinese characters and Japanese kana: written without spaces between words.

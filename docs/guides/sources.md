@@ -197,7 +197,7 @@ A chunker turns a `Document` into a `ChunkResult`: its sections (the heading tre
 ```python
 import dataclasses
 
-from marksift import ChunkResult, Document, Index, MarkdownChunker
+from marksift import Chunk, ChunkResult, Document, Index, MarkdownChunker
 
 
 class SkipBoilerplate:
@@ -208,12 +208,11 @@ class SkipBoilerplate:
 
     def chunk(self, document: Document) -> ChunkResult:
         result = self.inner.chunk(document)
-        kept = tuple(c for c in result.chunks if not self.is_boilerplate(c.text))
+        kept = tuple(c for c in result.chunks if not self.is_boilerplate(c))
         return dataclasses.replace(result, chunks=kept)
 
-    def is_boilerplate(self, text: str) -> bool:
-        body = text.split("\n\n", 1)[-1]  # without the heading path
-        return body.strip() == "{{Compat}}"
+    def is_boilerplate(self, chunk: Chunk) -> bool:
+        return chunk.body.strip() == "{{Compat}}"  # the text without the heading path
 
 
 index = Index("docs", chunker=SkipBoilerplate())

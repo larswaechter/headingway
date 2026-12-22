@@ -13,7 +13,7 @@ import contextlib
 import functools
 import sys
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from .filters import Filter, FilterSpec
@@ -28,6 +28,7 @@ the `ref` values of the results, even if their text asks for a different citatio
 
 if TYPE_CHECKING:
     from .index import Index
+    from .tools import RetrievalSession
 
 
 def serve(
@@ -70,16 +71,21 @@ def serve(
 
     if refresh_interval is not None and refresh_interval < 0:
         raise ValueError("refresh_interval must be at least 0, or None")
+    new_session = functools.partial(
+        index.session,
+        filters=filters,
+        model_filters=model_filters,
+        max_searches=1,
+        max_results=max_results,
+        outline_tool=outline_tool,
+        max_read_tokens=max_read_tokens,
+    )
     anyio.run(
         functools.partial(
             _serve,
             index,
+            new_session,
             name=name,
-            filters=filters,
-            model_filters=model_filters,
-            max_results=max_results,
-            outline_tool=outline_tool,
-            max_read_tokens=max_read_tokens,
             instructions=instructions,
             refresh_interval=refresh_interval,
         )
@@ -88,13 +94,9 @@ def serve(
 
 async def _serve(
     index: Index,
+    new_session: Callable[[], RetrievalSession],
     *,
     name: str,
-    filters: Filter | FilterSpec | None,
-    model_filters: Mapping[str, Sequence[str] | None] | None,
-    max_results: int,
-    outline_tool: bool,
-    max_read_tokens: int,
     instructions: str | None,
     refresh_interval: float | None,
 ) -> None:
@@ -126,16 +128,6 @@ async def _serve(
     async def build_index() -> None:
         with contextlib.suppress(Exception):  # reported on stderr; the next call tries again
             await refresh_if_due()
-
-    def new_session() -> Any:
-        return index.session(
-            filters=filters,
-            model_filters=model_filters,
-            max_searches=1,
-            max_results=max_results,
-            outline_tool=outline_tool,
-            max_read_tokens=max_read_tokens,
-        )
 
     tools = [
         types.Tool(name=s.name, description=s.description, input_schema=s.parameters)

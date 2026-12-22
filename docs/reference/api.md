@@ -52,6 +52,10 @@ Everything below is importable from `marksift`, unless a module is named.
 
 ::: marksift.SearchResult
 
+::: marksift.SearchMode
+
+::: marksift.Fusion
+
 ::: marksift.RefreshReport
 
 ::: marksift.IndexInfo

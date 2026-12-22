@@ -21,6 +21,7 @@ from .models import (
     Step,
 )
 from .rerankers import Reranker, SentenceTransformerReranker
+from .search import Fusion, SearchMode
 from .search_log import LoggedSearch, SearchLog
 from .sources import FileSource, FolderSource, Source, TextSource
 from .sqlite_store import SQLiteStore
@@ -43,6 +44,7 @@ __all__ = [
     "Filter",
     "FilterSpec",
     "FolderSource",
+    "Fusion",
     "Index",
     "IndexInfo",
     "LoggedSearch",
@@ -53,6 +55,7 @@ __all__ = [
     "Reranker",
     "RetrievalSession",
     "SearchLog",
+    "SearchMode",
     "SearchResult",
     "SentenceTransformerEmbedder",
     "SentenceTransformerReranker",

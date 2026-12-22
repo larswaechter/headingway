@@ -1,4 +1,4 @@
-"""Small text helpers shared by sources and the chunker."""
+"""Small text helpers shared by sources, filters, the chunker and the tools."""
 
 from __future__ import annotations
 
@@ -7,6 +7,10 @@ import re
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
+from .tokens import TokenCounter
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+_WHITESPACE = re.compile(r"\s+")
 _BLOCKS = MarkdownIt("commonmark").disable("inline")
 # Code spans are matched too, so that a comment shown as code is skipped over. They cannot
 # contain a blank line.
@@ -95,3 +99,35 @@ def _drop_comments(lines: list[str]) -> list[str]:
 
     # No comment can end after this line; stopping here keeps unclosed ones fast.
     return (_CODE_OR_COMMENT.sub(replace, text[:end]) + text[end:]).split("\n")
+
+
+def split_long(text: str, budget: int, count: TokenCounter) -> list[str]:
+    """Split one oversized line by sentences, then words, then characters."""
+    budget = max(budget, 1)
+    if count(text) <= budget:
+        return [text]
+    for pattern in (_SENTENCE_END, _WHITESPACE):
+        parts = [p for p in pattern.split(text) if p]
+        if len(parts) < 2:
+            continue
+        pieces: list[str] = []
+        current = ""
+        for part in parts:
+            candidate = f"{current} {part}" if current else part
+            if count(candidate) <= budget:
+                current = candidate
+                continue
+            if current:
+                pieces.append(current)
+            if count(part) <= budget:
+                current = part
+            else:
+                pieces.extend(split_long(part, budget, count))
+                current = ""
+        if current:
+            pieces.append(current)
+        return pieces
+    step = max(1, len(text) * budget // max(count(text), 1))
+    while step > 1 and any(count(text[i : i + step]) > budget for i in range(0, len(text), step)):
+        step = step * 3 // 4
+    return [text[i : i + step] for i in range(0, len(text), step)]

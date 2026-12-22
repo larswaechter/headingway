@@ -17,10 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from .chunking import ChunkResult
-from .embeddings import Vector
 from .models import Chunk, Document, Section, valid_unicode
-from .search import Query
-from .stores import ChunkPredicate, MemoryStore
+from .stores import MemoryStore
 
 SCHEMA_VERSION = 1  # bump when the tables change; older files are rebuilt
 
@@ -63,7 +61,7 @@ CREATE INDEX chunks_document ON chunks(document);
 """
 
 
-class SQLiteStore:
+class SQLiteStore(MemoryStore):
     """Keeps the index in a SQLite file. Create it with ``Index(index_path=...)``.
 
     A file written by an incompatible version of marksift is emptied and rebuilt on the
@@ -77,7 +75,7 @@ class SQLiteStore:
         if self.path.parent and not self.path.parent.exists():
             raise FileNotFoundError(f"Folder for the index file does not exist: {self.path.parent}")
         self._db = sqlite3.connect(self.path, check_same_thread=False)
-        self._memory = MemoryStore()
+        super().__init__()
         try:
             self._db.execute("PRAGMA foreign_keys = ON")
             self._prepare()
@@ -174,17 +172,16 @@ class SQLiteStore:
             )
             has_vectors = bool(vectors) and all(v is not None for v in vectors)
             # As stored: normalizing again could change the last digit.
-            self._memory._insert(result, vectors if has_vectors else None)
+            self._insert(result, vectors if has_vectors else None)
         for key, value in self._db.execute("SELECT key, value FROM meta WHERE key != 'schema'"):
-            self._memory.set_meta(key, _load_json(value))
-        self._memory.commit()
+            super().set_meta(key, _load_json(value))
+        super().commit()
 
     # Writing
 
     def add(self, result: ChunkResult, vectors: Sequence[Sequence[float]] | None = None) -> None:
-        self._memory.add(result, vectors)
+        super().add(result, vectors)  # removes an earlier version, here too
         document = result.document
-        self._db.execute("DELETE FROM documents WHERE name = ?", (document.name,))
         # Counted here: MAX(position) per document scanned the whole table, which made
         # indexing 15,000 files take minutes instead of seconds.
         self._next_position += 1
@@ -217,7 +214,7 @@ class SQLiteStore:
             ],
         )
         blobs = (
-            [self._memory._vectors[c.id].tobytes() for c in result.chunks]
+            [self._vectors[c.id].tobytes() for c in result.chunks]
             if vectors is not None
             else [None] * len(result.chunks)
         )
@@ -242,18 +239,18 @@ class SQLiteStore:
         )
 
     def remove(self, document: str) -> None:
-        self._memory.remove(document)
+        super().remove(document)
         self._db.execute("DELETE FROM documents WHERE name = ?", (document,))
 
     def clear(self) -> None:
-        self._memory.clear()
+        super().clear()
         self._db.execute("DELETE FROM documents")
         self._db.execute("DELETE FROM meta WHERE key != 'schema'")
 
     def set_meta(self, key: str, value: Any) -> None:
         if key == "schema":
             raise ValueError("'schema' is reserved")
-        self._memory.set_meta(key, value)
+        super().set_meta(key, value)
         self._db.execute(
             "INSERT INTO meta (key, value) VALUES (?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -262,46 +259,15 @@ class SQLiteStore:
 
     def commit(self) -> None:
         self._db.commit()
-        self._memory.commit()
+        super().commit()
 
     def rollback(self) -> None:
-        """Undo uncommitted changes in the file and reload, so memory matches the file."""
+        """Undo the changes since the last commit, in the file and in memory."""
         self._db.rollback()
-        self._memory = MemoryStore()
-        self._load()
+        super().rollback()
 
     def close(self) -> None:
         self._db.close()
-
-    # Reading: served from memory
-
-    def get_meta(self, key: str) -> Any:
-        return self._memory.get_meta(key)
-
-    def document_hashes(self) -> dict[str, str]:
-        return self._memory.document_hashes()
-
-    def document(self, name: str) -> Document | None:
-        return self._memory.document(name)
-
-    def sections(self, document: str | None = None) -> list[Section]:
-        return self._memory.sections(document)
-
-    def chunks(self, document: str | None = None) -> list[Chunk]:
-        return self._memory.chunks(document)
-
-    def keyword_search(
-        self, query: Query, limit: int, predicate: ChunkPredicate | None = None
-    ) -> list[tuple[Chunk, float]]:
-        return self._memory.keyword_search(query, limit, predicate)
-
-    def keyword_score_scale(self, query: Query) -> float:
-        return self._memory.keyword_score_scale(query)
-
-    def vector_search(
-        self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None
-    ) -> list[tuple[Chunk, float]]:
-        return self._memory.vector_search(vector, limit, predicate)
 
     def size_bytes(self) -> int | None:
         return self.path.stat().st_size if self.path.exists() else None

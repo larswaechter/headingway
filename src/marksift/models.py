@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+HEADING_SEPARATOR = "\n\n"  # between the heading path and the text of a chunk
 _SURROGATE = re.compile("[\\ud800-\\udfff]")
 
 
@@ -16,6 +17,11 @@ def valid_unicode(text: str) -> str:
     if not _SURROGATE.search(text):
         return text
     return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def heading_text(heading_path: tuple[str, ...], document: str) -> str:
+    """A heading path as one line; text before the first heading gets the document's name."""
+    return " > ".join(heading_path) or document
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +113,23 @@ class Chunk:
     end_line: int
     token_count: int
     metadata: dict[str, Any] = field(default_factory=dict, hash=False, repr=False)
+
+    @property
+    def heading(self) -> str:
+        """The heading path as one line, such as ``Cards > Limits``, or the document's name."""
+        return heading_text(self.heading_path, self.document)
+
+    @property
+    def body(self) -> str:
+        """``text`` without the heading path in front."""
+        return self.text.removeprefix(self.heading + HEADING_SEPARATOR)
+
+    @property
+    def lines(self) -> str:
+        """The line numbers as text, such as ``11-13`` or ``7``."""
+        if self.start_line == self.end_line:
+            return str(self.start_line)
+        return f"{self.start_line}-{self.end_line}"
 
 
 def _canonical(value: Any) -> Any:

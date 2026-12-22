@@ -11,8 +11,8 @@ from typing import Any, Protocol, runtime_checkable
 
 from .chunking import ChunkResult
 from .embeddings import EmbeddingError, Vector, normalize
-from .models import Chunk, Document, Section
-from .search import Query, normalize_phrase, tokenize
+from .models import Chunk
+from .search import Query, tokenize
 
 ChunkPredicate = Callable[[Chunk], bool]
 
@@ -56,16 +56,9 @@ class Store(Protocol):
         """Store a JSON-serializable value, such as the settings the index was built with."""
         ...
 
-    def document(self, name: str) -> Document | None:
-        """The stored document, or ``None``."""
-        ...
-
-    def sections(self, document: str | None = None) -> list[Section]:
-        """All sections, or those of one document, in document order."""
-        ...
-
-    def chunks(self, document: str | None = None) -> list[Chunk]:
-        """All chunks, or those of one document, in document order."""
+    def results(self, document: str | None = None) -> list[ChunkResult]:
+        """Every document with its sections and chunks, sorted by name, or only the given
+        one. Empty if it is not stored."""
         ...
 
     def keyword_search(
@@ -73,8 +66,8 @@ class Store(Protocol):
     ) -> list[tuple[Chunk, float]]:
         """The best ``limit`` chunks for ``query`` with their BM25 scores, best first.
 
-        ``predicate`` (from filters) must hold for every returned chunk; apply it before
-        ranking, so filtered chunks never take a place in the top ``limit``.
+        ``predicate`` (filters and quoted phrases) must hold for every returned chunk; apply
+        it before ranking, so filtered chunks never take a place in the top ``limit``.
         """
         ...
 
@@ -204,15 +197,11 @@ class MemoryStore:
             self._old_meta = dict(self._meta)
         self._meta[key] = value
 
-    def document(self, name: str) -> Document | None:
-        result = self._results.get(name)
-        return result.document if result else None
-
-    def sections(self, document: str | None = None) -> list[Section]:
-        return [s for r in self._selected(document) for s in r.sections]
-
-    def chunks(self, document: str | None = None) -> list[Chunk]:
-        return [c for r in self._selected(document) for c in r.chunks]
+    def results(self, document: str | None = None) -> list[ChunkResult]:
+        if document is None:
+            return [self._results[name] for name in sorted(self._results)]
+        result = self._results.get(document)
+        return [result] if result else []
 
     def keyword_search(
         self, query: Query, limit: int, predicate: ChunkPredicate | None = None
@@ -236,10 +225,6 @@ class MemoryStore:
         hits: list[tuple[Chunk, float]] = []
         for chunk_id, score in ranked:
             chunk = self._chunks[chunk_id]
-            if query.phrases:
-                text = normalize_phrase(chunk.text)
-                if not all(phrase in text for phrase in query.phrases):
-                    continue
             if predicate is not None and not predicate(chunk):
                 continue
             hits.append((chunk, score))
@@ -326,12 +311,6 @@ class MemoryStore:
 
     def close(self) -> None:
         pass
-
-    def _selected(self, document: str | None) -> list[ChunkResult]:
-        if document is None:
-            return [self._results[name] for name in sorted(self._results)]
-        result = self._results.get(document)
-        return [result] if result else []
 
     def __repr__(self) -> str:
         return f"MemoryStore({len(self._results)} documents)"

@@ -11,17 +11,15 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from ._frontmatter import body_start as frontmatter_end
-from ._text import split_lines, without_comments
-from .models import Chunk, Document, Section
+from ._text import split_lines, split_long, without_comments
+from .models import HEADING_SEPARATOR, Chunk, Document, Section, heading_text
 from .tokens import TokenCounter, estimate_tokens
 
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
-_WHITESPACE = re.compile(r"\s+")
 _SLUG_DROP = re.compile(r"[^\w\- ]")
 # An id set by the author: "Install { #install }" or "Install {#install}". The space before
 # it is required, so "/users/{#id}" stays text.
 _HEADING_ID = re.compile(r"\s+\{\s*#([\w.:-]+)\s*\}\Z")
-_CHUNK_SEPARATOR = "\n\n"
+_BLOCK_SEPARATOR = "\n\n"
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,7 +128,7 @@ class MarkdownChunker:
             return []
         prefix = ""
         if self.include_headings:
-            prefix = " > ".join(section.heading_path or (document.name,)) + _CHUNK_SEPARATOR
+            prefix = heading_text(section.heading_path, document.name) + HEADING_SEPARATOR
         budget = max(self.chunk_size - self.count_tokens(prefix), max(1, self.chunk_size // 4))
 
         units = [
@@ -236,7 +234,7 @@ class MarkdownChunker:
                 current.append((line, number))
                 continue
             room = budget - self.count_tokens(render([""]))
-            for piece in _split_long(line, room, self.count_tokens):
+            for piece in split_long(line, room, self.count_tokens):
                 units.append(_Unit(render([piece]), number, number))
         flush()
         return units
@@ -370,36 +368,4 @@ def _inline_text(token: Token) -> str:
 
 
 def _join_units(units: Sequence[_Unit]) -> str:
-    return _CHUNK_SEPARATOR.join(u.text for u in units)
-
-
-def _split_long(text: str, budget: int, count: TokenCounter) -> list[str]:
-    """Split one oversized line by sentences, then words, then characters."""
-    budget = max(budget, 1)
-    if count(text) <= budget:
-        return [text]
-    for pattern in (_SENTENCE_END, _WHITESPACE):
-        parts = [p for p in pattern.split(text) if p]
-        if len(parts) < 2:
-            continue
-        pieces: list[str] = []
-        current = ""
-        for part in parts:
-            candidate = f"{current} {part}" if current else part
-            if count(candidate) <= budget:
-                current = candidate
-                continue
-            if current:
-                pieces.append(current)
-            if count(part) <= budget:
-                current = part
-            else:
-                pieces.extend(_split_long(part, budget, count))
-                current = ""
-        if current:
-            pieces.append(current)
-        return pieces
-    step = max(1, len(text) * budget // max(count(text), 1))
-    while step > 1 and any(count(text[i : i + step]) > budget for i in range(0, len(text), step)):
-        step = step * 3 // 4
-    return [text[i : i + step] for i in range(0, len(text), step)]
+    return _BLOCK_SEPARATOR.join(u.text for u in units)

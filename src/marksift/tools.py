@@ -7,9 +7,8 @@ can act on, never as exceptions.
 
 from __future__ import annotations
 
-import difflib
+import asyncio
 import json
-import re
 import threading
 import time
 import warnings
@@ -17,15 +16,26 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, TypeVar
 
-from ._frontmatter import body_start
-from ._text import parse_blocks, split_lines, without_comments
-from .chunking import _split_long
+from ._citations import find_citations
+from ._render import plain_ref, render_document, render_source
+from ._text import split_long
+from ._tree import Line, ToolError, Tree, did_you_mean
+from .context import (
+    ONLY_READ,
+    SEARCH_AGAIN,
+    Context,
+    Message,
+    context_query,
+    context_step,
+    search_context,
+)
 from .embeddings import EmbeddingError
 from .filters import Filter, FilterSpec
-from .models import Chunk, SearchResult, Section, Step
+from .models import SearchResult, Step
+from .search import SearchMode
+from .tokens import TokenCounter
 
 if TYPE_CHECKING:
-    from .context import Context, Message
     from .index import Index
 
 _T = TypeVar("_T")
@@ -45,33 +55,6 @@ it to your own."""
 SEARCH = "search"
 OUTLINE = "outline"
 READ = "read"
-
-# Tags a document could contain to end its own block or to pose as another source. HTML
-# such as <source src="a.mp4"> has no ref and is left alone.
-_FAKE_TAG = re.compile(
-    r"<(?=\s*/\s*(?:source|document)\b|\s*(?:source|document)\b[^>]*?\bref\s*=)", re.IGNORECASE
-)
-
-# Text in square brackets, as DEFAULT_INSTRUCTIONS asks for citations. File names may
-# contain brackets themselves: [app/[slug].md#setup].
-_BRACKETS = re.compile(r"\[((?:[^\[\]\n]|\[[^\[\]\n]*\])+)\]")
-# What makes a word in brackets a reference rather than a note like [1] or [sic]: a markdown
-# file name, or an anchor (not in quotes, as in the code x["a#b"]).
-_WORD = r"[^\s\[\]\"'`*,;#()<>]"
-_LOOKS_LIKE_REF = re.compile(
-    rf"(?<!{_WORD})(?:{_WORD}|\[{_WORD}*\])+"
-    rf"(?:(?<=\.md)|(?<=\.mdx)|(?<=\.markdown))(?![\w/-]|\.\w)"
-    rf"(?:#(?:{_WORD}|#)*(?<![.:!?]))?"
-    rf"|(?<!{_WORD})(?<![\"'])(?:{_WORD}|\[{_WORD}*\])+#(?:{_WORD}|#)+(?<![.:!?])",
-    re.IGNORECASE,
-)
-# Where _emphasis_ or __emphasis__ can start and end.
-_EMPHASIS = (
-    r"(?<![^\s,;(*`])(?P<start>__?)(?=[^\s_])"
-    r"|(?<=[^\s_])(?P<end>__?)(?=[.:!?]*(?:[\s,;)*`]|\Z))"
-)
-# A comma ends a web address, so that a reference after it is still checked.
-_URL = re.compile(r"(?:\b\w+://|(?<![\w/.-])www\.(?=[\w-]+\.))[^\s,]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -241,15 +224,6 @@ class RetrievalSession:
             history_messages: How many earlier user messages to add to the search query.
             max_tokens: Token budget for the instruction and the sections together.
         """
-        from .context import (
-            ONLY_READ,
-            SEARCH_AGAIN,
-            Context,
-            context_query,
-            context_step,
-            search_context,
-        )
-
         if limit is not None and limit < 0:
             raise ValueError("limit must be at least 0")
         if limit == 0 or not self._count_search():
@@ -257,7 +231,7 @@ class RetrievalSession:
         next_step = SEARCH_AGAIN if self.remaining_searches else ONLY_READ
         started, clock = time.time(), time.perf_counter()
 
-        def run(mode: str | None) -> tuple[Context, Step]:
+        def run(mode: SearchMode | None) -> tuple[Context, Step]:
             return search_context(
                 self.index,
                 question,
@@ -288,8 +262,6 @@ class RetrievalSession:
 
     async def acontext(self, question: str, **kwargs: Any) -> Context:
         """``context()`` in a worker thread, for async code. Takes the same arguments."""
-        import asyncio
-
         return await asyncio.to_thread(self.context, question, **kwargs)
 
     # Citations
@@ -302,14 +274,14 @@ class RetrievalSession:
         document if it got text from any of its sections. In order, each once. This does
         not check whether the source supports the statement.
         """
-        return _citations(answer, self._returned)[0]
+        return find_citations(answer, self._returned)[0]
 
     def unknown(self, answer: str) -> list[str]:
         """References ``answer`` cites that the model made up or never received.
 
         Finds references with an anchor (``guide.md#setup``) or a markdown file name.
         """
-        return _citations(answer, self._returned)[1]
+        return find_citations(answer, self._returned)[1]
 
     # Execution
 
@@ -335,7 +307,7 @@ class RetrievalSession:
         details: dict[str, Any] = {"ok": True}
         try:
             result = self._execute(name, arguments, details)
-        except _ToolError as exc:
+        except ToolError as exc:
             result = ToolResult(name, str(exc), is_error=True)
         except Exception as exc:
             details.update(ok=False, error=type(exc).__name__)
@@ -361,19 +333,17 @@ class RetrievalSession:
         self, name: str, arguments: str | Mapping[str, Any] | None = None
     ) -> ToolResult:
         """``execute()`` in a worker thread, for async code."""
-        import asyncio
-
         return await asyncio.to_thread(self.execute, name, arguments)
 
     def _execute(
         self, name: str, arguments: str | Mapping[str, Any] | None, details: dict[str, Any]
     ) -> ToolResult:
         if name not in self.tool_names:
-            raise _ToolError(
+            raise ToolError(
                 f"Unknown tool {name!r}. Available tools: {', '.join(self.tool_names)}."
             )
         if self.expired:
-            raise _ToolError("Time limit reached. Answer now with what you have found.")
+            raise ToolError("Time limit reached. Answer now with what you have found.")
         args = _parse_arguments(arguments)
         if name == SEARCH:
             return self._search(args, details)
@@ -422,11 +392,11 @@ class RetrievalSession:
     def _search(self, args: dict[str, Any], details: dict[str, Any]) -> ToolResult:
         query = args.get("query")
         if not isinstance(query, str) or not query.strip():
-            raise _ToolError("search needs a 'query' with the words to look for.")
+            raise ToolError("search needs a 'query' with the words to look for.")
         limit = min(max(_as_int(args.get("limit"), "limit", self.index.top_k), 1), self.max_results)
         filters = self.filters & self._model_filter(args)
         if not self._count_search():
-            raise _ToolError(
+            raise ToolError(
                 f"Search limit reached ({self.max_searches} searches). "
                 "Answer now with what you have found."
             )
@@ -436,7 +406,7 @@ class RetrievalSession:
             )
         except EmbeddingError as exc:
             others = "outline or read" if self.outline_tool else "read"
-            raise _ToolError(
+            raise ToolError(
                 f"Search is not available right now. Use {others}, "
                 "or say that you could not search the documentation."
             ) from exc
@@ -455,7 +425,7 @@ class RetrievalSession:
             )
         noun = "section" if len(results) == 1 else "sections"
         parts = [f"Found {len(results)} {noun}:"]
-        parts += [_render_source(self.index, r.chunk) for r in results]
+        parts += [render_source(self.index, r.chunk) for r in results]
         self._remember(results)
         return ToolResult(SEARCH, "\n\n".join(parts), results=tuple(results))
 
@@ -467,7 +437,7 @@ class RetrievalSession:
             self.searches += 1
             return True
 
-    def _with_fallback(self, search: Callable[[str | None], _T]) -> tuple[_T, bool]:
+    def _with_fallback(self, search: Callable[[SearchMode | None], _T]) -> tuple[_T, bool]:
         """Run ``search(mode)``, by keywords only if the embedder fails in hybrid mode, and
         say whether it did. In vector mode there is nothing to fall back to: it raises."""
         self.index._ensure_refreshed()  # outside the try: without an index there is no fallback
@@ -489,7 +459,7 @@ class RetrievalSession:
 
     def _remember(self, results: Sequence[SearchResult]) -> None:
         """Count the results' sections, and those around them, as received by the model."""
-        tree = _Tree(self.index, self.filters)
+        tree = Tree(self.index, self.filters)
         for r in results:
             self._returned |= tree.with_parents(r.chunk.document, {r.chunk.section_id})
 
@@ -501,11 +471,11 @@ class RetrievalSession:
                 continue
             values = [value] if isinstance(value, str) else value
             if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
-                raise _ToolError(f"'{field_name}' must be a list of strings.")
+                raise ToolError(f"'{field_name}' must be a list of strings.")
             if allowed is not None:
                 unknown = [v for v in values if v not in allowed]
                 if unknown:
-                    raise _ToolError(
+                    raise ToolError(
                         f"Unknown {field_name}: {', '.join(unknown)}. "
                         f"Allowed: {', '.join(allowed)}."
                     )
@@ -517,10 +487,10 @@ class RetrievalSession:
     def _outline(self, args: dict[str, Any]) -> ToolResult:
         path = args.get("path") or ""
         if not isinstance(path, str):
-            raise _ToolError("'path' must be a folder, document or section reference.")
+            raise ToolError("'path' must be a folder, document or section reference.")
         depth = min(max(_as_int(args.get("depth"), "depth", 3), 1), 6)
-        path = _plain_ref(path.strip().strip("/"))
-        tree = _Tree(self.index, self.filters)
+        path = plain_ref(path.strip().strip("/"))
+        tree = Tree(self.index, self.filters)
         if "#" in path:
             section = tree.section(path)
             documents = [section.document]
@@ -531,10 +501,10 @@ class RetrievalSession:
             if not documents:
                 names = tree.documents_under("")
                 folders = sorted({d.split("/")[0] for d in names if "/" in d})
-                hint = _did_you_mean(path, names)
+                hint = did_you_mean(path, names)
                 if folders:
                     hint += f" Folders: {', '.join(folders)}."
-                raise _ToolError(f"Nothing found at {path!r}.{hint}")
+                raise ToolError(f"Nothing found at {path!r}.{hint}")
 
         lines: list[str] = []
         budget = self.max_read_tokens
@@ -546,9 +516,10 @@ class RetrievalSession:
                 break
             shown += 1
             if cost > budget:  # only the first document can be too large on its own
-                lines = _paginate("\n".join(block), budget, self.index.count_tokens)[0][0].split(
-                    "\n"
-                )
+                first = _paginate(
+                    [(line, None) for line in block], budget, self.index.count_tokens
+                )[0]
+                lines = [line for line, _ in first]
                 lines.append(
                     f"... {len(block) - len(lines)} more headings in {document}. "
                     "Use a lower depth, pass a section as path, or search for them."
@@ -567,7 +538,7 @@ class RetrievalSession:
     def _read(self, args: dict[str, Any]) -> ToolResult:
         path = args.get("path")
         if not isinstance(path, str) or not path.strip():
-            raise _ToolError(
+            raise ToolError(
                 "read needs a 'path': a document like 'guide.md' "
                 "or a section like 'guide.md#setup'."
             )
@@ -575,150 +546,23 @@ class RetrievalSession:
         if isinstance(include, str):
             include = include.strip().lower() not in ("false", "no", "0")
         part = max(_as_int(args.get("part"), "part", 1), 1)
-        tree = _Tree(self.index, self.filters)
-        section = tree.section(_plain_ref(path.strip()))
-        texts = tree.texts(section, include_subsections=bool(include))
-        text = "\n\n".join(t for _, t in texts)
-        if not text.strip():
+        tree = Tree(self.index, self.filters)
+        section = tree.section(plain_ref(path.strip()))
+        lines = tree.lines(section, include_subsections=bool(include))
+        if not any(line.strip() for line, _ in lines):
             return ToolResult(
                 READ, f"{section.id} has no text of its own. Use include_subsections or outline."
             )
-        pages = _paginate(text, self.max_read_tokens, self.index.count_tokens)
+        pages = _paginate(lines, self.max_read_tokens, self.index.count_tokens)
         if part > len(pages):
-            raise _ToolError(f"{section.id} has only {len(pages)} part(s).")
-        page, shown = pages[part - 1]
-        heading = " > ".join(section.heading_path) or section.document
-        content = (
-            f'<document ref="{_ref(section.id)}" heading="{_attr(heading)}" '
-            f'part="{part}/{len(pages)}">\n'
-            f"{_FAKE_TAG.sub('&lt;', page)}\n</document>"
-        )
-        # The section each line belongs to. A heading alone is not text from its section. A
-        # blank line follows every section.
-        owners: list[str | None] = []
-        for section_id, t in texts:
-            heading_lines = _heading_lines(t) if "#" in section_id else 0
-            owners += [None] * heading_lines
-            owners += [section_id] * (t.count("\n") + 2 - heading_lines)
-        received = {owner for i in shown if (owner := owners[i]) is not None}
+            raise ToolError(f"{section.id} has only {len(pages)} part(s).")
+        page = pages[part - 1]
+        content = render_document(section, "\n".join(line for line, _ in page), part, len(pages))
+        received = {owner for line, owner in page if owner is not None and line.strip()}
         self._returned |= tree.with_parents(section.document, received)
         if part < len(pages):
             content += f"\nPart {part} of {len(pages)}. Call read with part={part + 1} to continue."
         return ToolResult(READ, content)
-
-
-class _Tree:
-    """Sections and chunks of the index, as far as the filters allow."""
-
-    def __init__(self, index: Index, filters: Filter) -> None:
-        self.index = index
-        self.filters = filters
-        self._sections: dict[str, list[Section]] = {}
-        self._visible: dict[str, set[str]] = {}
-
-    def documents_under(self, path: str) -> list[str]:
-        names = sorted({c.document for c in self.index.chunks() if self.filters.matches_chunk(c)})
-        if not path:
-            return names
-        return [n for n in names if n == path or n.startswith(path + "/")]
-
-    def section(self, ref: str) -> Section:
-        document = ref.split("#", 1)[0]
-        sections = self.sections(document)
-        match = next((s for s in sections if s.id == ref), None)
-        if match is None or match.id not in self.visible(document):
-            visible = self.visible(document) if sections else set()
-            if visible:
-                ids = [s.id for s in sections if s.id in visible]
-                raise _ToolError(
-                    f"No section {ref!r}.{_did_you_mean(ref, ids)} "
-                    f"Use outline with path={document!r} to see its sections."
-                )
-            names = self.documents_under("")
-            raise _ToolError(
-                f"No document {document!r}.{_did_you_mean(document, names)} "
-                "Use search or outline to find references."
-            )
-        return match
-
-    def sections(self, document: str) -> list[Section]:
-        if document not in self._sections:
-            self._sections[document] = self.index.sections(document)
-        return self._sections[document]
-
-    def visible(self, document: str) -> set[str]:
-        """Sections with a matching chunk in their subtree."""
-        if document not in self._visible:
-            chunks = self.index.chunks(document)
-            own = {c.section_id for c in chunks if self.filters.matches_chunk(c)}
-            self._visible[document] = self.with_parents(document, own)
-        return self._visible[document]
-
-    def with_parents(self, document: str, section_ids: set[str]) -> set[str]:
-        """The sections of a document with all sections around them, up to the document."""
-        parents = {s.id: s.parent_id for s in self.sections(document)}
-        found: set[str] = set()
-        for section_id in section_ids:
-            current: str | None = section_id
-            while current is not None and current not in found:
-                found.add(current)
-                current = parents.get(current)
-        return found
-
-    def subtree(self, section: Section) -> list[Section]:
-        sections = self.sections(section.document)
-        ids = {section.id}
-        result = []
-        for s in sections:  # document order: parents come before children
-            if s.id == section.id or s.parent_id in ids:
-                ids.add(s.id)
-                result.append(s)
-        return result
-
-    def render_outline(self, document: str, root: Section | None, depth: int) -> list[str]:
-        visible = self.visible(document)
-        sections = self.subtree(root) if root else self.sections(document)
-        base = root.level if root else 0
-        lines = (
-            [document]
-            if root is None or root.level == 0
-            else [f"{document} > {' > '.join(root.heading_path)}"]
-        )
-        for s in sections:
-            if s.level == 0 or s.id not in visible or s is root:
-                continue
-            if s.level - base > depth:
-                continue
-            indent = "  " * (s.level - base)
-            lines.append(f"{indent}{s.title} [{s.id}]")
-        return lines
-
-    def texts(self, section: Section, *, include_subsections: bool) -> list[tuple[str, str]]:
-        """The text of each section to show, with the section's reference."""
-        document = self.index.document(section.document)
-        if document is None:
-            raise _ToolError(f"No document {section.document!r}.")
-        lines = split_lines(document.text)
-        lines = without_comments(lines, body_start(lines))
-        visible = self.visible(section.document)
-        chunks = self.index.chunks(section.document)
-        own_ok = {c.section_id for c in chunks if self.filters.matches_chunk(c)}
-        has_chunks = {c.section_id for c in chunks}
-        targets = self.subtree(section) if include_subsections else [section]
-        pieces: list[tuple[str, str]] = []
-        for s in targets:
-            if s.id not in visible:
-                continue
-            start, end = s.start_line, s.end_line
-            if s.id in has_chunks and s.id not in own_ok:
-                end = start if s.level > 0 else start - 1  # heading only
-            if end >= start:
-                pieces.append((s.id, "\n".join(lines[start - 1 : end]).strip("\n")))
-        return [(section_id, text) for section_id, text in pieces if text]
-
-
-class _ToolError(Exception):
-    pass
 
 
 _OUTLINE_SPEC = ToolSpec(
@@ -776,23 +620,23 @@ def _parse_arguments(arguments: str | Mapping[str, Any] | None) -> dict[str, Any
         try:
             parsed = json.loads(arguments)
         except json.JSONDecodeError:
-            raise _ToolError(
+            raise ToolError(
                 'Arguments are not valid JSON. Send an object such as {"query": "..."}.'
             ) from None
         if isinstance(parsed, dict):
             return parsed
-    raise _ToolError("Arguments must be a JSON object.")
+    raise ToolError("Arguments must be a JSON object.")
 
 
 def _as_int(value: Any, name: str, default: int) -> int:
     if value is None or value == "":
         return default
     if isinstance(value, bool):
-        raise _ToolError(f"'{name}' must be a whole number.")
+        raise ToolError(f"'{name}' must be a whole number.")
     try:
         return int(value)
     except (TypeError, ValueError):
-        raise _ToolError(f"'{name}' must be a whole number.") from None
+        raise ToolError(f"'{name}' must be a whole number.") from None
 
 
 def _readings(value: str) -> list[Any]:
@@ -809,148 +653,16 @@ def _readings(value: str) -> list[Any]:
     return [value]
 
 
-def _render_source(index: Index, chunk: Chunk, *, read_hint: bool = True) -> str:
-    """One chunk as a source block. A chunk of a split section says which part it is,
-    so the model knows there is more, and with ``read_hint`` how to get the rest."""
-    heading = " > ".join(chunk.heading_path) or chunk.document
-    lines = (
-        str(chunk.start_line)
-        if chunk.start_line == chunk.end_line
-        else f"{chunk.start_line}-{chunk.end_line}"
-    )
-    body = _FAKE_TAG.sub("&lt;", chunk.text.removeprefix(heading + "\n\n"))
-    part, parts = _part(index, chunk)
-    attributes = f'ref="{_ref(chunk.section_id)}" heading="{_attr(heading)}" lines="{lines}"'
-    if parts > 1:
-        attributes += f' part="{part}/{parts}"'
-    block = f"<source {attributes}>\n{body}\n</source>"
-    if parts > 1 and read_hint:
-        block += (
-            f"\n(Part {part} of {parts} of this section. "
-            f'Read "{chunk.section_id}" for the whole section.)'
-        )
-    return block
-
-
-def _part(index: Index, chunk: Chunk) -> tuple[int, int]:
-    """Position of the chunk within its section, counted from 1, and the number of parts."""
-    siblings = [c.id for c in index.chunks(chunk.document) if c.section_id == chunk.section_id]
-    if chunk.id not in siblings:
-        return 1, 1
-    return siblings.index(chunk.id) + 1, len(siblings)
-
-
-def _did_you_mean(wrong: str, candidates: Sequence[str], n: int = 3) -> str:
-    """Up to ``n`` close references, so a model can correct a mistyped or guessed one.
-
-    Candidates must be references the session may see, so nothing hidden is revealed.
-    Compares whole references and their last part (the anchor, or the file name), so
-    ``sensors.md`` finds ``products/sensors.md`` and ``guide.md#set-up`` finds
-    ``guide.md#setup``.
-    """
-    wrong = wrong.strip().strip("/").lower()
-    if not wrong or not candidates:
-        return ""
-
-    def key(ref: str) -> str:
-        return ref.rsplit("#", 1)[1] if "#" in ref else ref.rsplit("/", 1)[-1]
-
-    by_full = {c.lower(): c for c in candidates}
-    by_key: dict[str, list[str]] = {}
-    for c in candidates:
-        by_key.setdefault(key(c.lower()), []).append(c)
-    # References in one document share a long prefix, so whole references must be very
-    # close; the last part carries the difference.
-    found = [by_full[c] for c in difflib.get_close_matches(wrong, list(by_full), n=n, cutoff=0.9)]
-    for k in difflib.get_close_matches(key(wrong), list(by_key), n=n, cutoff=0.7):
-        found += by_key[k]
-    found = list(dict.fromkeys(found))[:n]
-    return f" Did you mean: {', '.join(found)}?" if found else ""
-
-
-def _attr(text: str) -> str:
-    return text.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
-
-
-def _ref(ref: str) -> str:
-    """A reference as an attribute. Only quotes are escaped: models copy references, and
-    ``R&D.md`` must stay as it is."""
-    return ref.replace('"', "&quot;")
-
-
-def _plain_ref(ref: str) -> str:
-    return ref.replace("&quot;", '"')
-
-
-def _citations(answer: str, returned: set[str]) -> tuple[list[str], list[str]]:
-    """The references in square brackets that are in ``returned``, and the others.
-
-    Looks for returned references first, so any document name is recognized, and then for
-    words that look like a reference. Markup and words around them do not matter.
-    """
-    names = "|".join(re.escape(ref) for ref in sorted(returned, key=len, reverse=True))
-    # Not inside a longer reference: a.md is not cited by docs/a.md, a.md#x or a.md.txt.
-    known_ref = re.compile(rf"(?<![\w/.#-])(?:{names})(?![\w/#-]|\.\w)") if names else None
-    # Returned references first, so that underscores in their names are not emphasis.
-    emphasis = re.compile(f"{known_ref.pattern}|{_EMPHASIS}" if known_ref else _EMPHASIS)
-    known: list[str] = []
-    unknown: list[str] = []
-    for text in _BRACKETS.findall(_plain_ref(answer)):
-        text = _without_emphasis(text, emphasis)
-        if known_ref:
-            alone = {part.strip(" `*") for part in [text, *re.split("[,;]", text)]}
-            for ref in known_ref.findall(text):
-                # A name such as "faq" is also an ordinary word, so it must stand alone.
-                if _LOOKS_LIKE_REF.search(ref) or ref in alone:
-                    known.append(ref)
-            text = known_ref.sub(" ", text)
-        unknown += _LOOKS_LIKE_REF.findall(_URL.sub(" ", text))
-    return list(dict.fromkeys(known)), list(dict.fromkeys(unknown))
-
-
-def _without_emphasis(text: str, pattern: re.Pattern[str]) -> str:
-    """The text without pairs of underscores that ``pattern`` finds around words."""
-    remove: list[tuple[int, int]] = []
-    opened: dict[str, tuple[int, int]] = {}
-    for match in pattern.finditer(text):
-        if match["start"]:
-            opened.setdefault(match["start"], match.span())
-        elif match["end"] and (start := opened.pop(match["end"], None)):
-            remove += [start, match.span()]
-    for left, right in sorted(remove, reverse=True):
-        text = text[:left] + text[right:]
-    return text
-
-
-def _heading_lines(text: str) -> int:
-    """How many lines at the start of a section are not yet its text: the heading, which can
-    take several lines if it is underlined, and the opening line of a code block."""
-    tokens = parse_blocks(text.split("\n\n", 1)[0])
-    count = tokens[0].map[1] if tokens and tokens[0].map else 1
-    lines = text.split("\n")
-    following = next((i for i in range(count, len(lines)) if lines[i].strip()), None)
-    if following is not None and re.match(r" {0,3}(```|~~~)", lines[following]):
-        return following + 1
-    return count
-
-
-def _paginate(text: str, budget: int, count: Any) -> list[tuple[str, set[int]]]:
-    """Split a text into pages, each with the numbers of the non-blank lines it shows."""
-    pages: list[tuple[str, set[int]]] = []
-    current: list[str] = []
-    shown: set[int] = set()
-    lines = [
-        (number, piece)
-        for number, line in enumerate(text.split("\n"))
-        for piece in (_split_long(line, budget, count) if count(line) > budget else [line])
-    ]
-    for number, line in lines:
-        if current and count("\n".join([*current, line])) > budget:
-            pages.append(("\n".join(current), shown))
-            current, shown = [], set()
-        current.append(line)
-        if line.strip():
-            shown.add(number)
+def _paginate(lines: Sequence[Line], budget: int, count: TokenCounter) -> list[list[Line]]:
+    """Split lines into pages that fit the budget. A line that does not fit is split too."""
+    pages: list[list[Line]] = []
+    current: list[Line] = []
+    for text, owner in lines:
+        for piece in split_long(text, budget, count):
+            if current and count("\n".join([*(line for line, _ in current), piece])) > budget:
+                pages.append(current)
+                current = []
+            current.append((piece, owner))
     if current:
-        pages.append(("\n".join(current), shown))
-    return pages or [("", set())]
+        pages.append(current)
+    return pages

@@ -8,10 +8,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from ._render import render_source
 from .filters import Filter, FilterSpec
 from .models import SearchResult, Step
-from .search import Query
-from .tools import _render_source
+from .search import Query, SearchMode
 
 if TYPE_CHECKING:
     from .index import Index
@@ -93,7 +93,7 @@ def search_context(
     max_tokens: int,
     min_score: float | None = None,
     filters: Filter | FilterSpec | None = None,
-    mode: str | None = None,
+    mode: SearchMode | None = None,
     next_step: str | None = None,
     stacklevel: int = 3,
 ) -> tuple[Context, Step]:
@@ -130,7 +130,7 @@ def search_context(
     blocks: list[str] = []
     for result in results:
         # A single model call has no tools to read the rest with, so it gets no hint.
-        block = _render_source(index, result.chunk, read_hint=next_step is not None)
+        block = render_source(index, result.chunk, read_hint=next_step is not None)
         cost = index.count_tokens(block)
         if used + cost > max_tokens:
             continue  # a smaller result further down may still fit

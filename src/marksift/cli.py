@@ -19,6 +19,7 @@ from .filters import Filter
 from .index import FUSIONS, Index
 from .models import Chunk
 from .rerankers import SentenceTransformerReranker
+from .search import SEARCH_MODES
 from .sources import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, FileSource, FolderSource
 
 PREVIEW_LINES = 3
@@ -125,9 +126,7 @@ def _parser() -> argparse.ArgumentParser:
         metavar="FILTER",
         help='KEY=VALUE or a JSON object, e.g. \'{"tags": {"any": ["a", "b"]}}\' (repeatable)',
     )
-    search.add_argument(
-        "--mode", choices=["keyword", "vector", "hybrid"], help="default: hybrid with --embedder"
-    )
+    search.add_argument("--mode", choices=SEARCH_MODES, help="default: hybrid with --embedder")
     search.add_argument("--full", action="store_true", help="show full chunk text")
     search.set_defaults(handler=_search)
 
@@ -140,7 +139,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     evaluate.add_argument(
         "--mode",
-        choices=["keyword", "vector", "hybrid"],
+        choices=SEARCH_MODES,
         help="measure only this mode (default: all three with --embedder)",
     )
     evaluate.add_argument(
@@ -269,7 +268,7 @@ def _chunks(args: argparse.Namespace, out: TextIO) -> int:
         )
         return 0
     for chunk in chunks:
-        print(f"{chunk.id}  lines {_lines(chunk)}  {chunk.token_count} tokens", file=out)
+        print(f"{chunk.id}  lines {chunk.lines}  {chunk.token_count} tokens", file=out)
         _print_body(chunk, out, full=args.full)
     return 0
 
@@ -284,7 +283,7 @@ def _search(args: argparse.Namespace, out: TextIO) -> int:
         return 0
     for result in results:
         chunk = result.chunk
-        print(f"{result.rank}. {result.score:.3f}  {chunk.id}  lines {_lines(chunk)}", file=out)
+        print(f"{result.rank}. {result.score:.3f}  {chunk.id}  lines {chunk.lines}", file=out)
         _print_body(chunk, out, full=args.full)
     return 0
 
@@ -297,10 +296,8 @@ def _eval(args: argparse.Namespace, out: TextIO) -> int:
     if not scored:
         raise ValueError(f"{args.questions}: no question has evidence, so nothing can be scored")
     index = _index(args)
-    if args.mode:
-        modes = [args.mode]
-    else:
-        modes = ["keyword", "vector", "hybrid"] if index.embedder else ["keyword"]
+    available = SEARCH_MODES if index.embedder else ("keyword",)
+    modes = [args.mode] if args.mode else available
     reports = {m: evaluate_retrieval(index, cases, k=args.k, mode=m) for m in modes}
 
     unscored = f", {len(cases) - scored} without evidence not scored" if scored < len(cases) else ""
@@ -399,17 +396,9 @@ def _parse_filter(raw: str) -> dict[str, object]:
     return {key.strip(): value.strip()}
 
 
-def _lines(chunk: Chunk) -> str:
-    if chunk.start_line == chunk.end_line:
-        return str(chunk.start_line)
-    return f"{chunk.start_line}-{chunk.end_line}"
-
-
 def _print_body(chunk: Chunk, out: TextIO, *, full: bool) -> None:
-    label = " > ".join(chunk.heading_path) or chunk.document
-    print(f"   {label}", file=out)
-    body = chunk.text.removeprefix(label + "\n\n")
-    lines = body.splitlines()
+    print(f"   {chunk.heading}", file=out)
+    lines = chunk.body.splitlines()
     shown = lines if full else lines[:PREVIEW_LINES]
     for line in shown:
         print(f"   | {line}", file=out)

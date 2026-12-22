@@ -13,6 +13,7 @@ import yaml
 
 from ..filters import Filter
 from ..models import SearchResult
+from ..search import SearchMode
 
 if TYPE_CHECKING:
     from ..index import Index
@@ -137,7 +138,7 @@ def contains_evidence(text: str, evidence: str) -> bool:
 
 
 def evaluate_retrieval(
-    index: Index, cases: Iterable[RetrievalCase], *, k: int = 5, mode: str | None = None
+    index: Index, cases: Iterable[RetrievalCase], *, k: int = 5, mode: SearchMode | None = None
 ) -> RetrievalReport:
     """Search each question and check whether the top k results contain its evidence.
 

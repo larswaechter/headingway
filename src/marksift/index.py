@@ -12,9 +12,10 @@ from array import array
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker
+from .context import Context, Message, search_context
 from .embeddings import Embedder, Vector
 from .filters import Filter, FilterSpec
 from .models import (
@@ -28,23 +29,19 @@ from .models import (
     Step,
 )
 from .rerankers import Reranker
-from .search import Query, normalize_phrase
+from .search import SEARCH_MODES, Fusion, Query, SearchMode, normalize_phrase
 from .sources import FileSource, FolderSource, Source, TextSource, with_frontmatter
-from .stores import MemoryStore, Store
+from .stores import ChunkPredicate, MemoryStore, Store
 from .tokens import TokenCounter, estimate_tokens
-
-if TYPE_CHECKING:
-    from .context import Context, Message
-    from .tools import RetrievalSession
+from .tools import RetrievalSession
 
 SourceLike = Source | str | os.PathLike[str]
 Hook = Callable[[Step], None]
 
 _INDEX_KEY = "index"
 _EMBED_AT_ONCE = 256  # texts per embedder call; finished calls survive a failed refresh
-SEARCH_MODES = ("keyword", "vector", "hybrid")
 # The ways hybrid search can combine both searches, each with its default keyword weight.
-FUSIONS = {"score": 0.3, "rrf": 1.0}
+FUSIONS: dict[Fusion, float] = {"score": 0.3, "rrf": 1.0}
 _RRF_K = 60  # the usual constant: a higher one makes the first ranks count less
 
 
@@ -113,8 +110,8 @@ class Index:
         index_path: str | os.PathLike[str] | None = None,
         store: Store | None = None,
         embedder: Embedder | None = None,
-        search_mode: str | None = None,
-        fusion: str = "score",
+        search_mode: SearchMode | None = None,
+        fusion: Fusion = "score",
         keyword_weight: float | None = None,
         top_k: int = 5,
         reranker: Reranker | None = None,
@@ -206,8 +203,11 @@ class Index:
                 else:
                     for name in stale:
                         self.store.remove(name)
-                for result, result_vectors in zip(results, vectors, strict=True):
-                    self.store.add(result, result_vectors)
+                for result in results:
+                    self.store.add(
+                        result,
+                        [vectors[c.text] for c in result.chunks] if vectors is not None else None,
+                    )
                 self.store.set_meta(_INDEX_KEY, fingerprint)
                 self.store.commit()
             except BaseException:
@@ -236,7 +236,7 @@ class Index:
         *,
         limit: int | None = None,
         filters: Filter | FilterSpec | None = None,
-        mode: str | None = None,
+        mode: SearchMode | None = None,
     ) -> list[SearchResult]:
         """Search in ``mode`` (default: the index's ``search_mode``).
 
@@ -292,16 +292,14 @@ class Index:
         *,
         limit: int | None = None,
         filters: Filter | FilterSpec | None = None,
-        mode: str | None = None,
+        mode: SearchMode | None = None,
     ) -> list[SearchResult]:
         """``search()`` in a worker thread, for async code."""
         return await asyncio.to_thread(self.search, query, limit=limit, filters=filters, mode=mode)
 
     def _keyword(self, query: Query, limit: int, filters: Filter) -> list[SearchResult]:
         with self._lock:
-            hits = self.store.keyword_search(
-                query, limit, filters.matches_chunk if filters else None
-            )
+            hits = self.store.keyword_search(query, limit, _allowed(query, filters))
         return [
             SearchResult(chunk=c, score=s, rank=i, mode="keyword", keyword_score=s)
             for i, (c, s) in enumerate(hits, start=1)
@@ -313,19 +311,8 @@ class Index:
         assert self.embedder is not None
         if vector is None:
             vector = self.embedder.embed_query(query.text)
-        phrases = query.phrases
-
-        def allowed(chunk: Chunk) -> bool:
-            if phrases:
-                text = normalize_phrase(chunk.text)
-                if not all(p in text for p in phrases):
-                    return False
-            return filters.matches_chunk(chunk)
-
         with self._lock:
-            hits = self.store.vector_search(
-                vector, limit, allowed if (phrases or filters) else None
-            )
+            hits = self.store.vector_search(vector, limit, _allowed(query, filters))
         return [
             SearchResult(chunk=c, score=s, rank=i, mode="vector", vector_score=s)
             for i, (c, s) in enumerate(hits, start=1)
@@ -392,10 +379,10 @@ class Index:
             for rank, chunk_id in enumerate(ids[:limit], start=1)
         ]
 
-    def _embed(self, results: list[ChunkResult]) -> list[list[array[float]] | None]:
+    def _embed(self, results: list[ChunkResult]) -> dict[str, array[float]] | None:
         """Embed the chunks of changed documents in batches across documents."""
         if self.embedder is None:
-            return [None] * len(results)
+            return None
         texts = [c.text for r in results for c in r.chunks]
         limit = self.embedder.max_input_tokens
         if limit:
@@ -421,14 +408,9 @@ class Index:
             self._embedded.update(
                 ((model, t), array("f", v)) for t, v in zip(batch, embedded, strict=True)
             )
-        vectors = [self._embedded[model, t] for t in texts]
+        vectors = {t: self._embedded[model, t] for t in texts}
         self._embedded = {}
-        grouped: list[list[array[float]] | None] = []
-        position = 0
-        for result in results:
-            grouped.append(vectors[position : position + len(result.chunks)])
-            position += len(result.chunks)
-        return grouped
+        return vectors
 
     def context(
         self,
@@ -440,7 +422,7 @@ class Index:
         max_tokens: int = 3000,
         min_score: float | None = None,
         filters: Filter | FilterSpec | None = None,
-        mode: str | None = None,
+        mode: SearchMode | None = None,
     ) -> Context:
         """Search once and format the top results for your prompt, with their sources.
 
@@ -465,8 +447,6 @@ class Index:
         Raises:
             EmbeddingError: The embedder failed.
         """
-        from .context import search_context
-
         context, step = search_context(
             self,
             question,
@@ -517,8 +497,6 @@ class Index:
                 ``session.context()``. Meant for a reranker whose scores mean the same for
                 every question; the search's own scores do not.
         """
-        from .tools import RetrievalSession
-
         return RetrievalSession(
             self,
             filters=filters,
@@ -550,30 +528,29 @@ class Index:
 
     def document(self, name: str) -> Document | None:
         """The document with this name, with its text and metadata, or ``None``."""
-        self._ensure_refreshed()
-        with self._lock:
-            return self.store.document(name)
+        return next((r.document for r in self._results(name)), None)
 
     def chunks(self, document: str | None = None) -> list[Chunk]:
         """All chunks, or those of one document, in document order."""
-        self._ensure_refreshed()
-        with self._lock:
-            return self.store.chunks(document)
+        return [c for r in self._results(document) for c in r.chunks]
 
     def sections(self, document: str | None = None) -> list[Section]:
         """All sections (the heading tree), or those of one document, in document order."""
+        return [s for r in self._results(document) for s in r.sections]
+
+    def _results(self, document: str | None = None) -> list[ChunkResult]:
+        """Documents with their sections and chunks, all from the same refresh."""
         self._ensure_refreshed()
         with self._lock:
-            return self.store.sections(document)
+            return self.store.results(document)
 
     def info(self, *, max_values: int = 20) -> IndexInfo:
         """Counts, store details and the metadata fields with their most common values."""
         self._ensure_refreshed()
         with self._lock:
-            sections = self.store.sections()
-            chunks = self.store.chunks()
-            documents = len(self.store.document_hashes())
+            results = self.store.results()
             size = self.store.size_bytes()
+        chunks = [c for r in results for c in r.chunks]
         values: dict[str, Counter[str]] = {}
         seen: set[str] = set()
         for chunk in chunks:
@@ -584,8 +561,8 @@ class Index:
                 items = value if isinstance(value, (list, tuple, set)) else [value]
                 values.setdefault(key, Counter()).update(str(v) for v in items)
         return IndexInfo(
-            documents=documents,
-            sections=len(sections),
+            documents=len(results),
+            sections=sum(len(r.sections) for r in results),
             chunks=len(chunks),
             tokens=sum(c.token_count for c in chunks),
             store=self.store.name,
@@ -639,6 +616,18 @@ class Index:
         return f"Index({', '.join(map(repr, self.sources))})"
 
 
+def _allowed(query: Query, filters: Filter) -> ChunkPredicate | None:
+    """What a result must pass: the filters, and every quoted phrase in its text."""
+    if not query.phrases:
+        return filters.matches_chunk if filters else None
+
+    def allowed(chunk: Chunk) -> bool:
+        text = normalize_phrase(chunk.text)
+        return all(p in text for p in query.phrases) and filters.matches_chunk(chunk)
+
+    return allowed
+
+
 def _rerank(
     reranker: Reranker, query: str, results: list[SearchResult], limit: int
 ) -> list[SearchResult]:
@@ -688,7 +677,7 @@ def _fingerprint(chunker: Chunker, embedder: Embedder | None) -> str:
     return f"{chunking}|embedder={embedder.identifier if embedder else None}"
 
 
-def _check_mode(mode: str | None, embedder: Embedder | None) -> str | None:
+def _check_mode(mode: SearchMode | None, embedder: Embedder | None) -> SearchMode | None:
     if mode is None:
         return None
     if mode not in SEARCH_MODES:
