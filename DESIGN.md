@@ -390,6 +390,8 @@ All four are part of 0.1.
 
 A custom source is an interface that yields documents, each with a name, text and optional metadata. The built-in sources use the same interface.
 
+**No connectors for Obsidian or Notion** (2026-12-23). A vault is already a folder of markdown files, which the Sources guide shows. A Notion connector would mean owning login, rate limits, deleted pages and permissions. Reconsider it as an optional extra if users ask.
+
 - **Names** are stable and unique, and used in citations and updates: the relative path for files, or a name the developer supplies. With several folders, the folder name is prefixed.
 - **Refresh** compares content hashes, re-indexes changed documents and removes deleted ones. No automatic file watching yet.
 - **Metadata** comes from frontmatter or from the source, and is used by filters. Frontmatter in documents from custom sources is read as well, and metadata the source sets wins: otherwise a page marked internal only in its text would pass `{"audience": {"not": "internal"}}`.

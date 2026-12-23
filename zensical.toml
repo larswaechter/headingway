@@ -125,7 +125,7 @@ and runs the model's tool calls. It is not on PyPI yet: \
   { "examples.md" = "Runnable programs for OpenAI and local models, and a tour notebook" },
 ]
 "Index and search" = [
-  { "guides/sources.md" = "Folders, texts and your own sources; refresh and chunking" },
+  { "guides/sources.md" = "Folders, texts, Obsidian and your own sources; refresh and chunking" },
   { "guides/search.md" = "Keyword, vector and hybrid search; choosing an embedder" },
   { "guides/reranking.md" = "Reorder results with a cross-encoder or a decision model" },
 ]

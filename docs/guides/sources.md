@@ -142,6 +142,30 @@ Path("docs/manual.md").write_text(markdown, encoding="utf-8")
 - **Check all files at once** with [`headingway check docs`](../reference/cli.md#headingway-check). It lists files without text and very long sections, where the conversion may have lost the headings.
 - **Citations name a heading, not a page,** because page numbers are lost.
 
+## Obsidian
+
+An Obsidian vault is a folder of markdown files, so index it like any other folder. The `.obsidian` and `.trash` folders are skipped, because they are hidden:
+
+```python
+from headingway import FolderSource, Index
+
+index = Index(
+    FolderSource(
+        "vault",
+        # The last three are the defaults, which your own list replaces.
+        exclude=["Private/**", "**/.*", "**/.*/**", "**/node_modules/**"],
+    )
+)
+
+index.search("watering", filters={"tags": "garden"})
+```
+
+- **Tags and other properties** at the top of a note are frontmatter, so you can [filter](filters.md) by them. Tags inside the text, such as `#garden`, are only text.
+- **Links are not followed.** `[[Tomatoes]]` and embedded notes such as `![[Tomatoes]]` stay as they are written.
+- **Comments are indexed.** Text between `%%` is hidden in Obsidian's reading view, but search finds it and the model can read it. Exclude notes that must stay private.
+
+To search the vault from Claude Code, Cursor and similar apps, use the [MCP server](mcp.md).
+
 ## Refresh the index
 
 The index loads its sources on first use. Call `refresh()` after documents change:
