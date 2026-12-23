@@ -1,0 +1,12 @@
+/* The logo's greens. On white, text and links are a bit darker so they stay easy to read. */
+[data-md-color-scheme="default"][data-md-color-primary="teal"] {
+  --md-primary-fg-color: #0e8f7e;
+  --md-typeset-a-color: #0b7466;
+  --md-accent-fg-color: #0b7466;
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary="teal"] {
+  --md-primary-fg-color: #2cc5af;
+  --md-typeset-a-color: #2cc5af;
+  --md-accent-fg-color: #2cc5af;
+}

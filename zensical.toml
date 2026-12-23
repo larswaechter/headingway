@@ -11,6 +11,7 @@ repo_url = "https://github.com/larswaechter/headingway"
 repo_name = "larswaechter/headingway"
 edit_uri = "edit/main/docs/"
 copyright = "Copyright &copy; 2026 Lars Wächter"
+extra_css = ["assets/extra.css"]
 
 nav = [
   { "Home" = "index.md" },
@@ -76,12 +77,16 @@ toggle.name = "Switch to light mode"
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "teal"
+accent = "teal"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "teal"
+accent = "teal"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
