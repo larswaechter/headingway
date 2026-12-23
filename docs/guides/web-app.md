@@ -100,7 +100,7 @@ What it shows:
 
 To check the citations in the answer and link them to your docs site, see [Citations](citations.md).
 
-For a complete app with a chat page, see the demo [marko](../examples.md#demo-web-app).
+For a complete app with a chat page, see the demo [marko](../examples.md#chatbot-app).
 
 ## Keep the index up to date
 
