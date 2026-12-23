@@ -8,7 +8,7 @@ Agentic RAG over markdown files, as a Python library for developers building cha
 source .venv/bin/activate
 pip install -e . --group dev        # add --group examples for the Ollama example
 pytest
-ruff check . && ruff format --check .
+ruff check . && ruff format --check . && mypy
 ```
 
 CI runs the same checks on Python 3.10 to 3.14, so don't use syntax newer than 3.10.
@@ -23,10 +23,11 @@ CI runs the same checks on Python 3.10 to 3.14, so don't use syntax newer than 3
 
 ## Docs
 
-- The public docs are `README.md` and `docs/`. Follow the writing rules in `.claude/skills/docs-review/SKILL.md`.
+- The public docs are `README.md`, `CONTRIBUTING.md` and `docs/`. Follow the writing rules in `.claude/skills/docs-review/SKILL.md`.
 - Never mention `DESIGN.md` or name a personal computer there.
 - When a setting or default changes, update its guide, `docs/guides/tuning.md` and `DESIGN.md`.
 - A new page needs a line in both the nav and the `llmstxt` section of `zensical.toml`.
+- The demo app [marko](https://github.com/larswaechter/marko) is its own repository and installs a fixed headingway commit. After a change it should get, update the commit in its `requirements.txt`. The screenshots in `docs/assets/marko-*.png` come from there.
 
 ## Rules
 
