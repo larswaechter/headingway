@@ -15,7 +15,7 @@ claude mcp add docs -- headingway mcp ./docs --embedder bge-m3 --index docs.sqli
 - **`--embedder`** turns on hybrid search, with a model in Ollama on this machine by default. Without it, search is keyword only.
 - **`--embedder-url`** points to another OpenAI-compatible server. `--embedder-url openai` uses OpenAI, for example with `--embedder text-embedding-3-small`.
 - **`--embedder-key-env`** names the environment variable with the API key, if another server needs one. The variable must be set for the server the client starts, which many clients do with an `env` setting.
-- **`--index`** keeps the index in a file, so the server starts in a fraction of a second.
+- **`--index`** keeps the index in a file, so later starts do not embed everything again.
 
 ## Other clients
 

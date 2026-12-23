@@ -69,22 +69,31 @@ Or from the command line: `headingway search path/to/docs "card settings"`.
 
 ## 💬 Example answer
 
-`gpt-5.6-luna` on the docs of [Kalvesta](benchmarks/kalvesta/), a company we made up for testing. The answer needs two files and cites both:
+`gpt-5.6-luna` on the docs of [Kalvesta](benchmarks/kalvesta/), a company we made up for testing. The first search explains the error, so the model searches again for the limit and reads three sections before it answers:
 
 ```text
-Question:  How many API requests per minute can I make on the free plan, and what status
-           code do I get above that?
+Question:  My app shows error BL-307. Which hub and firmware let me keep all my 22 sensors?
 
-Search:    free plan API requests per minute status code rate limit exceeded
+Search:    "BL-307" 22 sensors hub firmware
+           → support/error-codes.md#sensors
+Search:    22 sensors hub firmware sensor limit
+           → products/firmware.md#current-release-513 and 9 more
+Read:      products/firmware.md#current-release-513
+           products/brimloop-hub.md#specifications
+           support/error-codes.md#sensors
 
-Answer:    The free Seedling plan allows 60 API requests per minute. Requests above that
-           limit receive an HTTP 429 status code, along with a Retry-After header indicating
-           how many seconds to wait. [cloud/plans.md#plan-overview] [cloud/api.md#rate-limits]
+Answer:    To keep all 22 sensors, use:
+           - Hub: Brimloop BH-3
+           - Firmware: 5.1.3 or later—this raises the BH-3 limit from 20 to 24 sensors.
+             [products/firmware.md#current-release-513]
+           The BH-3 supports up to 24 sensors, while BL-307 indicates that the sensor limit
+           has been exceeded. [products/brimloop-hub.md#specifications]
+           [support/error-codes.md#sensors]
 ```
 
 ## 💡 What is agentic RAG?
 
-**RAG** (retrieval-augmented generation) lets a language model answer from your documents instead of from memory: find the relevant passages, put them into the prompt, and let the model answer from them. Classic RAG searches **once**, with the user's question, before the model starts. If that one search misses, the answer is wrong.
+**RAG** (retrieval-augmented generation) lets a language model answer from your documents instead of from memory: find the relevant passages, put them into the prompt, and let the model answer from them. Classic RAG searches **once**, with the user's question, before the model starts. If that one search misses something, the model cannot look again.
 
 **Agentic RAG** gives the model the search itself, as tools. The model decides what to look for, reads the results, and searches again with other words, looks at the table of contents or reads a whole section until it has what it needs. A question like _"Which firmware raised the sensor limit, and which error appears above it?"_ can become two searches in two files, and the answer cites both.
 
@@ -94,7 +103,7 @@ headingway provides those tools for markdown docs: `search`, `outline` and `read
 
 - 📂 **Markdown first:** chunks follow your headings; tables, code blocks and frontmatter stay intact
 - 🔤 **Keyword, vector or hybrid search**
-- 🏠 **Any model and embedder**, including local ones
+- 🏠 **Your choice of model and embedder**, hosted or local; the tools need a model with tool calling
 - 🤖 **Tools for your agent:** `search`, `outline` and `read`, for your own model loop or over MCP
 - 🪶 **Light:** two dependencies, in memory or one SQLite file
 

@@ -54,28 +54,48 @@ To limit what a user may see, give their session a [filter](guides/filters.md) o
 
 ## Example answer
 
-`gpt-5.6-luna` on the docs of [Kalvesta](benchmarks.md#test-sets), a company we made up for testing. The answer needs two files and cites both:
+`gpt-5.6-luna` on the docs of [Kalvesta](benchmarks.md#test-sets), a company we made up for testing. The first search explains the error, so the model searches again for the limit and reads three sections before it answers:
 
 ```text
-Question:  How many API requests per minute can I make on the free plan, and what status
-           code do I get above that?
+Question:  My app shows error BL-307. Which hub and firmware let me keep all my 22 sensors?
 
-Search:    free plan API requests per minute status code rate limit exceeded
+Search:    "BL-307" 22 sensors hub firmware
+           → support/error-codes.md#sensors
+Search:    22 sensors hub firmware sensor limit
+           → products/firmware.md#current-release-513 and 9 more
+Read:      products/firmware.md#current-release-513
+           products/brimloop-hub.md#specifications
+           support/error-codes.md#sensors
 
-Answer:    The free Seedling plan allows 60 API requests per minute. Requests above that
-           limit receive an HTTP 429 status code, along with a Retry-After header indicating
-           how many seconds to wait. [cloud/plans.md#plan-overview] [cloud/api.md#rate-limits]
+Answer:    To keep all 22 sensors, use:
+           - Hub: Brimloop BH-3
+           - Firmware: 5.1.3 or later—this raises the BH-3 limit from 20 to 24 sensors.
+             [products/firmware.md#current-release-513]
+           The BH-3 supports up to 24 sensors, while BL-307 indicates that the sensor limit
+           has been exceeded. [products/brimloop-hub.md#specifications]
+           [support/error-codes.md#sensors]
 ```
 
 Your app can [check these sources and turn them into links](guides/citations.md). The [example chats](examples.md) show the whole loop.
 
 ## What is agentic RAG?
 
-**RAG** (retrieval-augmented generation) lets a language model answer from your documents instead of from memory: find the relevant passages, put them into the prompt, and let the model answer from them. Classic RAG searches **once**, with the user's question, before the model starts. If that one search misses, the answer is wrong.
+**RAG** (retrieval-augmented generation) lets a language model answer from your documents instead of from memory: find the relevant passages, put them into the prompt, and let the model answer from them. Classic RAG searches **once**, with the user's question, before the model starts. If that one search misses something, the model cannot look again.
 
 **Agentic RAG** gives the model the search itself, as tools. The model decides what to look for, reads the results, and searches again with other words, looks at the table of contents or reads a whole section until it has what it needs. A question like *"Which firmware raised the sensor limit, and which error appears above it?"* can become two searches in two files, and the answer cites both.
 
 headingway provides those tools for markdown docs: `search`, `outline` and `read`.
+
+**Is it worth it?** `gpt-5.6-luna` answered 100 customer support questions (WixQA) both ways:
+
+| | Agentic RAG | Classic RAG |
+|---|:---:|:---:|
+| Correct answers | **75%** | 46% |
+| Wrong answers | **4%** | 17% |
+| Median seconds per question | 8.6 | **3.2** |
+| Model cost per 1,000 questions | $1.22 | **$0.43** |
+
+More correct answers, for about three times the cost and time. This is one model on one set of articles, and it checked the answers itself. Giving classic RAG more text narrows the gap: see [the full comparison](benchmarks.md#agentic-vs-classic-rag). For simple questions, classic RAG with [`context()`](guides/context.md) can be enough.
 
 ## Search quality
 
@@ -94,7 +114,7 @@ WixQA is scored differently, by article, so don't compare it with the others. [B
 
 - **Markdown first:** chunks follow your headings; tables, code blocks and frontmatter stay intact.
 - **Keyword, vector or hybrid search**, with optional reranking.
-- **Any model and embedder**, including local ones.
+- **Your choice of model and embedder**, hosted or local. The tools need a model with tool calling.
 - **Citations:** every result carries a reference to its section, so answers can link to their sources.
 - **Tools for your agent:** `search`, `outline` and `read`, for your own model loop or over MCP.
 - **Access control with filters** on frontmatter and paths, which the model can narrow but never widen.

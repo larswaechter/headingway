@@ -20,7 +20,7 @@ python examples/openai_responses/openai_responses.py benchmarks/kalvesta/docs \
 
 Each example's README lists its options and what to expect.
 
-## Chatbot app
+## marko
 
 [marko](https://github.com/larswaechter/marko) is a chatbot for a folder of markdown files, built with headingway. It has its own repository and runs in Docker, with OpenAI or a local model through Ollama. Each answer links to its sources, and a click opens the document at the cited section.
 
