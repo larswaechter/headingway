@@ -196,6 +196,8 @@ pytest && ruff check . && ruff format --check . && mypy
 
 Preview the documentation site with `pip install -e . --group docs && zensical serve`.
 
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## 📄 License
 
 [MIT](LICENSE) © 2026 Lars Wächter
