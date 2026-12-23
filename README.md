@@ -119,6 +119,7 @@ No tool loop? `index.context(question)` returns the top results, with sources, r
 
 - 🦙 **Local model:** [examples/ollama_chat](examples/ollama_chat/) is a complete chat with Ollama.
 - 🤖 **OpenAI:** [examples/openai_responses](examples/openai_responses/) is a complete chat with the Responses API.
+- **Complete web app:** [marko](https://github.com/larswaechter/marko) is a demo chatbot for your markdown docs, with clickable sources. It runs in Docker with OpenAI or Ollama.
 - 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- headingway mcp ./docs --embedder bge-m3` ([setup](https://larswaechter.github.io/headingway/guides/mcp/)).
 
 ## 🏗️ How it works

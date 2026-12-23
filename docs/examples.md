@@ -20,7 +20,21 @@ python examples/openai_responses/openai_responses.py benchmarks/kalvesta/docs \
 
 Each example's README lists its options and what to expect.
 
-More code to copy:
+## Demo web app
+
+[marko](https://github.com/larswaechter/marko) is a chatbot for a folder of markdown files, built with headingway. It has its own repository and runs in Docker, with OpenAI or a local model through Ollama. Each answer links to its sources, and a click opens the document at the cited section.
+
+![marko answers a question and shows the cited section beside the chat](assets/marko-light.png#only-light)
+![marko answers a question and shows the cited section beside the chat](assets/marko-dark.png#only-dark)
+
+Two files show how it uses headingway:
+
+- [`app/chat.py`](https://github.com/larswaechter/marko/blob/main/app/chat.py): the loop in which the model calls the tools
+- [`app/sources.py`](https://github.com/larswaechter/marko/blob/main/app/sources.py): turns citations into links and finds the cited section in its document
+
+It is meant for your own computer: it has no login, so don't put it online as it is.
+
+## More code to copy
 
 - [Complete examples](guides/model-loop.md#complete-examples) for OpenAI, Ollama and Anthropic
 - [A FastAPI backend](guides/web-app.md#fastapi-example) with per-user filters and background refreshes
