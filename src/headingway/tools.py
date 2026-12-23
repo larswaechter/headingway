@@ -208,7 +208,7 @@ class RetrievalSession:
         *,
         limit: int | None = None,
         history: Sequence[Message] = (),
-        history_messages: int = 1,
+        history_limit: int = 1,
         max_tokens: int = 3000,
     ) -> Context:
         """Search once before the first model call and format the results for your prompt.
@@ -225,7 +225,7 @@ class RetrievalSession:
                 nothing does, it searches again without the quotes.
             limit: Number of results. Defaults to the index's ``top_k``; 0 turns it off.
             history: Earlier messages, without the current question.
-            history_messages: How many earlier user messages to add to the search query.
+            history_limit: How many earlier user messages to add to the search query.
             max_tokens: Token budget for the instruction and the sections together.
         """
         if limit is not None and limit < 0:
@@ -240,7 +240,7 @@ class RetrievalSession:
                 self.index,
                 question,
                 history=history,
-                history_messages=history_messages,
+                history_limit=history_limit,
                 limit=limit,
                 max_tokens=max_tokens,
                 min_score=self._effective_min_score(fell_back=mode == "keyword"),
@@ -253,7 +253,7 @@ class RetrievalSession:
         try:
             (context, step), fell_back = self._with_fallback(run)
         except EmbeddingError as exc:
-            context = Context(text="", query=context_query(question, history, history_messages))
+            context = Context(text="", query=context_query(question, history, history_limit))
             step = context_step(self.index, context, started, time.perf_counter() - clock)
             step.details["error"] = type(exc).__name__
         else:

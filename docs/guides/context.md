@@ -46,8 +46,8 @@ On 100 real support questions, the tools gave 75% correct answers and `context()
 
 | Option | Default | Meaning |
 |---|---|---|
-| `history` | none | Earlier messages, as strings or dicts with `role` and `content` |
-| `history_messages` | 1 | How many earlier user messages are added to the search query |
+| `history` | none | The conversation so far, as strings or dicts with `role` and `content` |
+| `history_limit` | 1 | How many user messages from `history` are added to the search query. See [Follow-up questions](#follow-up-questions) |
 | `limit` | `top_k` (5) | Number of results |
 | `max_tokens` | 3000 | Token budget for the instruction and the sections together |
 | `min_score` | off | Drop weak results. Off by default, because the search's scores do not compare across queries; those of some [rerankers](reranking.md#drop-weak-results-with-min_score) do. Not useful with [`fusion="rrf"`](search.md#reciprocal-rank-fusion), whose scores never exceed about 0.033 |
@@ -80,8 +80,24 @@ If the question contains quotes, the quoted words [must appear in the text](sear
 A follow-up like *"and for sensors?"* means nothing on its own. Pass the conversation, and the last user message is added to the search query, without its quotes, so an old exact phrase does not limit the new search:
 
 ```python
-context = index.context("And for sensors?", history=["How long is the warranty on the hub?"])
+history = [
+    {"role": "user", "content": "How long is the warranty on the hub?"},
+    {"role": "assistant", "content": "30 months."},
+]
+
+context = index.context("And for sensors?", history=history)
+print(context.query)
 ```
+
+```text
+How long is the warranty on the hub?
+And for sensors?
+```
+
+- **`history`** is the conversation so far. Only the user's messages in it are used, not the answers.
+- **`history_limit`** is how many of them are added, counted from the latest. The default is 1; `0` searches only with the new question. More is not always better: after a change of topic, old questions find the wrong sections.
+
+Both only affect the search. If the model should see the conversation, send it the earlier messages too.
 
 ## Prompt placement
 

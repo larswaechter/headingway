@@ -88,7 +88,7 @@ def search_context(
     question: str,
     *,
     history: Sequence[Message],
-    history_messages: int,
+    history_limit: int,
     limit: int | None,
     max_tokens: int,
     min_score: float | None = None,
@@ -105,9 +105,9 @@ def search_context(
         raise ValueError("question must not be empty")
     if max_tokens < 1:
         raise ValueError("max_tokens must be at least 1")
-    if history_messages < 0:
-        raise ValueError("history_messages must be at least 0")
-    query = context_query(question, history, history_messages)
+    if history_limit < 0:
+        raise ValueError("history_limit must be at least 0")
+    query = context_query(question, history, history_limit)
     started, clock = time.time(), time.perf_counter()
     results = index.search(query, limit=limit, filters=filters, mode=mode)
     if not results and Query.parse(query).phrases:

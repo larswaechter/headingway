@@ -418,7 +418,7 @@ class Index:
         question: str,
         *,
         history: Sequence[Message] = (),
-        history_messages: int = 1,
+        history_limit: int = 1,
         limit: int | None = None,
         max_tokens: int = 3000,
         min_score: float | None = None,
@@ -429,7 +429,7 @@ class Index:
 
         For a single model call without tools. ``history`` holds earlier messages
         (strings, or dicts with ``role`` and ``content``); the last
-        ``history_messages`` user messages are added to the search query, so
+        ``history_limit`` user messages are added to the search query, so
         follow-ups like "and for sensors?" find the right sections. Results are
         added in rank order while they fit ``max_tokens``. ``min_score`` drops weak
         results; it is off by default because scores do not compare across queries.
@@ -438,7 +438,7 @@ class Index:
             question: The user's question. Quoted phrases must match, as in ``search()``; if
                 nothing does, it searches again without the quotes.
             history: Earlier messages, without the current question.
-            history_messages: How many earlier user messages to add to the search query.
+            history_limit: How many earlier user messages to add to the search query.
             limit: Number of results. Defaults to the index's ``top_k``.
             max_tokens: Token budget for the instruction and the sections together.
             min_score: Drop results that score lower.
@@ -452,7 +452,7 @@ class Index:
             self,
             question,
             history=history,
-            history_messages=history_messages,
+            history_limit=history_limit,
             limit=limit,
             max_tokens=max_tokens,
             min_score=min_score,

@@ -41,10 +41,10 @@ def test_history_is_added_to_the_query(index):
         {"role": "assistant", "content": "Too many sensors."},
         {"role": "user", "content": [{"type": "text", "text": "And the power codes?"}]},
     ]
-    context = index.context("What about voltage?", history=history, history_messages=1)
+    context = index.context("What about voltage?", history=history, history_limit=1)
     assert context.query == "And the power codes?\nWhat about voltage?"
-    assert index.context("x", history=history, history_messages=0).query == "x"
-    assert index.context("x", history=["a", "b"], history_messages=5).query == "a\nb\nx"
+    assert index.context("x", history=history, history_limit=0).query == "x"
+    assert index.context("x", history=["a", "b"], history_limit=5).query == "a\nb\nx"
 
 
 def test_filters_and_min_score(index):
