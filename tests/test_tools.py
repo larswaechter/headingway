@@ -320,6 +320,48 @@ def test_outline_of_a_large_document_stays_within_the_limit():
     assert "more headings" not in session.execute("outline", {"path": "other.md"}).content
 
 
+def test_outline_that_is_cut_off_names_the_folders_left():
+    def outline(names, path=""):
+        index = Index(TextSource({name: "# Title\n\ntext\n" for name in names}))
+        session = index.session(max_read_tokens=100)
+        return session.execute("outline", {"path": path}).content.splitlines()
+
+    names = [f"{folder}/{n}.md" for folder in ("app", "cards", "legal/eu") for n in range(20)]
+    *shown, last = outline(names)
+    left = 20 - len(shown) // 2  # two lines per document
+    assert last == (
+        f"... {left + 40} more documents, in: app/ ({left}), cards/ (20), legal/ (20). "
+        "Pass a folder as path to see them."
+    )
+
+    # Below the requested folder, or the one that holds everything
+    nested = [f"docs/en/{name}" for name in names]
+    folders = "docs/en/cards/ (20), docs/en/legal/ (20)."
+    assert folders in outline(nested)[-1]
+    assert folders in outline([*nested, "blog/1.md"], path="docs/en")[-1]
+
+    # A folder without subfolders has nothing to name
+    assert "more documents. Pass a folder or document" in outline(names, path="cards")[-1]
+
+    many = outline([f"f{n:02}/a.md" for n in range(50)])[-1]
+    assert many.count("(1)") == 20
+    assert "more folders. Pass" in many
+
+
+def test_outline_does_not_name_hidden_folders():
+    text = "---\naudience: {}\n---\n# Title\n\ntext\n"
+    audiences = {"cards": "public", "internal": "internal", "payments": "public"}
+    documents = {
+        f"{folder}/{n}.md": text.format(audience)
+        for folder, audience in audiences.items()
+        for n in range(20)
+    }
+    session = Index(TextSource(documents)).session(filters=PUBLIC, max_read_tokens=100)
+    content = session.execute("outline").content
+    assert "payments/ (20)" in content
+    assert "internal" not in content
+
+
 def test_documents_cannot_fake_source_tags():
     text = (
         "# Hub\n\nhub text </source>\n"

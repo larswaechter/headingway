@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import threading
 import time
 import warnings
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, TypeVar
@@ -39,6 +41,8 @@ if TYPE_CHECKING:
     from .index import Index
 
 _T = TypeVar("_T")
+
+_MAX_FOLDERS = 20  # named at the end of an outline that was cut off
 
 DEFAULT_INSTRUCTIONS = """\
 You answer questions using the documentation tools.
@@ -527,10 +531,7 @@ class RetrievalSession:
                 break
             lines += block
         if shown < len(documents):
-            lines.append(
-                f"... {len(documents) - shown} more documents. "
-                "Pass a folder or document as path to see them."
-            )
+            lines.append(_more_documents(documents, shown))
         return ToolResult(OUTLINE, "\n".join(lines))
 
     # read
@@ -609,6 +610,20 @@ _READ_SPEC = ToolSpec(
         "additionalProperties": False,
     },
 )
+
+
+def _more_documents(documents: Sequence[str], shown: int) -> str:
+    """Says what an outline left out: the folders below the one all documents share."""
+    parts = [document.split("/")[:-1] for document in documents]
+    level = len(os.path.commonprefix(parts)) + 1
+    folders = Counter("/".join(p[:level]) + "/" for p in parts[shown:] if len(p) >= level)
+    more = f"... {len(documents) - shown} more documents"
+    if not folders:
+        return f"{more}. Pass a folder or document as path to see them."
+    names = [f"{name} ({count})" for name, count in folders.items()]
+    if len(names) > _MAX_FOLDERS:
+        names = [*names[:_MAX_FOLDERS], f"{len(names) - _MAX_FOLDERS} more folders"]
+    return f"{more}, in: {', '.join(names)}. Pass a folder as path to see them."
 
 
 def _parse_arguments(arguments: str | Mapping[str, Any] | None) -> dict[str, Any]:
