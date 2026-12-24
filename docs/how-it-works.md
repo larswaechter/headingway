@@ -79,7 +79,9 @@ audience: public
 
 ## References
 
-Every section has a reference: the document name plus a GitHub-style heading anchor, such as `products/sensors.md#airsense-a4`. If a heading sets its own ID, as in `## Install FastAPI { #install }`, the reference uses it (`guide.md#install`) and the title leaves it out. Duplicate headings get a numbered suffix. References are the same in every tool result, so the model can search, then read a section, then cite it, and your app can turn the citation into a link.
+Every section has a reference: the document name plus an anchor made from its heading, such as `products/sensors.md#airsense-a4`. The model uses it to read a section and to cite it, and your app can [turn it into a link](guides/citations.md#link-citations-to-your-docs-site).
+
+The anchors follow GitHub's rules, so duplicate headings get a number at the end. If a heading sets its own ID, as in `## Install FastAPI { #install }`, the reference uses that: `guide.md#install`.
 
 ## Tools
 
