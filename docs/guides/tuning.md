@@ -104,7 +104,7 @@ Without a command: [Run from Python](evaluation.md#run-from-python).
 
 ## Tune with a coding agent
 
-The repository has a [skill](https://github.com/larswaechter/headingway/blob/main/skills/tune-headingway/SKILL.md) that lets a coding agent do the steps on this page. It drafts questions from your docs for you to check, measures one setting at a time and suggests a change.
+The repository has a [skill](https://github.com/larswaechter/headingway/blob/main/skills/tune-headingway/SKILL.md) that helps a coding agent tune the search settings on this page. It drafts questions from your docs for you to check, measures one setting at a time and suggests a change.
 
 Copy it into the folder where your agent looks for skills. For example, for Claude Code:
 

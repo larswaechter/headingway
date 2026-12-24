@@ -85,7 +85,7 @@ def is_supported(question: str, answer: str, sections: str) -> bool:
     return response.nouls["supported"].noul >= 0.4
 ```
 
-With [classic RAG](context.md), `sections` is `context.text`:
+Run it before you turn the citations into links. With [classic RAG](context.md), `sections` is `context.text`:
 
 ```python
 if not is_supported(question, answer, context.text):

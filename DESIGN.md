@@ -25,7 +25,7 @@ The primary way is to give the model search as a tool (agentic RAG). The develop
 
 The library provides:
 
-- **Tool definitions** in OpenAI Chat Completions format (Ollama, vLLM, older OpenAI models), OpenAI Responses format (OpenAI's current models accept tools only there) and Anthropic format.
+- **Tool definitions** in OpenAI Chat Completions format (Ollama, vLLM, Gemini, older OpenAI models), OpenAI Responses format (OpenAI's current models accept tools only there) and Anthropic format.
 - **One function that executes a tool call** and returns the result text to send back. Unknown tools and bad arguments return an error message the model can act on.
 
 The developer's loop:
@@ -504,7 +504,7 @@ Conditions on different fields are combined with AND. OR across fields and neste
 The developer controls how much work one question may cause. Limits can be set as defaults and overridden per question.
 
 - **Search limit:** further searches are refused, and the model is told to answer from what it has.
-- **Step limit:** the last model call gets no tools, so it has to answer.
+- **Step limit:** the last model call gets no tools, so it has to answer. Gemini needs more (2026-12-24): `gemini-3.8-flash` and `gemini-helium` asked for a tool on the last step in 13 of 14 runs, whether the tools were left out or `tool_choice` was `none`. With the tools left out and the extra message "Answer now, without calling a tool.", all 14 runs answered. One question on Kalvesta. Gemini also needs its thought signatures sent back with the tool calls.
 - **Timeout:** work stops and the result has the outcome "timed out", with the trace so far. Each request only gets the time that is left.
 - The preload search counts towards `max_searches`.
 - With the developer's own loop, we can limit searches and time each one, but step limits and the total timeout are theirs.
@@ -647,6 +647,13 @@ The developer passes an embedder to the library, used for both indexing and sear
 | OpenAI-compatible | Hosted services, or local servers such as Ollama or Text Embeddings Inference | Only to that server |
 | Custom | The developer implements the interface, e.g. for Hugging Face's hosted service | Depends |
 
+**Gemini (2026-12-24)** works through its OpenAI-compatible interface, so there is no adapter of its own. It leaves out `index` for the first vector of a response; the embedder reads a missing one as 0 and raises an error if the positions are still not complete. Kalvesta, recall@5 / MRR:
+
+| Embedder | Vector | Hybrid |
+|---|---|---|
+| `gemini-embedding-2` | 0.98 / 0.94 | 0.96 / 0.89 |
+| `gemini-embedding-001` | 0.98 / 0.88 | 0.97 / 0.88 |
+
 ### Safeguards
 
 - Split sections longer than the model's limit and warn, so nothing is truncated silently.
@@ -757,6 +764,10 @@ Indexed without skipped files (`benchmarks/speed.py`, keyword search, MacBook wi
 Retrieval and answers are measured separately, to show which part caused a failure. Retrieval metrics and the needle test are built together with the first version of search. Answer quality is measured on WixQA (see "Agentic vs. classic RAG").
 
 `headingway eval PATH QUESTIONS` brings the retrieval metrics to the command line, with an embedder for all search modes side by side. It warns about evidence that is in no chunk the question's filters allow: a typo there would look like a failed search. `--min-recall` sets a pass mark for CI: below it, the exit code is 1 (2 stays for errors). It judges the last measured mode, hybrid with an embedder, since that is what the app uses. Without it, scores do not change the exit code.
+
+### Tuning skill
+
+`skills/tune-headingway` (2026-12-24) lets a coding agent tune the search settings on the user's own docs: it drafts questions, measures one change at a time with `headingway eval` and checks the result on questions set aside. Users install it from `main`, so update it when a command, an option or a default changes.
 
 ### Problems in the docs
 

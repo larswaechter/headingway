@@ -234,6 +234,9 @@ def server():
             ]
             if body["model"] == "gemini":
                 del data[0]["index"]  # Gemini leaves out a zero
+            if body["model"] == "no-indexes":
+                for item in data:
+                    del item["index"]
             payload = json.dumps({"data": list(reversed(data))}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -321,6 +324,12 @@ def test_invalid_response_is_an_embedding_error(server):
     url, _ = server
     with pytest.raises(EmbeddingError, match="Unexpected response"):
         OpenAICompatibleEmbedder("garbage", base_url=url).embed_query("a")
+
+
+def test_vectors_that_cannot_be_matched_to_their_texts_are_an_error(server):
+    url, _ = server
+    with pytest.raises(EmbeddingError, match="Unexpected response"):
+        OpenAICompatibleEmbedder("no-indexes", base_url=url).embed_documents(["a", "bb"])
 
 
 def test_openai_key_from_the_environment_goes_only_to_openai(server, monkeypatch):

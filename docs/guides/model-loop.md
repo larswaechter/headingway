@@ -61,7 +61,7 @@ Use it as is, or add it to your own system prompt.
 
 ## Complete examples
 
-The same loop for the common APIs. Each stops when the model answers in text, and allows no tool calls on the last step, so the model always answers.
+The same loop for the common APIs. Each stops when the model answers in text, and offers no tools on the last step, so that the model answers.
 
 === "OpenAI"
 
