@@ -41,8 +41,37 @@ def test_words_inside_chinese_and_japanese_sentences():
         ("保修期", ["保修", "修期"]),
         ("水", ["水"]),
         ("BL307的保修 ok", ["bl307", "的保", "保修", "ok"]),
+        ("Boxes, policies, classes and APIs", ["box", "policy", "class", "and", "api"]),
         ("한국어 문서", ["한국어", "문서"]),  # Korean separates words with spaces
     ],
 )
 def test_tokenize(text, words):
     assert tokenize(text) == words
+
+
+@pytest.mark.parametrize(
+    ("one", "many"),
+    [("refund", "refunds"), ("policy", "policies"), ("box", "boxes"), ("class", "classes")]
+    + [("api", "apis"), ("branch", "branches"), ("page", "pages")],
+)
+def test_keyword_search_matches_singular_and_plural(one, many):
+    index = Index(TextSource({"a.md": f"About {one}.\n", "b.md": f"About {many}.\n"}))
+    assert sorted(found(index, one)) == sorted(found(index, many)) == ["a.md", "b.md"]
+
+
+def test_filler_words_do_not_count():
+    index = Index(
+        TextSource(
+            {
+                "a.md": "How do I do this? How can you do that? This is how you do it.\n",
+                "b.md": "Cancel an order within two days of the purchase, in the shop.\n",
+            }
+        )
+    )
+    assert found(index, "how do I cancel this?") == ["b.md"]
+    assert found(index, "how do you do") == ["a.md"]  # nothing else to search for
+
+
+def test_quoted_phrases_still_match_exactly():
+    index = Index(TextSource({"a.md": "The refund rule.\n", "b.md": "The refunds rule.\n"}))
+    assert found(index, '"the refund rule"') == ["a.md"]

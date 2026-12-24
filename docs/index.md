@@ -41,7 +41,7 @@ result = session.execute("search", {"query": "reset the hub"})
 print(result.content)
 ```
 
-This uses keyword search, which needs no model but only finds the exact words: "refund" does not find "Refunds", and "guarantee" does not find "Warranty". Add an embedder to search by meaning too:
+This uses keyword search, which needs no model but only finds the words you type, in singular or plural: "refund" finds "Refunds", but "guarantee" does not find "Warranty". Add an embedder to search by meaning too:
 
 ```python
 from headingway import OpenAICompatibleEmbedder

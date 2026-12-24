@@ -207,6 +207,39 @@ A prototype added a second BM25 score over English word stems (plurals, `-ing`, 
 
 A gain for keyword search on the dev questions did not hold on the test questions, and hybrid recall did not change beyond noise. Stronger stemming pushed more right sections out of the top 5. The questions are whole sentences, so a search for a single word in another form, which finds nothing without an embedder, is not covered by this result.
 
+On 400 real questions, stems and stop words did help keyword search, but not hybrid search: see [the comparison on real questions](#retrieval-against-llamaindex-langchain-and-haystack-on-real-questions-2026-12-24).
+
+### Singular and plural in keyword search (2026-12-24)
+
+`tokenize()` turns English plurals into singulars, and `Query` leaves out filler words. This holds for keyword search and for the keyword part of hybrid search. Tokens are not stored in the index file, so existing files keep working. Other languages gain little.
+
+Keyword search before and after, recall@5 / MRR. Variants were compared on the dev questions; the test questions were run once:
+
+| Questions | Dev | Test |
+|---|---|---|
+| WixQA (263 / 137) | 0.38 / 0.29 → 0.49 / 0.35 | 0.37 / 0.28 → 0.46 / 0.37 |
+| Kalvesta (65 / 26) | 0.70 / 0.64 → 0.76 / 0.70 | 0.73 / 0.60 → 0.81 / 0.70 |
+| FastAPI (177 / 91) | 0.82 / 0.69 → 0.89 / 0.72 | 0.90 / 0.74 → 0.90 / 0.75 |
+| The Turing Way (175 / 87) | 0.88 / 0.72 → 0.87 / 0.70 | 0.84 / 0.69 → 0.87 / 0.70 |
+
+- **On the test questions, only WixQA's gain is beyond chance:** recall +0.09 [+0.04, +0.14]. The Turing Way's dev loss is within chance and did not repeat.
+- **Filler words bring most of it** on WixQA (+0.08 alone, plurals +0.02 alone). Both together were best there.
+- **Stronger stemming** (`-ing`, `-ed`, final `-e`, or Snowball) was no better than plurals, so the simple rule stays.
+- **Keeping words that matter in code** (`if`, `for`, `not`) helped FastAPI slightly without plurals and made no clear difference otherwise.
+
+Hybrid search before and after, all questions, recall@5 / MRR:
+
+| Questions | Embedder | Before | After |
+|---|---|---|---|
+| WixQA (400) | `text-embedding-3-small` | 0.65 / 0.51 | 0.68 / 0.52 |
+| WixQA (400) | `text-embedding-3-large` | 0.68 / 0.52 | 0.68 / 0.53 |
+| WixQA (400) | `bge-m3` | 0.58 / 0.41 | 0.58 / 0.44 |
+| The Turing Way (262) | `text-embedding-3-small` | 0.92 / 0.81 | 0.93 / 0.82 |
+| FastAPI (268) | `text-embedding-3-small` | 0.93 / 0.81 | 0.92 / 0.81 |
+| Kalvesta (91) | `text-embedding-3-small` | 0.98 / 0.86 | 0.98 / 0.88 |
+
+No difference is beyond chance. Hybrid search uses it anyway, because one way to match words is simpler than two. With `fusion="rrf"`, WixQA gained 0.04 recall [+0.01, +0.07]. `keyword_weight` 0.3 stayed as good as 0.2 and 0.15 on the dev questions.
+
 ### Reranking
 
 - **Off by default:** it needs a large model and time per search, and it did not help on real questions (published). The docs say to measure it first.
@@ -334,6 +367,28 @@ Recall when the results may use 1,500 tokens:
 - **Keyword search:** LlamaIndex with markdown splitting beats headingway on FastAPI (0.91 to 0.85), 0.87 without its stemming. The lead is gone in hybrid search.
 - **Decisions:** search stays as it is, and stemming stays out. Returning parent sections when several children match is less urgent: LlamaIndex's larger chunks did not find more.
 - **Do not advertise with it.** The FastAPI and Turing Way questions were written from headingway's chunks, headingway was tuned on the dev questions, both splits are in these numbers, and the other libraries were not tuned. It shows that headingway has no obvious gap, not that it is better.
+
+### Retrieval against LlamaIndex, LangChain and Haystack on real questions (2026-12-24)
+
+WixQA, all 400 questions, 6,221 articles, `text-embedding-3-small`, no reranker, headingway at `3768bba`. No tool was tuned on this set, and the questions were not written from anyone's chunks. LlamaIndex 0.14.26, LangChain (core 1.9.6) and Haystack 3.6.0 with their own splitters, BM25 and reciprocal rank fusion at equal weights; vector search is exact cosine for all. A result counts when it comes from a right article.
+
+Recall@5 / MRR, and for hybrid search the average tokens in the top 5 and the recall when results may use 1,500 tokens:
+
+| System | Keyword | Vector | Hybrid | Tokens | Recall in 1,500 |
+|---|---|---|---|---|---|
+| headingway, defaults | 0.38 / 0.29 | 0.65 / 0.52 | 0.65 / 0.51 | 568 | 0.77 |
+| LlamaIndex, defaults (1,024 tokens) | 0.42 / 0.32 | 0.68 / 0.53 | 0.66 / 0.51 | 3,039 | 0.45 |
+| LlamaIndex, markdown | 0.47 / 0.36 | 0.64 / 0.52 | 0.64 / 0.50 | 726 | 0.74 |
+| LangChain, 1,000 characters | 0.31 / 0.21 | 0.60 / 0.48 | 0.55 / 0.38 | 877 | 0.66 |
+| LangChain, markdown | 0.27 / 0.19 | 0.62 / 0.46 | 0.51 / 0.31 | 512 | 0.72 |
+| Haystack, defaults (200 words) | 0.38 / 0.27 | 0.63 / 0.49 | 0.59 / 0.44 | 1,155 | 0.63 |
+| Haystack, markdown | 0.37 / 0.26 | 0.61 / 0.46 | 0.57 / 0.40 | 621 | 0.72 |
+
+- **LlamaIndex is level with headingway** in hybrid and vector search. Its defaults return about five times as much text for it.
+- **LangChain and Haystack are behind in hybrid search,** beyond chance (95% bootstrap). Equal weights pull their hybrid search below their own vector search, which supports weighted score fusion.
+- **LlamaIndex's keyword search is better** than headingway's, by 0.09 recall@5 [+0.05, +0.13] with markdown splitting. It drops stop words, stems, and has the file name in every chunk; here that is nearly the title.
+- **Stemming and stop words in headingway,** tried on the same questions: keyword recall@5 0.42 instead of 0.38 [+0.01, +0.08], hybrid 0.65 in both cases. So they only help without an embedder; see [the follow-up](#singular-and-plural-in-keyword-search-2026-12-24).
+- **Not measured:** final answers, rerankers, other embedders. `recall in 1,500` is hard on large chunks, because it stops at the first result that no longer fits.
 
 ## Later versions
 

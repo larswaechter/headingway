@@ -74,7 +74,7 @@ See [`headingway check`](reference/cli.md#headingway-check) for everything it fi
 
 ## Search by meaning
 
-Keyword search only finds the words you type, in the form you type them: "refund" does not find "Refunds". Nor does it know synonyms: "How long is the guarantee?" does not find a section called "Warranty". Add an embedder for **hybrid search**, which combines meaning and exact words:
+Keyword search only finds the words you type, in singular or plural. It does not know synonyms: "How long is the guarantee?" does not find a section called "Warranty". Add an embedder for **hybrid search**, which combines meaning and exact words:
 
 ```python
 from headingway import Index, OpenAICompatibleEmbedder

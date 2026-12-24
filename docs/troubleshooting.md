@@ -14,7 +14,7 @@ headingway search docs "reset the hub"      # what a query finds
 - **A filter hides everything.** `{"audience": "public"}` only matches files with that field. `headingway info` lists the fields in your docs.
 - **The type differs.** `version: 2` in frontmatter is a number, so `{"version": "2"}` does not match it. See [Operators](guides/filters.md#operators).
 - **The query contains quotes.** Quoted words must appear in the text. Remove the quotes.
-- **Keyword search needs the same word form:** "refund" does not find "Refunds". Add an [embedder](guides/search.md#embedders).
+- **Keyword search needs the same word:** "cancel" does not find "cancelled", and "guarantee" does not find "Warranty". Add an [embedder](guides/search.md#embedders).
 - **The file is not in the index.** Only `.md` files are read by default; [convert other formats](guides/sources.md#other-file-formats) first. [`headingway check`](reference/cli.md#headingway-check) lists files that could not be read, and so does `index.info().skipped`.
 
 ## New content does not show up

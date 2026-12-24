@@ -16,6 +16,8 @@ Without an embedder, search is keyword only. With one, hybrid is the default. Ov
 index.search("ERR_402", mode="keyword")
 ```
 
+When words are compared, in `keyword` and `hybrid` mode, English singulars and plurals match each other. Filler words in the query, such as "how" and "the", are ignored.
+
 ### Quoted phrases
 
 **Quoted phrases must appear in the text**, in every mode: `index.search('"ERR_402" retry')` only returns sections containing `ERR_402`. Upper and lower case and line breaks don't matter. Only straight double quotes count. If a user's question contains quotes, they apply too, so remove them first if you don't want that. [`context()`](context.md#quotes-in-questions) searches again without them when nothing matches.

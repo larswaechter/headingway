@@ -48,8 +48,8 @@ def ids(results):
 
 def test_search_ranks_the_best_section_first():
     results = make_index().search("card settings")
-    assert ids(results) == ["cards.md#card-settings:0", "faq.md#faq:0"]
-    assert [r.rank for r in results] == [1, 2]
+    assert ids(results)[0] == "cards.md#card-settings:0"
+    assert [r.rank for r in results] == [1, 2, 3]
     assert results[0].score > results[1].score
     assert results[0].mode == "keyword"
 
