@@ -254,4 +254,3 @@ index = Index("docs", chunker=SkipBoilerplate())
 
 - Dropped chunks disappear from `search`. A section without any chunks left, in itself or its subsections, also disappears from `outline` and `read`. Otherwise `read` still shows the dropped text, because it returns the original document: don't use a chunker to hide confidential text.
 - `fingerprint` tells the index when the chunking changed, so it rebuilds. Without one, the class name is used, and changes to your rules are not noticed.
-- Every chunk must belong to the document being chunked; the index checks this.

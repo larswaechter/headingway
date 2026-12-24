@@ -73,7 +73,7 @@ The exit code is 1 if files or folders were not indexed or frontmatter is broken
 | `--mode MODE` | `keyword`, `vector` or `hybrid` (default: hybrid with `--embedder`) |
 | `--full` | Show the full chunk text |
 
-Quote phrases for exact matches: `headingway search docs '"ERR_402"'`. If the query starts with a dash, put `--` before the folder and the query: `headingway search -- docs --verbose`.
+Quote phrases for exact matches: `headingway search docs '"ERR_402"'`.
 
 ## `headingway eval`
 
@@ -96,7 +96,7 @@ It warns on stderr about evidence that is in no chunk the question's `filters` a
 | Option | Meaning |
 |---|---|
 | `-n N` | Number of searches (default 10). A log with several search modes gives this many for each |
-| `--yaml` | Print them as a draft of a questions file for `headingway eval`, always in UTF-8. See [Draft questions from a search log](../guides/evaluation.md#draft-questions-from-a-search-log) |
+| `--yaml` | Print them as a draft of a questions file for `headingway eval`. See [Draft questions from a search log](../guides/evaluation.md#draft-questions-from-a-search-log) |
 
 ## `headingway mcp`
 

@@ -70,7 +70,6 @@ print(log.report(10))
 `weakest(n)` returns the searches with no results first, then the lowest top scores, and `report()` shows how often each query was asked.
 
 - **Several modes:** scores of different modes do not compare. If the log has more than one, for example keyword searches from an embedder outage, `report()` lists each mode separately, and `weakest()` needs `mode="hybrid"`. Hybrid searches with [`fusion="rrf"`](search.md#reciprocal-rank-fusion) are logged as `hybrid-rrf`, because their scores are on another scale.
-- **Questions with quotes:** if no section contains the quoted words, `context()` searches again without the quotes. The log then holds both searches, the first with no results, even if the second one found the answer.
 - **Follow-up questions:** with [`history`](context.md#follow-up-questions), `context()` logs two searches, one with the previous question and one without. A follow-up such as "And for sensors?" can then look weak on its own, even if the other search found the answer.
 - **After a restart:** `SearchLog("searches.jsonl")` starts empty and appends to the file. `SearchLog.load("searches.jsonl")` reads the earlier searches back first.
 - **The file** holds what users typed and grows without limit; rotating and deleting it is up to you. In memory, the last 10,000 searches are kept (`max_entries`).

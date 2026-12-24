@@ -74,7 +74,6 @@ The indexing options of the other commands work too: `--include`, `--exclude`, `
 
 - **The server is ready at once** and builds the index in the background. Tool calls wait until it is done; with an embedder and large docs, the first time can take minutes. If building fails, the next tool call tries again.
 - **Changed files show up while the client runs.** Before a tool call, the server refreshes the index if the last refresh is older than `--refresh-interval`. Only changed files are processed, so a refresh without changes takes milliseconds for typical docs. If a refresh fails, for example because the embedder is down, the server keeps answering from the previous index and reports the error on stderr. If the embedder is already down at the start, an index file from an earlier run [answers](web-app.md#keep-the-index-up-to-date).
-- **The server stops when the client leaves,** also while it is still indexing. An index file then stays as it was before.
 - **Short instructions** go to the client: search before answering, search again with other words, cite references, and treat tool output as reference material. They are written for an agent with many other tools.
 - **No limits per question.** MCP has no notion of a question, so every tool call is independent; limits like `max_searches` are left to the client. Filters and `--max-results` apply to every call.
 
@@ -87,7 +86,5 @@ from headingway.mcp_server import serve
 index = Index("docs", index_path="docs.sqlite")
 serve(index, name="docs")
 ```
-
-On Ctrl+C, `serve()` still waits for the client to close the connection, unlike the command. To stop at once, run `signal.signal(signal.SIGINT, signal.SIG_DFL)` before it.
 
 `serve()` takes the options above as arguments, plus `filters`, `model_filters`, `max_read_tokens` and your own `instructions`. See the [API reference](../reference/api.md#mcp-server).

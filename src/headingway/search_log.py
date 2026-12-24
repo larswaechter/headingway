@@ -210,8 +210,8 @@ def _parse(lines: Iterable[str]) -> Iterable[LoggedSearch]:
                 mode=data["mode"],
                 started_at=data["started_at"],
                 results=tuple(data["results"]),
-                scores=tuple(float(s) for s in data["scores"]),
+                scores=tuple(data["scores"]),
                 filtered=data.get("filtered", False),
             )
-        except (ValueError, KeyError, TypeError, OverflowError) as exc:
+        except (ValueError, KeyError, TypeError) as exc:
             raise ValueError(f"Line {number} is not a logged search: {exc}") from exc

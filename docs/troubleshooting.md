@@ -28,7 +28,6 @@ headingway search docs "reset the hub"      # what a query finds
 - **404 with Ollama:** the model is not there yet; run `ollama pull` with its name.
 - **401 from OpenAI:** set `OPENAI_API_KEY` or pass `api_key`.
 - **The dimensions differ:** the server now returns other vectors under the same model name. Delete the index file, or use a new one.
-- **The server redirects:** headingway does not follow redirects, because the API key would go to the other address. Use the address from the error message as `base_url`, without `/embeddings`.
 
 After a failed refresh, the index stays as it was:
 

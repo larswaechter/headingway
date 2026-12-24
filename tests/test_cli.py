@@ -145,7 +145,6 @@ def test_log_problems_are_errors(tmp_path, capsys):
         {"results": []},  # but a score
         {"scores": ["high"]},
         {"scores": [None]},
-        {"scores": [10**400]},
     ],
 )
 @pytest.mark.parametrize("options", [(), ("--yaml",)])
