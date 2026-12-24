@@ -194,12 +194,18 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
 
     cases = []
     for i, item in enumerate(data, start=1):
-        if not isinstance(item, Mapping) or "question" not in item:
+        if not isinstance(item, Mapping) or item.get("question") is None:
             raise ValueError(f"{path}: case {i} needs a 'question'")
 
         unknown = set(item) - {"question", "evidence", "id", "filters", "labels"}
         if unknown:
-            raise ValueError(f"{path}: case {i} has unknown keys {sorted(unknown)}")
+            raise ValueError(f"{path}: case {i} has unknown keys {sorted(unknown, key=str)}")
+
+        labels = item.get("labels") or {}
+        if not isinstance(labels, Mapping) or any(
+            isinstance(value, (list, dict)) for value in labels.values()
+        ):
+            raise ValueError(f"{path}: case {i}: labels must be names with one value each")
 
         evidence = item.get("evidence")
         if evidence is None or evidence == "":
@@ -214,7 +220,7 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
                 evidence=tuple("" if e is None else str(e) for e in evidence),
                 id=str(item.get("id", i)),
                 filters=item.get("filters"),
-                labels=dict(item.get("labels") or {}),
+                labels=dict(labels),
             )
         )
 

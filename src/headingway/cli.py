@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
+import signal
 import sqlite3
 import sys
 import warnings
@@ -36,14 +38,31 @@ SERVERS = {"openai": "https://api.openai.com/v1", "ollama": "http://localhost:11
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
+    warnings.formatwarning = _format_warning
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        # Redirected output on Windows is not UTF-8 and lacks many characters.
+        sys.stdout.reconfigure(errors="backslashreplace")
+
     try:
-        return int(args.handler(args, sys.stdout))
+        code = int(args.handler(args, sys.stdout))
+        sys.stdout.flush()
+        return code
+    except KeyboardInterrupt:
+        return 128 + signal.SIGINT
+    except BrokenPipeError:  # e.g. `| head` has read enough
+        # Python flushes stdout once more when it exits, which would fail again.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 141  # as if ended by SIGPIPE, like other commands
     except (OSError, ValueError, TypeError, ImportError, EmbeddingError) as exc:
         print(f"headingway: error: {exc}", file=sys.stderr)
         return 2
     except sqlite3.Error as exc:  # e.g. another process is writing to the file
         print(f"headingway: error: index file {args.index}: {exc}", file=sys.stderr)
         return 2
+
+
+def _format_warning(message: Warning | str, *_: object, **__: object) -> str:
+    return f"headingway: warning: {message}\n"
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -504,6 +523,9 @@ def _log(args: argparse.Namespace, out: TextIO) -> int:
         new = [key for key in ranked if key and key not in weakest]
         weakest.update((key, ranked[key]) for key in new[: args.n])
 
+    if isinstance(out, io.TextIOWrapper):
+        out.reconfigure(encoding="utf-8")  # what eval reads
+
     print("# Add the text that answers each question as evidence.", file=out)
     print("# Leave it empty if the docs do not answer the question.", file=out)
     for key, entry in weakest.items():
@@ -533,6 +555,10 @@ def _mcp(args: argparse.Namespace, out: TextIO) -> int:
     filters = Filter()
     for raw in args.filter or []:
         filters = filters & _parse_filter(raw)
+
+    # Python's own handler would wait for the thread that reads stdin.
+    if signal.getsignal(signal.SIGINT) is signal.default_int_handler:  # not ignored
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
 
     serve(
         _index(args),

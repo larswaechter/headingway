@@ -29,7 +29,7 @@ Write questions in YAML or JSON. Each has **evidence**: a short piece of text, c
 - Several evidence pieces mean the answer needs all of them.
 - A match ignores case, whitespace, `*`, backticks and link targets, so evidence copied from the rendered page matches the markdown.
 - Questions without evidence (unanswerable, or hidden by `filters`) are counted but not scored.
-- `labels` are free-form; reports can be split by any of them.
+- `labels` are free-form, with one value each; reports can be split by any of them.
 
 ### Collect questions
 

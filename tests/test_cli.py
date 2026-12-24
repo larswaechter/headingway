@@ -1,5 +1,9 @@
 import json
+import os
+import signal
 import sqlite3
+import subprocess
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -127,6 +131,84 @@ def test_log_problems_are_errors(tmp_path, capsys):
     path.write_text("{}\n")
     code, _, err = run(capsys, "log", path)
     assert code == 2 and "Line 1 is not a logged search" in err
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"query": 5},
+        {"mode": None},
+        {"started_at": "now"},
+        {"results": "a.md#a:0"},
+        {"results": []},  # fewer than scores
+        {"scores": ["high"]},
+        {"scores": [None]},
+    ],
+)
+@pytest.mark.parametrize("options", [(), ("--yaml",)])
+def test_log_with_a_wrong_type_is_an_error(tmp_path, capsys, change, options):
+    entry = {"query": "a", "mode": "keyword", "started_at": 1.5, "results": ["a.md#a:0"]}
+    path = tmp_path / "searches.jsonl"
+    path.write_text(json.dumps({**entry, "scores": [0.5], **change}))
+    code, _, err = run(capsys, "log", path, *options)
+    assert code == 2 and "Line 1 is not a logged search" in err
+
+
+def start(*argv, **env):
+    """The command in its own process, for what depends on the terminal or a pipe."""
+    return subprocess.Popen(
+        [sys.executable, "-c", "from headingway.cli import main; raise SystemExit(main())"]
+        + [str(a) for a in argv],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env={**os.environ, **env},
+    )
+
+
+def test_output_survives_characters_the_encoding_lacks(tmp_path):
+    (tmp_path / "a.md").write_text("# Größe →\n\nText 🙂\n", encoding="utf-8")
+    process = start("chunks", tmp_path, PYTHONIOENCODING="cp1252")
+    out, err = process.communicate(timeout=30)
+    assert (process.returncode, err) == (0, b"")
+    assert "Größe \\u2192" in out.decode("cp1252")
+
+
+def test_draft_for_eval_is_always_utf_8(tmp_path):
+    path = tmp_path / "searches.jsonl"
+    SearchLog(path).add(LoggedSearch("Größe →", "keyword", 1.0, (), ()))
+    out, _ = start("log", path, "--yaml", PYTHONIOENCODING="cp1252").communicate(timeout=30)
+    draft = tmp_path / "new.yaml"
+    draft.write_bytes(out)
+    assert [c.question for c in load_cases(draft)] == ["Größe →"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows reports closed pipes differently")
+def test_closed_pipe_is_not_an_error(tmp_path):
+    (tmp_path / "a.md").write_text("# A\n\n" + "Some words here.\n\n" * 50_000)
+    process = start("chunks", tmp_path, "--full")
+    process.stdout.readline()
+    process.stdout.close()  # like `| head -1`
+    assert process.stderr.read() == b""
+    assert process.wait(30) == 141
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX signals")
+def test_ctrl_c_ends_without_a_traceback(tmp_path):
+    code = (
+        "import signal, time, headingway.cli as cli\n"
+        "signal.signal(signal.SIGINT, signal.default_int_handler)\n"  # ignored in background jobs
+        "cli._info = lambda args, out: (signal.raise_signal(signal.SIGINT), time.sleep(9))\n"
+        "raise SystemExit(cli.main(['info', '.']))"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=30)
+    assert (done.returncode, done.stderr) == (128 + signal.SIGINT, b"")
+
+
+def test_warnings_do_not_show_source_code(tmp_path):
+    (tmp_path / "a.md").write_text("---\ntags: [a\n---\n# A\n\nText.\n")
+    _, err = start("info", tmp_path).communicate(timeout=30)
+    assert err.decode().startswith("headingway: warning: a.md: invalid YAML frontmatter")
+    assert len(err.splitlines()) == 1
 
 
 def test_search_with_scores_and_filter(docs, capsys):
@@ -329,6 +411,10 @@ def test_eval_compares_all_modes_with_an_embedder(docs, questions, capsys, monke
         ("- question: [", "not valid YAML or JSON"),
         ("question: x", "expected a list"),
         ("- question: x", "no question has evidence"),
+        ("- {question: , evidence: y}", "case 1 needs a 'question'"),
+        ("- {question: x, evidence: y, labels: 3}", "case 1: labels"),
+        ("- {question: x, evidence: y, labels: {a: [b]}}", "case 1: labels"),
+        ("- {question: x, evidence: y, 1: 1, z: 2}", "case 1 has unknown keys"),
         ("- {question: x, evidence: [y, null]}", "Empty evidence for 'x'"),
         ("- {question: x, evidence: ' '}", "Empty evidence for 'x'"),
         ("- {question: x, evidence: y, filters: {a: {bad: 1}}}", "Unknown filter operator"),

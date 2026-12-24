@@ -522,6 +522,9 @@ class RetrievalSession:
         documents = tree.documents_under(path)
         roots = {}
         if not documents:
+            if not path:
+                raise ToolError("There are no documents.")
+
             if "#" in path:
                 section = tree.section(path)
                 documents = [section.document]

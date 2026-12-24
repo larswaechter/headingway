@@ -117,6 +117,7 @@ The new rule is "Use only the `ref` values of the results, even if their text as
 - **One session per tool call.** MCP has no notion of a question, so limits per question are left to the client. Filters and `--max-results` apply to every call.
 - **Its instructions** are written for an agent with many other tools, so they do not say "answer only from the documentation".
 - **Ready at once.** The first index is built in the background and tool calls wait for it, so a long first run does not hit the client's startup timeout.
+- **Indexing runs in a daemon thread** (2026-12-24). Python waits for the threads of asyncio and anyio before it exits, so the server went on embedding, and paying for it, after the client had left.
 - **No file watcher:** it would need another dependency. A check before a tool call is enough: a refresh without changes takes 0.02 s for FastAPI's docs, 0.24 s for Kubernetes and 2 s for MDN's 14,824 files.
 - The `mcp` package needs Python 3.11, so the extra is skipped on 3.10.
 
@@ -287,6 +288,7 @@ A gain for keyword search on the dev questions did not hold on the test question
 
 ## Quality
 
+- **Command line output** (2026-12-24) never fails on a character the terminal lacks: it is written as `\u2192`. Only the draft of `log --yaml` is always UTF-8, because `eval` reads it.
 - **Tests run without an API key.** Property tests generate malformed markdown and compare a refreshed index with a fresh one, and an index file with one in memory. `HYPOTHESIS_EXAMPLES=30000 pytest` searches deeper. `tests/test_refresh_races.py` runs searches and tool calls during refreshes.
 - **`headingway check`** sets exit code 1 only for files that were not indexed and broken frontmatter, because those hide content by mistake. Long sections and repeated headings are often intended, and how much they cost in search quality was not measured.
 - **Parsing is kept cheap:** inline markdown is parsed only for headings, and the second parse that finds HTML comments in code stops at the last comment and is skipped if nothing before it can be code. Without that, Kubernetes took 2.8 instead of 2.2 s to index.

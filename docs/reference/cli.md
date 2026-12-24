@@ -73,7 +73,7 @@ The exit code is 1 if files or folders were not indexed or frontmatter is broken
 | `--mode MODE` | `keyword`, `vector` or `hybrid` (default: hybrid with `--embedder`) |
 | `--full` | Show the full chunk text |
 
-Quote phrases for exact matches: `headingway search docs '"ERR_402"'`.
+Quote phrases for exact matches: `headingway search docs '"ERR_402"'`. If the query starts with a dash, put `--` before the folder and the query: `headingway search -- docs --verbose`.
 
 ## `headingway eval`
 

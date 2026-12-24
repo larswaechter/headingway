@@ -132,6 +132,9 @@ def test_keyword_weight(tmp_path):
     assert [(r.chunk.id, r.score) for r in hybrid] == [(r.chunk.id, r.score) for r in vector]
     with pytest.raises(ValueError, match="keyword_weight"):
         Index(TextSource({}), keyword_weight=-1)
+    for weight in (float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="keyword_weight"):
+            Index(TextSource({}), keyword_weight=weight)
 
 
 @pytest.mark.parametrize("table", ["documents", "meta", "users"])

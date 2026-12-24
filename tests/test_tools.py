@@ -129,6 +129,11 @@ def test_errors_are_messages(index, name, arguments, message):
     assert message in result.content
 
 
+def test_outline_without_documents():
+    result = Index(TextSource({})).session().execute("outline")
+    assert result.is_error and result.content == "There are no documents."
+
+
 def test_outline_respects_filters_and_paths(index):
     session = index.session(filters=PUBLIC)
     content = session.execute("outline").content

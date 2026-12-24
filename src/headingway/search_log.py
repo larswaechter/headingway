@@ -10,6 +10,7 @@ from collections import Counter, deque
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 from .models import Step
 
@@ -182,6 +183,21 @@ def _weakness(entry: LoggedSearch) -> tuple[int, float]:
     return (0, 0.0) if entry.top_score is None else (1, entry.top_score)
 
 
+def _check_types(data: dict[str, Any]) -> None:
+    for key in ("query", "mode"):
+        if not isinstance(data[key], str):
+            raise TypeError(f"{key} must be text")
+
+    for key, kinds in (("results", str), ("scores", (int, float))):
+        if not isinstance(data[key], list) or not all(isinstance(v, kinds) for v in data[key]):
+            raise TypeError(f"{key} must be a list of {'texts' if kinds is str else 'numbers'}")
+
+    if not isinstance(data["started_at"], (int, float)):
+        raise TypeError("started_at must be a number")
+    if len(data["results"]) != len(data["scores"]):
+        raise ValueError("results and scores must have the same length")
+
+
 def _parse(lines: Iterable[str]) -> Iterable[LoggedSearch]:
     for number, line in enumerate(lines, start=1):
         if not line.strip():
@@ -189,6 +205,7 @@ def _parse(lines: Iterable[str]) -> Iterable[LoggedSearch]:
 
         try:
             data = json.loads(line)
+            _check_types(data)
             yield LoggedSearch(
                 query=data["query"],
                 mode=data["mode"],

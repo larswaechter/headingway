@@ -9,13 +9,17 @@ Python 3.11 or newer).
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import functools
 import sys
+import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import Future
 from typing import TYPE_CHECKING, Any
 
+from . import __version__
 from .filters import Filter, FilterSpec
 
 MCP_INSTRUCTIONS = """\
@@ -93,6 +97,27 @@ def serve(
     )
 
 
+async def _in_daemon_thread(function: Callable[[], object]) -> None:
+    """Run a function that may take minutes, without keeping the process alive for it.
+
+    Python waits for the threads of asyncio and anyio before it exits, so indexing would go
+    on after the client has left. An unfinished refresh changes nothing.
+    """
+    done: Future[None] = Future()
+    done.set_running_or_notify_cancel()  # so a cancelled call does not cancel the result
+
+    def run() -> None:
+        try:
+            function()
+        except BaseException as exc:
+            done.set_exception(exc)
+        else:
+            done.set_result(None)
+
+    threading.Thread(target=run, daemon=True).start()
+    await asyncio.wrap_future(done)
+
+
 async def _serve(
     index: Index,
     new_session: Callable[[], RetrievalSession],
@@ -118,8 +143,7 @@ async def _serve(
                 return
 
             try:
-                # The client may leave or cancel a call without waiting for the thread.
-                await anyio.to_thread.run_sync(index.refresh, abandon_on_cancel=True)
+                await _in_daemon_thread(index.refresh)
             except Exception as exc:
                 if not index._refreshed:  # also no usable index file
                     print(f"headingway: could not build the index: {exc}", file=sys.stderr)
@@ -159,6 +183,7 @@ async def _serve(
 
     server = Server(
         name,
+        version=__version__,
         instructions=instructions,
         on_list_tools=list_tools,
         on_call_tool=call_tool,

@@ -127,8 +127,8 @@ class Index:
             raise ValueError(f"fusion must be one of {', '.join(FUSIONS)}, not {fusion!r}")
         if keyword_weight is None:
             keyword_weight = FUSIONS[fusion]
-        if keyword_weight < 0:
-            raise ValueError("keyword_weight must be at least 0")
+        if not 0 <= keyword_weight < math.inf:  # also refuses NaN
+            raise ValueError("keyword_weight must be at least 0, and finite")
         if rerank_candidates < 1:
             raise ValueError("rerank_candidates must be at least 1")
         if index_path is not None and store is not None:
