@@ -232,6 +232,8 @@ def server():
             data = [
                 {"index": i, "embedding": [float(len(t)), 1.0]} for i, t in enumerate(body["input"])
             ]
+            if body["model"] == "gemini":
+                del data[0]["index"]  # Gemini leaves out a zero
             payload = json.dumps({"data": list(reversed(data))}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -307,6 +309,12 @@ def test_queries_time_out_sooner_than_indexing(server):
         embedder.embed_query("a")
     assert len(requests) == 1  # not retried
     assert embedder.embed_documents(["a"]) == [[1.0, 1.0]]
+
+
+def test_a_missing_index_means_the_first_text(server):
+    url, _ = server
+    embedder = OpenAICompatibleEmbedder("gemini", base_url=url)
+    assert embedder.embed_documents(["a", "bb", "ccc"]) == [[1.0, 1.0], [2.0, 1.0], [3.0, 1.0]]
 
 
 def test_invalid_response_is_an_embedding_error(server):

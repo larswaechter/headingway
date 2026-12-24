@@ -61,7 +61,7 @@ Use it as is, or add it to your own system prompt.
 
 ## Complete examples
 
-The same loop for the three common APIs. Each stops when the model answers in text, and allows no tool calls on the last step, so the model always answers.
+The same loop for the common APIs. Each stops when the model answers in text, and allows no tool calls on the last step, so the model always answers.
 
 === "OpenAI"
 
@@ -143,6 +143,52 @@ The same loop for the three common APIs. Each stops when the model answers in te
     ```
 
     A complete chat, with conversation history, is in [examples/ollama_chat](https://github.com/larswaechter/headingway/tree/main/examples/ollama_chat).
+
+=== "Gemini"
+
+    Gemini has an [OpenAI-compatible interface](https://ai.google.dev/gemini-api/docs/openai), so `openai_tools()` and the `openai` package work with it:
+
+    ```python
+    import os
+
+    from openai import OpenAI
+
+    client = OpenAI(
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+        api_key=os.environ["GEMINI_API_KEY"],
+    )
+
+
+    def ask(question: str, max_steps: int = 6) -> str:
+        session = index.session()  # add filters=... to limit what this user may see
+        tools = session.openai_tools()
+        messages = [
+            {"role": "system", "content": DEFAULT_INSTRUCTIONS},
+            {"role": "user", "content": question},
+        ]
+
+        for step in range(max_steps):
+            last = step == max_steps - 1
+            if last:  # without this, Gemini may ask for another tool instead of answering
+                messages.append({"role": "user", "content": "Answer now, without calling a tool."})
+            response = client.chat.completions.create(
+                model="gemini-helium",
+                messages=messages,
+                **({} if last else {"tools": tools}),  # no tools on the last step
+            )
+
+            message = response.choices[0].message
+            if not message.tool_calls:
+                return message.content or ""
+
+            # Keeps Gemini's thought signatures, which it needs back.
+            messages.append(message.model_dump(exclude_none=True))
+            for call in message.tool_calls:
+                result = session.execute(call.function.name, call.function.arguments)
+                messages.append({"role": "tool", "tool_call_id": call.id, "content": result.content})
+
+        return "No answer within the step limit."
+    ```
 
 === "Anthropic"
 

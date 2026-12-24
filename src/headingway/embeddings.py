@@ -184,9 +184,10 @@ class OpenAICompatibleEmbedder:
             raise _TemporaryError(f"{self.base_url} closed the connection ({exc!r})") from exc
         try:
             payload = json.loads(raw)
-            items = sorted(payload["data"], key=lambda item: item["index"])
+            # Gemini leaves out the index of the first item, because it is 0.
+            items = sorted(payload["data"], key=lambda item: item.get("index", 0))
             vectors = [[float(x) for x in item["embedding"]] for item in items]
-        except (KeyError, TypeError, ValueError) as exc:
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
             raise EmbeddingError(f"Unexpected response from {self.base_url}") from exc
         if len(vectors) != len(texts):
             raise EmbeddingError(
