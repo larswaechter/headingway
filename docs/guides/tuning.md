@@ -101,3 +101,15 @@ headingway eval docs questions.yaml --embedder bge-m3 --index small.sqlite --chu
 - **Read some answers too.** `headingway eval` measures search, not what your model makes of it.
 
 Without a command: [Run from Python](evaluation.md#run-from-python).
+
+## Tune with Claude Code
+
+The repository has a [skill](https://github.com/larswaechter/headingway/blob/main/skills/tune-headingway/SKILL.md) that lets Claude Code do the steps on this page. It drafts questions from your docs for you to check, measures one setting at a time and suggests a change. Copy it into your project:
+
+```sh
+mkdir -p .claude/skills/tune-headingway
+curl -fsSL -o .claude/skills/tune-headingway/SKILL.md \
+    https://raw.githubusercontent.com/larswaechter/headingway/main/skills/tune-headingway/SKILL.md
+```
+
+Then type `/tune-headingway` in Claude Code. It is told to ask before anything that costs extra money or downloads a model. That is an instruction, not a guarantee, so check the commands before you allow them. Claude reads your docs and questions for this, so they go to the provider you use Claude with.
