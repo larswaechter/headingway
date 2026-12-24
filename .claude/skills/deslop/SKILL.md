@@ -25,6 +25,7 @@ If the user names a commit, use it instead of `origin/main`. If there are no cha
 - **Speculative code:** options nobody asked for, helpers used once, wrappers that only pass a call on.
 - **Deep nesting** that early returns would flatten.
 - **Tests** that repeat another test or check a mock instead of behaviour.
+- **Missing empty lines** between the steps of longer functions: after a block (`if`, `for`, `with`, `try`) and before a comment that starts a new step. Keep short functions, checks in a row and lines that belong together without them.
 - **Style** that differs from the rest of the file.
 
 ## 3. Keep
