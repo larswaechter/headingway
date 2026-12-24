@@ -99,6 +99,8 @@ Answer:    To keep all 22 sensors, use:
 
 headingway provides those tools for markdown docs: `search`, `outline` and `read`. Your app keeps the model and the loop.
 
+**You can switch between both on the same index:** `index.session()` gives the model the tools, [`index.context()`](https://larswaechter.github.io/headingway/guides/context/) searches once and returns the best results for your prompt.
+
 ## ✨ Features
 
 - 📂 **Markdown first:** chunks follow your headings; tables, code blocks and frontmatter stay intact

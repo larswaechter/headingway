@@ -86,6 +86,8 @@ Your app can [check these sources and turn them into links](guides/citations.md)
 
 headingway provides those tools for markdown docs: `search`, `outline` and `read`.
 
+**You can switch between both on the same index:** `index.session()` gives the model the tools, [`index.context()`](guides/context.md) searches once and returns the best results for your prompt.
+
 **Is it worth it?** `gpt-5.6-luna` answered 100 customer support questions (WixQA) both ways:
 
 | | Agentic RAG | Classic RAG |
@@ -95,7 +97,7 @@ headingway provides those tools for markdown docs: `search`, `outline` and `read
 | Median seconds per question | 8.6 | **3.2** |
 | Model cost per 1,000 questions | $1.22 | **$0.43** |
 
-More correct answers, for about three times the cost and time. This is one model on one set of articles, and it checked the answers itself. Giving classic RAG more text narrows the gap: see [the full comparison](benchmarks.md#agentic-vs-classic-rag). For simple questions, classic RAG with [`context()`](guides/context.md) can be enough.
+More correct answers, for about three times the cost and time. This is one model on one set of articles, and it checked the answers itself. Giving classic RAG more text narrows the gap: see [the full comparison](benchmarks.md#agentic-vs-classic-rag). For simple questions, classic RAG can be enough.
 
 ## Search quality
 
