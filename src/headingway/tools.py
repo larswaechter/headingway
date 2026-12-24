@@ -519,14 +519,14 @@ class RetrievalSession:
         depth = min(max(_as_int(args.get("depth"), "depth", 3), 1), 6)
         path = plain_ref(path.strip().strip("/"))
         tree = Tree(self.index, self.filters)
-        if "#" in path:
-            section = tree.section(path)
-            documents = [section.document]
-            roots = {section.document: section}
-        else:
-            documents = tree.documents_under(path)
-            roots = {}
-            if not documents:
+        documents = tree.documents_under(path)
+        roots = {}
+        if not documents:
+            if "#" in path:
+                section = tree.section(path)
+                documents = [section.document]
+                roots = {section.document: section}
+            else:
                 names = tree.documents_under("")
                 folders = sorted({d.split("/")[0] for d in names if "/" in d})
                 hint = did_you_mean(path, names)
@@ -691,7 +691,7 @@ def _parse_arguments(arguments: str | Mapping[str, Any] | None) -> dict[str, Any
     if isinstance(arguments, str):
         try:
             parsed = json.loads(arguments)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):  # also numbers and nesting beyond Python's limits
             raise ToolError(
                 'Arguments are not valid JSON. Send an object such as {"query": "..."}.'
             ) from None
@@ -708,7 +708,7 @@ def _as_int(value: Any, name: str, default: int) -> int:
         raise ToolError(f"'{name}' must be a whole number.")
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: Infinity
         raise ToolError(f"'{name}' must be a whole number.") from None
 
 

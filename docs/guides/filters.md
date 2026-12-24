@@ -35,7 +35,8 @@ session = index.session(filters={"audience": "public"})
 - A plain list raises a `ValueError`: say whether you mean `any` or `all`.
 - Types count: `version: 2` in frontmatter is a number, so `{"version": 2}` matches and `{"version": "2"}` does not. Dates may be written as text.
 - A missing field does not match, except under `not` and `{"exists": False}`. For access control, prefer `"audience": "public"` over `{"not": "internal"}`, so a file someone forgot to label stays hidden.
-- If a file's frontmatter cannot be read, because the YAML is invalid or the closing `---` is missing, headingway warns and gives it a `frontmatter_error` field instead of its metadata. Filters on fields it lacks then never match, not even with `not`, so a typo in the frontmatter does not expose a file. [`headingway check`](../reference/cli.md#headingway-check) lists such files, and so does the filter `{"frontmatter_error": {"exists": True}}`.
+- If a file's frontmatter cannot be read, because the YAML is invalid, the closing `---` is missing or the first `---` is not at the very start, headingway warns and gives it a `frontmatter_error` field instead of its metadata. Filters on fields it lacks then never match, not even with `not`, so a typo in the frontmatter does not expose a file. [`headingway check`](../reference/cli.md#headingway-check) lists such files, and so does the filter `{"frontmatter_error": {"exists": True}}`.
+- `not` compares whole values and knows no patterns: `{"path": {"not": "internal/**"}}` hides nothing, and `{"folder": {"not": "internal"}}` still shows `internal/hr/`. To limit a search to folders, name the allowed ones: `{"path": {"glob": "guides/**"}}`.
 - `tags` compare case-insensitively, and `tags: a, b` in frontmatter equals a list.
 - Unknown operators raise a `ValueError`, so a typo never silently shows everything.
 - Filters apply before ranking, so the top results always come from the allowed chunks.

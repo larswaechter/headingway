@@ -13,7 +13,9 @@ if TYPE_CHECKING:
 # Tags a document could contain to end its own block or to pose as another source. HTML
 # such as <source src="a.mp4"> has no ref and is left alone.
 _FAKE_TAG = re.compile(
-    r"<(?=\s*/\s*(?:source|document)\b|\s*(?:source|document)\b[^>]*?\bref\s*=)", re.IGNORECASE
+    r"<(?=\s*/\s*(?:source|document)\b|\s*(?:source|document)\b"
+    r"(?:[^>]*?|(?:[^>\"']|\"[^\"]*\"|'[^']*')*?)\bref\s*=)",  # a quoted value may contain >
+    re.IGNORECASE,
 )
 
 

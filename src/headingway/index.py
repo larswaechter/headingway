@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import math
 import os
 import threading
 import time
@@ -218,6 +219,8 @@ class Index:
             results.append(result)
 
         vectors = self._embed(results)
+        if vectors:
+            self._check_dimensions(vectors, known.keys() - stale - set(changed))
 
         with self._lock:
             try:
@@ -459,6 +462,28 @@ class Index:
         vectors = {t: known[t] if t in known else self._embedded[model, t] for t in texts}
         self._embedded = {}
         return vectors
+
+    def _check_dimensions(self, vectors: dict[str, Sequence[float]], kept: Iterable[str]) -> None:
+        """Vectors of different lengths cannot be compared, so never store them together."""
+        with self._lock:
+            texts = next(
+                (
+                    {c.text for c in r.chunks}
+                    for n in kept
+                    for r in self.store.results(n)
+                    if r.chunks
+                ),
+                set(),
+            )
+            stored = self.store.vectors(texts) if texts else {}
+
+        sizes = sorted({len(v) for v in [*vectors.values(), *stored.values()]})
+        if len(sizes) > 1:
+            raise EmbeddingError(
+                f"The embedder returned vectors of different lengths ({', '.join(map(str, sizes))} "
+                "dimensions, with those in the index). Does the server use another model under "
+                "the same name? Delete the index file, or create a new Index."
+            )
 
     def context(
         self,
@@ -706,6 +731,9 @@ def _rerank(
     scores = reranker.rerank(query, [r.chunk.text for r in results])
     if len(scores) != len(results):
         raise ValueError(f"Reranker returned {len(scores)} scores for {len(results)} texts")
+
+    if any(math.isnan(s) for s in scores):
+        raise ValueError("Reranker returned NaN as a score")
 
     order = sorted(range(len(results)), key=lambda i: -scores[i])[:limit]
     return [

@@ -294,7 +294,7 @@ class SQLiteStore(MemoryStore):
 
 
 def _json(value: Any) -> str:
-    return valid_unicode(json.dumps(value, ensure_ascii=False, default=_encode))
+    return valid_unicode(json.dumps(_encode(value), ensure_ascii=False))
 
 
 def _encode(value: Any) -> Any:
@@ -303,8 +303,14 @@ def _encode(value: Any) -> Any:
         return {"$datetime": value.isoformat()}
     if isinstance(value, date):
         return {"$date": value.isoformat()}
-    if isinstance(value, (set, tuple)):
-        return list(value)
+    if isinstance(value, dict):
+        # A field that looks like one of ours, such as "$date", gets a second "$".
+        keys = ((str(k), v) for k, v in value.items())
+        return {f"${k}" if k.startswith("$") else k: _encode(v) for k, v in keys}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_encode(v) for v in value]
+    if value is None or isinstance(value, (str, int, float)):
+        return value
     return str(value)
 
 
@@ -314,7 +320,7 @@ def _decode(obj: dict[str, Any]) -> Any:
             return datetime.fromisoformat(obj["$datetime"])
         if "$date" in obj:
             return date.fromisoformat(obj["$date"])
-    return obj
+    return {k[1:] if k.startswith("$$") else k: v for k, v in obj.items()}
 
 
 def _load_json(text: str) -> Any:

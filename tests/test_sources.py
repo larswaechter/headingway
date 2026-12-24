@@ -73,7 +73,15 @@ def test_unclosed_frontmatter_does_not_expose_a_page(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "text", ["---\n\n# A\n", "---\nSome text\n", "---\n", "---\nsee http://x\n"]
+    "text",
+    [
+        "---\n\n# A\n",
+        "---\nSome text\n",
+        "---\n",
+        "---\nsee http://x\n",
+        "\n---\n\n# A\n\nNote: text\n",
+        "\n\n",
+    ],
 )
 def test_a_divider_at_the_top_is_not_frontmatter(text):
     (document,) = TextSource({"a.md": text}).documents()
@@ -252,3 +260,27 @@ def test_custom_source_with_invalid_frontmatter_stays_hidden():
     with pytest.warns(UserWarning, match="invalid YAML"):
         index.refresh()
     assert index.search("salary", filters={"audience": {"not": "internal"}}) == []
+
+
+@pytest.mark.parametrize("value", ["!!bool foo", "!!int ''", "!!timestamp foo"])
+def test_a_yaml_tag_with_a_wrong_value_does_not_fail_the_index(value):
+    with pytest.warns(UserWarning, match="a.md: invalid YAML"):
+        (document,) = TextSource({"a.md": f"---\na: {value}\n---\n# A\n"}).documents()
+    assert list(document.metadata) == ["frontmatter_error"]
+
+
+@pytest.mark.parametrize(
+    "start",
+    [
+        "---\n\naudience: internal\n",
+        "---\n# who may read it\naudience: internal\n",
+        '---\n"audience": internal\n',
+        "\n---\naudience: internal\n---\n",
+        " ---\naudience: internal\n---\n",
+    ],
+)
+def test_misplaced_frontmatter_does_not_expose_a_page(start):
+    with pytest.warns(UserWarning, match="a.md: frontmatter"):
+        index = Index(TextSource({"a.md": start + "\n# Pay\n\nSalary bands.\n"}))
+    assert index.search("salary", filters={"audience": {"not": "internal"}}) == []
+    assert index.search("salary")

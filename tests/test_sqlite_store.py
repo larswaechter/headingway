@@ -254,3 +254,33 @@ def test_a_file_damaged_in_the_middle_is_refused(tmp_path):
     with pytest.raises(ValueError, match="is damaged"):
         Index(TextSource(docs), index_path=path)
     assert path.read_bytes() == data
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        {"a": {"$date": "nope"}},
+        {"a": {"$datetime": "nope", "$$b": 1}},
+        {"a": [{"$date": date(2026, 1, 1)}]},
+        {"$date": "nope"},
+    ],
+)
+def test_metadata_that_looks_like_a_stored_date_survives_a_restart(tmp_path, metadata):
+    path = tmp_path / "docs.sqlite"
+    source = DictSource({"a.md": ("# A\n\ntext\n", metadata)})
+    with Index(source, index_path=path) as index:
+        index.refresh()
+    with Index(source, index_path=path) as index:
+        assert index.refresh().unchanged == 1
+        assert index.document("a.md").metadata == metadata
+
+
+def test_dates_as_nested_field_names_are_stored_as_text(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    text = "---\nevents:\n  2026-01-01: launch\n---\n# A\n\ntext\n"
+    for _ in range(2):
+        with Index(TextSource({"a.md": text}), index_path=path) as index:
+            assert index.search("text")
+    with Index(TextSource({"a.md": text}), index_path=path) as index:
+        assert index.refresh().unchanged == 1
+        assert index.document("a.md").metadata == {"events": {"2026-01-01": "launch"}}

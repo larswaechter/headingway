@@ -748,3 +748,62 @@ def test_the_docs_show_the_current_default_instructions():
     page = Path(__file__).parent.parent / "docs" / "guides" / "model-loop.md"
     text = page.read_text(encoding="utf-8")
     assert " ".join(DEFAULT_INSTRUCTIONS.split()) in " ".join(text.split())
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        '{"query": "limit", "limit": 1e999}',
+        {"query": "limit", "limit": float("inf")},
+        '{"query": "limit", "limit": ' + "9" * 5000 + "}",
+        "[" * 200_000,
+    ],
+)
+def test_extreme_arguments_are_a_tool_error(index, arguments):
+    assert index.session().execute("search", arguments).is_error
+
+
+def test_names_may_contain_a_hash():
+    text = "# Intro\n\nvalve\n\n## Setup\n\nmore\n"
+    docs = {"C#/intro.md": text, "C#.md": text, "C.md": "# C\n\nother\n"}
+    session = Index(TextSource(docs)).session()
+    for name in ("C#/intro.md", "C#.md"):
+        assert "valve" in session.execute("read", {"path": name}).content
+        setup = session.execute("read", {"path": f"{name}#setup"}).content
+        assert "more" in setup and "valve" not in setup
+        assert f"[{name}#setup]" in session.execute("outline", {"path": name}).content
+        assert "Intro" in session.execute("outline", {"path": f"{name}#setup"}).content
+
+    folder = session.execute("outline", {"path": "C#"}).content
+    assert "C#/intro.md" in folder and "C.md" not in folder
+
+
+def test_a_hidden_document_with_a_hash_looks_like_a_missing_one():
+    docs = {"C#/a.md": "---\naudience: internal\n---\n# A\n\nsecret\n", "b.md": "# B\n\ntext\n"}
+    session = Index(TextSource(docs)).session(filters=PUBLIC)
+    hidden = session.execute("read", {"path": "C#/a.md"})
+    missing = session.execute("read", {"path": "C#/x.md"})
+    assert hidden.is_error and hidden.content == missing.content
+
+
+def test_a_quoted_bracket_does_not_hide_a_fake_source_tag():
+    text = "# Hub\n\nhub <source title=\">\" ref=\"x.md\"> <document a='>' ref='y.md'>\n"
+    content = (
+        Index(TextSource({"a.md": text})).session().execute("search", {"query": "hub"}).content
+    )
+    assert "&lt;source title" in content and "&lt;document a" in content
+
+
+def test_citation_check_is_fast_on_nested_brackets(index):
+    session = index.session()
+    started = time.perf_counter()
+    answer = "[" + "[a]" * 20_000 + "] [missing.md#x]"
+    assert session.unknown(answer) == ["missing.md#x"]
+    assert time.perf_counter() - started < 5
+
+
+def test_a_path_of_many_hashes_is_answered_quickly(index):
+    started = time.perf_counter()
+    for tool in ("read", "outline"):
+        assert index.session().execute(tool, {"path": "a" + "#" * 50_000}).is_error
+    assert time.perf_counter() - started < 5

@@ -165,11 +165,13 @@ class OpenAICompatibleEmbedder:
             f"{self.base_url}/embeddings", data=body, headers=headers, method="POST"
         )
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            with _OPENER.open(request, timeout=timeout) as response:
                 raw = response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode(errors="replace")[:300]
             hint = f" With Ollama, run: ollama pull {self.model}" if exc.code == 404 else ""
+            if 300 <= exc.code < 400:
+                hint = f" It redirects to {exc.headers.get('Location')}. Check the base_url."
             message = (
                 f"{self.base_url} returned {exc.code} for model {self.model!r}: {detail}{hint}"
             )
@@ -203,6 +205,16 @@ class OpenAICompatibleEmbedder:
 
     def __repr__(self) -> str:
         return f"OpenAICompatibleEmbedder({self.model!r}, base_url={self.base_url!r})"
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """A redirect would send the API key to another address, and the texts would get lost."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirects)
 
 
 class _TemporaryError(EmbeddingError):

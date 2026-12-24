@@ -24,6 +24,8 @@ _EMPHASIS = (
     r"(?<![^\s,;(*`])(?P<start>__?)(?=[^\s_])"
     r"|(?<=[^\s_])(?P<end>__?)(?=[.:!?]*(?:[\s,;)*`]|\Z))"
 )
+# No reference is that long, and searching it for one would take seconds.
+_TOO_LONG = re.compile(r"[^\s,;]{1000,}")
 # A comma ends a web address, so that a reference after it is still checked.
 _URL = re.compile(r"(?:\b\w+://|(?<![\w/.-])www\.(?=[\w-]+\.))[^\s,]+")
 
@@ -52,7 +54,7 @@ def find_citations(answer: str, returned: set[str]) -> tuple[list[str], list[str
                 if _LOOKS_LIKE_REF.search(ref) or ref in alone:
                     known.append(ref)
             text = known_ref.sub(" ", text)
-        unknown += _LOOKS_LIKE_REF.findall(_URL.sub(" ", text))
+        unknown += _LOOKS_LIKE_REF.findall(_TOO_LONG.sub(" ", _URL.sub(" ", text)))
 
     return list(dict.fromkeys(known)), list(dict.fromkeys(unknown))
 

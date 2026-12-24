@@ -513,7 +513,8 @@ Conditions on different fields are combined with AND. OR across fields and neste
 - Filters are applied before ranking, so the top k always come from the allowed chunks.
 - The same filters apply to keyword and vector search, preload context and the `outline` and `read` tools.
 - A missing field does not match, except under `not`.
-- **Frontmatter without a closing `---` counts as broken (2026-12-22),** if a field follows the first line. Before, it was read as text, and a page meant to be `audience: internal` passed `{"audience": {"not": "internal"}}`. A `---` divider at the top of a page is still allowed.
+- **Frontmatter without a closing `---` counts as broken (2026-12-22),** if a field follows the first line. Before, it was read as text, and a page meant to be `audience: internal` passed `{"audience": {"not": "internal"}}`. A `---` divider at the top of a page is still allowed. Since 2026-12-24, blank lines, YAML comments and quotes around the field name do not hide the mistake, and frontmatter after a blank line or a space counts as broken too. A page that starts with a divider and then a line such as `Note: ...` is taken for broken frontmatter; it stays searchable, but filters on fields it lacks hide it.
+- **`not` has no patterns.** `{"path": {"not": "internal/**"}}` compares text and hides nothing; the Filters guide says so.
 - Frontmatter is normalized: `tags: a, b` and a list are equivalent. Tags compare case-insensitively.
 - `info` lists metadata fields and their values. The CLI's `search` accepts filters.
 

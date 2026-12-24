@@ -423,3 +423,57 @@ def test_searching_some_ids_gives_the_same_scores(monkeypatch, with_numpy):
         assert some == [hit for hit in everything if hit[0].id in ids]
         nothing = search(wanted, 10, lambda chunk: False, ids=ids)
         assert nothing == []
+
+
+def test_vectors_of_another_length_do_not_get_into_the_index():
+    class Changing(ToyEmbedder):
+        extra: list[float] = []
+
+        def _vector(self, text):
+            return super()._vector(text) + self.extra
+
+    docs = {"a.md": "# A\n\nwarranty\n", "b.md": "# B\n\nrefund\n"}
+    embedder = Changing()
+    index = Index(DictSource(docs), embedder=embedder)
+    index.refresh()
+    docs["b.md"] = "# B\n\nnew refund\n"
+    embedder.extra = [1.0]
+    with pytest.raises(EmbeddingError, match="6, 7 dimensions"):
+        index.refresh()
+
+    embedder.extra = []  # the old model is back
+    assert index.search("warranty", mode="vector")
+    assert index.refresh().changed == ("b.md",)
+    assert index.search("new refund", mode="vector")[0].chunk.document == "b.md"
+
+
+def test_the_api_key_does_not_follow_a_redirect():
+    received = []
+
+    class Other(BaseHTTPRequestHandler):
+        def do_GET(self):
+            received.append(self.headers.get("Authorization"))
+            self.send_response(500)
+            self.end_headers()
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(302)
+            self.send_header("Location", f"http://localhost:{self.server.server_port}/x")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Other)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        embedder = OpenAICompatibleEmbedder(
+            "m", base_url=f"http://127.0.0.1:{httpd.server_port}/v1", api_key="secret"
+        )
+        with pytest.raises(EmbeddingError, match="redirects to http://localhost"):
+            embedder.embed_query("a")
+    finally:
+        httpd.shutdown()
+
+    assert received == []

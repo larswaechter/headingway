@@ -52,7 +52,7 @@ class Tree:
         return [n for n in names if n == path or n.startswith(path + "/")]
 
     def section(self, ref: str) -> Section:
-        document = ref.split("#", 1)[0]
+        document = self._document_of(ref)
         sections = self.sections(document)
         match = next((s for s in sections if s.id == ref), None)
         if match is None or match.id not in self.visible(document):
@@ -71,6 +71,12 @@ class Tree:
             )
 
         return match
+
+    def _document_of(self, ref: str) -> str:
+        """The document part of a reference. Names may contain ``#`` too: ``C#/intro.md#setup``."""
+        parts = ref.split("#", 20)  # a limit, because the model may send anything
+        names = ("#".join(parts[:n]) for n in range(len(parts), 0, -1))
+        return next((name for name in names if self.visible(name)), parts[0])
 
     def result(self, document: str) -> ChunkResult | None:
         if document not in self._results:

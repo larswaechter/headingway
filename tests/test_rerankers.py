@@ -149,3 +149,10 @@ def test_min_score_after_a_keyword_fallback(reranker, found):
         assert len(session.execute("search", {"query": "settings"}).results) == found
     with pytest.warns(UserWarning, match="keyword search instead"):
         assert len(session.context("settings").results) == found
+
+
+def test_a_score_that_is_not_a_number_is_an_error():
+    reranker = WordReranker("warranty")
+    reranker.rerank = lambda query, texts: [float("nan"), *[1.0] * (len(texts) - 1)]
+    with pytest.raises(ValueError, match="NaN"):
+        Index(TextSource(DOCS), reranker=reranker).search("settings")

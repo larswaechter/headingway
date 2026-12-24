@@ -20,19 +20,17 @@ def split_frontmatter(lines: list[str]) -> Frontmatter:
     """Find frontmatter delimited by ``---`` lines (closing ``...`` also accepted).
 
     Invalid YAML still counts as frontmatter, so it is not indexed as text, but its
-    metadata is ignored and ``error`` says why. So does a missing closing line, but only if
-    a field follows the first ``---``: otherwise that is a divider.
+    metadata is ignored and ``error`` says why. So does a missing closing line, or one that
+    is not at the very start, but only if a field follows the first ``---``: otherwise that
+    is a divider.
     """
     end = body_start(lines)
     if not end:
-        if len(lines) > 1 and lines[0].rstrip() == "---" and _FIELD.match(lines[1]):
-            return Frontmatter(error="frontmatter has no closing ---")
-        return Frontmatter()
+        return Frontmatter(error=_misplaced(lines))
 
     try:
         data = yaml.load("\n".join(lines[1 : end - 1]), Loader=_LOADER)
-    except (yaml.YAMLError, ValueError) as exc:
-        # ValueError: a date that does not exist, such as 2026-02-30
+    except Exception as exc:  # PyYAML raises all kinds, such as KeyError for "!!bool foo"
         first = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         return Frontmatter(body_start=end, error=f"invalid YAML frontmatter ({first})")
 
@@ -62,12 +60,36 @@ def body_start(lines: list[str]) -> int:
     return 0
 
 
+def _misplaced(lines: list[str]) -> str | None:
+    """What is wrong if the text seems to start with frontmatter that ``body_start`` does not
+    accept, or ``None``."""
+    start = _skip_blank(lines, 0)
+    if start == len(lines) or lines[start].strip() != "---":
+        return None
+
+    first = _skip_blank(lines, start + 1)
+    while first < len(lines) and lines[first].startswith("#"):  # YAML comments
+        first += 1
+    if first == len(lines) or not _FIELD.match(lines[first]):
+        return None
+
+    if lines[0].rstrip() != "---":
+        return "frontmatter must start with --- on the first line, without spaces before it"
+    return "frontmatter has no closing ---"
+
+
+def _skip_blank(lines: list[str], i: int) -> int:
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    return i
+
+
 # The C loader, when PyYAML was built with libyaml, is many times faster.
 _LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 MAX_VALUES = 10_000
-_FIELD = re.compile(r"[\w.-]+\s*:(?:\s|$)")
+_FIELD = re.compile(r"([\"']?)[\w.-]+\1\s*:(?:\s|$)")
 
 
 def _too_large(data: Any) -> bool:
