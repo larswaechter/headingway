@@ -1,6 +1,6 @@
 # Model loop
 
-This is the main way to use headingway. Your app keeps its model call and its loop; headingway provides the tool definitions and executes the tool calls.
+This is the main way to use headingway. Your app keeps its model call and its loop; headingway provides the tool definitions and executes the tool calls. If an agent framework runs the loop for you, see [Agent frameworks](frameworks.md) instead.
 
 1. Start a **session** for each question.
 2. Pass the session's **tool definitions** with your model request.
@@ -228,10 +228,6 @@ Use `session.context()` here, not [`index.context()`](context.md): that one is f
 
 The model cites its sources in square brackets, and can make one up. [Citations](citations.md) shows how to check them with `session.cited()` and `session.unknown()`, and how to link them to your docs site.
 
-## Agent frameworks
-
-If an agent framework runs the loop for you, wrap the session's tools for it: see [Agent frameworks](frameworks.md), with examples for Pydantic AI and LangChain.
-
 ## Model filters
 
 With `model_filters`, the `search` tool gets extra arguments the model may use to narrow a search:
@@ -260,11 +256,3 @@ Keep the conversation's questions and answers in your messages as usual; the mod
 ## Async
 
 Every blocking method has an async twin with an `a` prefix: `session.aexecute()`, `session.acontext()`, `index.asearch()`, `index.acontext()` and `index.arefresh()`. Searches and tool calls on one index are safe to run concurrently. See [Web app](web-app.md).
-
-## Small local models
-
-Small models tend to search once with a few keywords and rarely search again. Measured on our test set, qwen3:8b found the needed evidence for 85% of questions, where Claude Sonnet 5.6 found 100% with the same tools. What helps:
-
-- Hybrid search with a good embedder, so short keyword queries still find paraphrased sections.
-- `outline_tool=False`, so the model chooses between fewer tools.
-- A step limit, with no tools on the last step, so the model always answers.

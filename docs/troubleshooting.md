@@ -45,7 +45,7 @@ After a failed refresh, the index stays as it was, and calling `refresh()` again
 
 ## Wrong or incomplete answers
 
-- **It does not search, or only once:** use `DEFAULT_INSTRUCTIONS`, and see [Small local models](guides/model-loop.md#small-local-models).
+- **It does not search, or only once:** use `DEFAULT_INSTRUCTIONS`. Small local models rarely search again: use hybrid search, and try `outline_tool=False`.
 - **It searched, but the answer is wrong:** look at `session.trace` and what the tools returned. If the right section is missing there, [tune the search](guides/tuning.md), starting with more results; if it is there, the problem is the model or the prompt.
 - **Follow-up questions in a chat go wrong:** with `context()`, pass `history` or rewrite the question. See [Follow-up questions](guides/context.md#follow-up-questions).
 - To measure instead of guess, see [Evaluation](guides/evaluation.md).

@@ -44,7 +44,7 @@ These are arguments of `index.session()`. [Model loop](model-loop.md) lists the 
 | `max_results` | Most results the `search` tool returns | 10 | Raise it together with `top_k`, which it also caps there |
 | `max_searches` | Searches the model may run per question | 5 | More for questions that need several pages, fewer to limit time and cost |
 | `max_read_tokens` | Most text `read` and `outline` return at once | 2000 | More if the model often has to read long sections in parts |
-| `outline_tool` | Offers the model the table of contents | on | Off for [small local models](model-loop.md#small-local-models) |
+| `outline_tool` | Offers the model the table of contents | on | Off for small local models |
 
 This session lets the model search more often and read longer texts at once:
 

@@ -7,7 +7,7 @@
 - **One writer per index file.** Several processes must not refresh the same file. See [Web app](guides/web-app.md#multiple-processes).
 - **Keyword search does not know word forms.** "refund" does not find "Refunds". With an [embedder](guides/search.md#embedders), hybrid search finds both.
 - **No file watcher.** Call `refresh()` when your content changes; the [MCP server](guides/mcp.md) refreshes by itself.
-- **Small local models search less thoroughly.** On our test set, `qwen3:8b` found the evidence for 85% of questions, Claude Sonnet 5.6 for 100%. See [Small local models](guides/model-loop.md#small-local-models).
+- **Small local models search less thoroughly.** On our test set, `qwen3:8b` found the evidence for 85% of questions, Claude Sonnet 5.6 for 100%. See [Benchmarks](benchmarks.md#agents).
 - **Early development.** headingway is not on PyPI yet, and names may change before 0.1, the `Store` interface in particular.
 
 ## FAQ
