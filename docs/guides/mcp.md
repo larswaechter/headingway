@@ -88,4 +88,6 @@ index = Index("docs", index_path="docs.sqlite")
 serve(index, name="docs")
 ```
 
+On Ctrl+C, `serve()` still waits for the client to close the connection, unlike the command. To stop at once, run `signal.signal(signal.SIGINT, signal.SIG_DFL)` before it.
+
 `serve()` takes the options above as arguments, plus `filters`, `model_filters`, `max_read_tokens` and your own `instructions`. See the [API reference](../reference/api.md#mcp-server).

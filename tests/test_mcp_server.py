@@ -25,7 +25,7 @@ async def _talk(folder: str, *args: str):
         command=sys.executable,
         args=[
             "-c",
-            "from headingway.cli import main; raise SystemExit(main())",
+            "from headingway.cli import run; raise SystemExit(run())",
             "mcp",
             folder,
             *args,
@@ -78,7 +78,7 @@ async def _edit_between_searches(folder, *args: str):
         command=sys.executable,
         args=[
             "-c",
-            "from headingway.cli import main; raise SystemExit(main())",
+            "from headingway.cli import run; raise SystemExit(run())",
             "mcp",
             folder,
             *args,
@@ -187,11 +187,11 @@ def test_mcp_server_stops_when_the_client_leaves_during_indexing():
 @pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX signals")
 def test_mcp_server_stops_on_ctrl_c(tmp_path):
     (tmp_path / "guide.md").write_text("# Guide\n\nText.\n")
-    main = (
+    command = (
         "import signal; signal.signal(signal.SIGINT, signal.default_int_handler)\n"
-        "from headingway.cli import main; raise SystemExit(main())"
+        "from headingway.cli import run; raise SystemExit(run())"
     )
-    server = _start(main, "mcp", str(tmp_path))
+    server = _start(command, "mcp", str(tmp_path))
     server.send_signal(signal.SIGINT)
     try:
         assert server.wait(10) == -signal.SIGINT

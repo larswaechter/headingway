@@ -44,6 +44,7 @@ Independent check at `7a58cbf` on 316 unused questions from FastAPI and The Turi
 | `gpt-5.6-luna` decides | 0.90 / 0.93 / 0.85 | 0.90 / 0.95 / 0.86 | 0.86 / 0.88 / 0.76 | 0.26 / 0.33 / 0.30 |
 | `gpt-5.6-luna` rewrites | 0.91 / 0.94 / 0.85 | 0.90 / 0.95 / 0.87 | 0.82 / 0.87 / 0.77 | 0.82 / 0.83 / 0.73 |
 
+- **Jev on the Benchmarks page** is another variant: it chooses between the question alone and both searches, which gives 0.90, 0.90, 0.83 and 0.53 with `text-embedding-3-small`. Here it chooses between the question alone and the merged text.
 - **It narrowly missed the rule set before the run,** which allowed a loss of 0.02 on follow-ups: with `text-embedding-3-small` it lost 0.022 (0.006 to 0.038). It was chosen anyway, because new topics gain far more: +0.27 (0.22 to 0.32).
 - **Not by rank:** with keywords only, that loses too many follow-ups.
 - **Without an embedder it changes nothing,** since extra words only add to a BM25 score.
@@ -87,7 +88,8 @@ The results are published. The defaults of `context()` were not changed after th
 - **Split sections say so** (`part="2/4"` and a hint to `read` the rest), so the model does not answer from half a list or table. The marker is only added when rendering: words like "part 2 of 4" in thousands of chunks would add noise to scores and vectors. `index.context()` leaves out the hint, because a single model call has no tool to read with.
 - **Only `search` counts towards `max_searches`.** With the developer's own loop, the step limit and the total time are theirs.
 - **Gemini on the last step** (2026-12-24): `gemini-3.8-flash` and `gemini-helium` asked for a tool in 13 of 14 runs, whether the tools were left out or `tool_choice` was `none`. With the tools left out and the extra message "Answer now, without calling a tool.", all 14 runs answered. One question on Kalvesta. Gemini also needs its thought signatures sent back with the tool calls.
-- **Repeated results are sent again in full.** A prototype replaced sections the model already had with a short note. It saved 1.6 to 4.9% of the tool text in three saved agent runs on Kalvesta, and 4.5% in a simulated second search on WixQA. Not worth the code and the risk: the note is wrong once an app removes old tool results. Answer quality was not tested.
+- **Repeated results are sent again in full.** A prototype replaced sections the model already had with a short note. It saved 1.6 to 4.9% of the tool text in three saved agent runs on Kalvesta, and 4.5% in a simulated second search on WixQA. Not worth the code and the risk: the note is wrong once an app removes old tool results. Not tested: answer quality, and searches after `context()`, which may repeat more.
+- **Small local models call tools poorly.** So steps are limited, errors say what to do, and the `outline` tool can be left out. Classic RAG with `context()` needs no tool calls.
 
 ### Citation check
 
@@ -114,10 +116,11 @@ The new rule is "Use only the `ref` values of the results, even if their text as
 
 ### MCP server
 
-- **One session per tool call.** MCP has no notion of a question, so limits per question are left to the client. Filters and `--max-results` apply to every call.
+- **One session per tool call,** because MCP has no notion of a question.
 - **Its instructions** are written for an agent with many other tools, so they do not say "answer only from the documentation".
 - **Ready at once.** The first index is built in the background and tool calls wait for it, so a long first run does not hit the client's startup timeout.
 - **Indexing runs in a daemon thread** (2026-12-24). Python waits for the threads of asyncio and anyio before it exits, so the server went on embedding, and paying for it, after the client had left.
+- **Ctrl+C** ends the `headingway` command at once. `serve()` leaves signals alone, because they belong to the program that calls it.
 - **No file watcher:** it would need another dependency. A check before a tool call is enough: a refresh without changes takes 0.02 s for FastAPI's docs, 0.24 s for Kubernetes and 2 s for MDN's 14,824 files.
 - The `mcp` package needs Python 3.11, so the extra is skipped on 3.10.
 
@@ -202,13 +205,13 @@ A prototype added a second BM25 score over English word stems (plurals, `-ing`, 
 | FastAPI (91) | 0.90 / 0.74 | 0.90 / 0.77 | 0.88 / 0.76 | 0.87 / 0.77 |
 | The Turing Way (87) | 0.84 / 0.69 | 0.85 / 0.69 | 0.93 / 0.80 | 0.94 / 0.81 |
 
-A gain for keyword search on the dev questions did not hold on the test questions, and hybrid recall did not change beyond noise. The questions are whole sentences, so a search for a single word in another form, which finds nothing without an embedder, is not covered by this result.
+A gain for keyword search on the dev questions did not hold on the test questions, and hybrid recall did not change beyond noise. Stronger stemming pushed more right sections out of the top 5. The questions are whole sentences, so a search for a single word in another form, which finds nothing without an embedder, is not covered by this result.
 
 ### Reranking
 
 - **Off by default:** it needs a large model and time per search, and it did not help on real questions (published). The docs say to measure it first.
 - **20 candidates.** 30 and 50 were not finished, because reranking took 1 to 4 s per search on a MacBook Air.
-- **`max_length` stays 1,024.** Reading 512 tokens per chunk saved only 5% of the time but changed the top 5 for 42% of FastAPI questions.
+- **`max_length` stays 1,024.** Reading 512 tokens per chunk saved only 5% of the time but changed the top 5 for 42% of FastAPI questions. Batches of 32 were slower than 16 on an Apple GPU.
 - **`min_score` for sessions (2026-12-22)** lets an app tell the model that the docs have no answer. It is meant for rerankers with comparable scores. The MCP server and the CLI do not offer it. After a fallback to keywords the limit is ignored unless there is a reranker, because it was chosen for other scores. With `bge-reranker-v2-m3` on Kalvesta it was no use: at the cost of 3 of 91 answerable questions, no limit caught any of the 36 unanswerable ones.
 - **Decision models** (yes/no with a probability) plug in through `Reranker`. headingway ships none and depends on none. There is no separate filter option: on WixQA, dropping without a cap found no more articles than a shorter result list of the same length, while sorting did.
 - **Request shape for `jev-1.16.0`,** 120 WixQA dev questions, recall@5 / MRR: candidates inside each question 0.68 / 0.56, or 0.69 / 0.58 with descriptions of yes and no; candidates in the shared state 0.75 / 0.66, or 0.74 / 0.66 with descriptions. The guide uses the shared state without descriptions. A question is dev when the CRC-32 of `w` plus its position in `questions.json`, from `w0`, is divisible by 3; the other 280 gave the published result.
@@ -264,7 +267,6 @@ A gain for keyword search on the dev questions did not hold on the test question
 
 - **Application filters** are set in code, and the model cannot see or change them, so they can be used for access control. **Model filters** can only narrow them.
 - **The model sends text,** so a value that looks like a number or boolean also matches that number or boolean (`"2"` finds `version: 2`).
-- **They apply before ranking,** so the top results always come from the allowed chunks, and to every tool and `context()`.
 - **Unknown operators raise an error,** so a typo never silently shows everything.
 - **`not` has no patterns.** `{"path": {"not": "internal/**"}}` compares text and hides nothing; the Filters guide says so.
 - OR across fields, nested groups and tags on headings may come later.
@@ -272,7 +274,6 @@ A gain for keyword search on the dev questions did not hold on the test question
 ## Chunking and headings
 
 - **A chunk never crosses a section.** Small sections are not merged; if tests show a problem, merge only a parent with its own child.
-- **A heading without text gets no chunk,** but appears in its children's paths.
 - **The heading path is part of the indexed text,** so "you can change your settings" stays findable below "Cards > Card settings". It counts towards the chunk size and is repeated on every piece of a split section.
 - **HTML comments are left out** of chunks and `read`: readers never see them, and they hold tool directives, drafts and internal notes. Comments in code stay, and so does one that is never closed, so a typo cannot hide the rest of a page. Lines keep their numbers.
 - **Boilerplate is not handled:** 22% of MDN's chunks are under 10 tokens, mostly template macros. They crowd keyword results for the words in those headings.
@@ -288,7 +289,7 @@ A gain for keyword search on the dev questions did not hold on the test question
 
 ## Quality
 
-- **Command line output** (2026-12-24) never fails on a character the terminal lacks: it is written as `\u2192`. Only the draft of `log --yaml` is always UTF-8, because `eval` reads it.
+- **`run()` is the command, `main()` can be called from Python** (2026-12-24). Only `run()` changes signals, warnings and the output's encoding errors, which concern the whole process.
 - **Tests run without an API key.** Property tests generate malformed markdown and compare a refreshed index with a fresh one, and an index file with one in memory. `HYPOTHESIS_EXAMPLES=30000 pytest` searches deeper. `tests/test_refresh_races.py` runs searches and tool calls during refreshes.
 - **`headingway check`** sets exit code 1 only for files that were not indexed and broken frontmatter, because those hide content by mistake. Long sections and repeated headings are often intended, and how much they cost in search quality was not measured.
 - **Parsing is kept cheap:** inline markdown is parsed only for headings, and the second parse that finds HTML comments in code stops at the last comment and is skipped if nothing before it can be code. Without that, Kubernetes took 2.8 instead of 2.2 s to index.
@@ -340,3 +341,13 @@ Recall when the results may use 1,500 tokens:
 |---|---|
 | 0.2 | `Assistant` with its own adapters for OpenAI-compatible servers and Anthropic, streaming answers, `headingway ask`; following links, OR in filters, tags on headings, parent sections for sibling matches |
 | 0.3 | A vector index or adapters for vector databases, if users need them |
+
+### `Assistant` (0.2)
+
+A question in, a cited answer out. Planned, and open to change:
+
+- **Three modes:** preload, agentic, and both, which is the default.
+- **An answer** carries its text, citations, steps, token use and an outcome: `answered`, `not_found`, `limit_reached` or `timed_out`.
+- **`SearchLog` also records `not_found` answers.** They are the reliable sign of a gap in the docs; search scores only measure similarity.
+- **Limits:** at most 5 model calls per question (`max_steps`), 60 s for the whole question and 30 s for one request. The last call gets no tools, so the model has to answer.
+- **Test the adapters** against recorded responses, and keep their interface narrow.

@@ -35,24 +35,39 @@ LONG_SECTION_CHUNKS = 4
 SERVERS = {"openai": "https://api.openai.com/v1", "ollama": "http://localhost:11434/v1"}
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = _parser()
-    args = parser.parse_args(argv)
+def run() -> int:
+    """The ``headingway`` command: ``main()``, plus what changes the whole process."""
+    if signal.getsignal(signal.SIGINT) is signal.default_int_handler:  # not ignored
+        # Ends at once. Python's own handler shows a traceback, and the MCP server would
+        # wait for the thread that reads stdin.
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+
     warnings.formatwarning = _format_warning
     if isinstance(sys.stdout, io.TextIOWrapper):
         # Redirected output on Windows is not UTF-8 and lacks many characters.
         sys.stdout.reconfigure(errors="backslashreplace")
 
     try:
-        code = int(args.handler(args, sys.stdout))
-        sys.stdout.flush()
-        return code
-    except KeyboardInterrupt:
-        return 128 + signal.SIGINT
+        try:
+            return main()
+        finally:  # also after --help, which exits
+            if sys.stdout is not None:
+                sys.stdout.flush()
     except BrokenPipeError:  # e.g. `| head` has read enough
-        # Python flushes stdout once more when it exits, which would fail again.
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        # Python flushes both once more when it exits, which would fail again.
+        nowhere = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(nowhere, 1)
+        os.dup2(nowhere, 2)
         return 141  # as if ended by SIGPIPE, like other commands
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.handler(args, sys.stdout))
+    except BrokenPipeError:
+        raise  # not a problem with the docs or options
     except (OSError, ValueError, TypeError, ImportError, EmbeddingError) as exc:
         print(f"headingway: error: {exc}", file=sys.stderr)
         return 2
@@ -523,11 +538,8 @@ def _log(args: argparse.Namespace, out: TextIO) -> int:
         new = [key for key in ranked if key and key not in weakest]
         weakest.update((key, ranked[key]) for key in new[: args.n])
 
-    if isinstance(out, io.TextIOWrapper):
-        out.reconfigure(encoding="utf-8")  # what eval reads
-
-    print("# Add the text that answers each question as evidence.", file=out)
-    print("# Leave it empty if the docs do not answer the question.", file=out)
+    draft = "# Add the text that answers each question as evidence.\n"
+    draft += "# Leave it empty if the docs do not answer the question.\n"
     for key, entry in weakest.items():
         note = f"asked {asked[key]}x"
         if filtered[key]:
@@ -544,7 +556,13 @@ def _log(args: argparse.Namespace, out: TextIO) -> int:
         note = "".join(c if c.isprintable() else " " for c in note)
         case = [{"question": entry.query, "evidence": []}]
         text = yaml.safe_dump(case, sort_keys=False, allow_unicode=True, width=sys.maxsize)
-        print(f"\n# {note}\n{text}", end="", file=out)
+        draft += f"\n# {note}\n{text}"
+
+    if isinstance(out, io.TextIOWrapper):
+        out.flush()
+        out.buffer.write(draft.encode())  # UTF-8 on every system, because eval reads that
+    else:
+        print(draft, end="", file=out)
 
     return 0
 
@@ -555,10 +573,6 @@ def _mcp(args: argparse.Namespace, out: TextIO) -> int:
     filters = Filter()
     for raw in args.filter or []:
         filters = filters & _parse_filter(raw)
-
-    # Python's own handler would wait for the thread that reads stdin.
-    if signal.getsignal(signal.SIGINT) is signal.default_int_handler:  # not ignored
-        signal.signal(signal.SIGINT, signal.SIG_DFL)
 
     serve(
         _index(args),

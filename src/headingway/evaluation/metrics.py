@@ -194,7 +194,7 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
 
     cases = []
     for i, item in enumerate(data, start=1):
-        if not isinstance(item, Mapping) or item.get("question") is None:
+        if not isinstance(item, Mapping) or _is_empty(item.get("question")):
             raise ValueError(f"{path}: case {i} needs a 'question'")
 
         unknown = set(item) - {"question", "evidence", "id", "filters", "labels"}
@@ -225,6 +225,10 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
         )
 
     return cases
+
+
+def _is_empty(value: object) -> bool:
+    return value is None or not str(value).strip()
 
 
 def _normalize(text: str) -> str:

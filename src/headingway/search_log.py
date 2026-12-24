@@ -183,19 +183,18 @@ def _weakness(entry: LoggedSearch) -> tuple[int, float]:
     return (0, 0.0) if entry.top_score is None else (1, entry.top_score)
 
 
-def _check_types(data: dict[str, Any]) -> None:
-    for key in ("query", "mode"):
-        if not isinstance(data[key], str):
-            raise TypeError(f"{key} must be text")
-
-    for key, kinds in (("results", str), ("scores", (int, float))):
-        if not isinstance(data[key], list) or not all(isinstance(v, kinds) for v in data[key]):
-            raise TypeError(f"{key} must be a list of {'texts' if kinds is str else 'numbers'}")
-
+def _check_entry(data: dict[str, Any]) -> None:
+    results, scores = data["results"], data["scores"]
+    if not (isinstance(data["query"], str) and isinstance(data["mode"], str)):
+        raise TypeError("query and mode must be text")
+    if not (isinstance(results, list) and all(isinstance(r, str) for r in results)):
+        raise TypeError("results must be a list of texts")
+    if not (isinstance(scores, list) and all(isinstance(s, (int, float)) for s in scores)):
+        raise TypeError("scores must be a list of numbers")
+    if scores and not results:
+        raise ValueError("scores without results")
     if not isinstance(data["started_at"], (int, float)):
         raise TypeError("started_at must be a number")
-    if len(data["results"]) != len(data["scores"]):
-        raise ValueError("results and scores must have the same length")
 
 
 def _parse(lines: Iterable[str]) -> Iterable[LoggedSearch]:
@@ -205,14 +204,14 @@ def _parse(lines: Iterable[str]) -> Iterable[LoggedSearch]:
 
         try:
             data = json.loads(line)
-            _check_types(data)
+            _check_entry(data)
             yield LoggedSearch(
                 query=data["query"],
                 mode=data["mode"],
                 started_at=data["started_at"],
                 results=tuple(data["results"]),
-                scores=tuple(data["scores"]),
+                scores=tuple(float(s) for s in data["scores"]),
                 filtered=data.get("filtered", False),
             )
-        except (ValueError, KeyError, TypeError) as exc:
+        except (ValueError, KeyError, TypeError, OverflowError) as exc:
             raise ValueError(f"Line {number} is not a logged search: {exc}") from exc

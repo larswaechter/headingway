@@ -96,7 +96,7 @@ It warns on stderr about evidence that is in no chunk the question's `filters` a
 | Option | Meaning |
 |---|---|
 | `-n N` | Number of searches (default 10). A log with several search modes gives this many for each |
-| `--yaml` | Print them as a draft of a questions file for `headingway eval`. See [Draft questions from a search log](../guides/evaluation.md#draft-questions-from-a-search-log) |
+| `--yaml` | Print them as a draft of a questions file for `headingway eval`, always in UTF-8. See [Draft questions from a search log](../guides/evaluation.md#draft-questions-from-a-search-log) |
 
 ## `headingway mcp`
 

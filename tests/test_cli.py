@@ -5,6 +5,8 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import warnings
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -140,9 +142,10 @@ def test_log_problems_are_errors(tmp_path, capsys):
         {"mode": None},
         {"started_at": "now"},
         {"results": "a.md#a:0"},
-        {"results": []},  # fewer than scores
+        {"results": []},  # but a score
         {"scores": ["high"]},
         {"scores": [None]},
+        {"scores": [10**400]},
     ],
 )
 @pytest.mark.parametrize("options", [(), ("--yaml",)])
@@ -157,7 +160,7 @@ def test_log_with_a_wrong_type_is_an_error(tmp_path, capsys, change, options):
 def start(*argv, **env):
     """The command in its own process, for what depends on the terminal or a pipe."""
     return subprocess.Popen(
-        [sys.executable, "-c", "from headingway.cli import main; raise SystemExit(main())"]
+        [sys.executable, "-c", "from headingway.cli import run; raise SystemExit(run())"]
         + [str(a) for a in argv],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -192,16 +195,61 @@ def test_closed_pipe_is_not_an_error(tmp_path):
     assert process.wait(30) == 141
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows reports closed pipes differently")
+def test_closed_pipe_during_help(tmp_path):
+    reader, writer = os.pipe()
+    os.close(reader)
+    code = "from headingway.cli import run; raise SystemExit(run())"
+    done = subprocess.run(
+        [sys.executable, "-c", code, "--help"], stdout=writer, stderr=subprocess.PIPE, timeout=30
+    )
+    os.close(writer)
+    assert (done.returncode, done.stderr) == (141, b"")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX shell")
+def test_closed_output_is_not_an_error(tmp_path):
+    (tmp_path / "a.md").write_text("# A\n\nText.\n")
+    code = "from headingway.cli import run; raise SystemExit(run())"
+    done = subprocess.run(
+        ["sh", "-c", '"$@" >&-', "sh", sys.executable, "-c", code, "info", str(tmp_path)],
+        stderr=subprocess.PIPE,
+        timeout=30,
+    )
+    assert (done.returncode, done.stderr) == (0, b"")
+
+
+def test_main_leaves_the_calling_program_alone(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr("headingway.mcp_server.serve", lambda *args, **options: None)
+    path = tmp_path / "searches.jsonl"
+    SearchLog(path).add(LoggedSearch("a", "keyword", 1.0, (), ()))
+
+    def state():
+        return (
+            signal.getsignal(signal.SIGINT),
+            warnings.formatwarning,
+            sys.stdout.encoding,
+            sys.stdout.errors,
+        )
+
+    before = state()
+    assert run(capsys, "log", path, "--yaml")[0] == 0
+    assert run(capsys, "mcp", tmp_path)[0] == 0
+    assert state() == before
+    with ThreadPoolExecutor(1) as pool:  # signals can only be set in the main thread
+        assert pool.submit(main, ["mcp", str(tmp_path)]).result() == 0
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX signals")
 def test_ctrl_c_ends_without_a_traceback(tmp_path):
     code = (
         "import signal, time, headingway.cli as cli\n"
         "signal.signal(signal.SIGINT, signal.default_int_handler)\n"  # ignored in background jobs
-        "cli._info = lambda args, out: (signal.raise_signal(signal.SIGINT), time.sleep(9))\n"
-        "raise SystemExit(cli.main(['info', '.']))"
+        "cli.main = lambda: (signal.raise_signal(signal.SIGINT), time.sleep(9))\n"
+        "raise SystemExit(cli.run())"
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=30)
-    assert (done.returncode, done.stderr) == (128 + signal.SIGINT, b"")
+    assert (done.returncode, done.stderr) == (-signal.SIGINT, b"")
 
 
 def test_warnings_do_not_show_source_code(tmp_path):
@@ -412,6 +460,7 @@ def test_eval_compares_all_modes_with_an_embedder(docs, questions, capsys, monke
         ("question: x", "expected a list"),
         ("- question: x", "no question has evidence"),
         ("- {question: , evidence: y}", "case 1 needs a 'question'"),
+        ("- {question: ' ', evidence: y}", "case 1 needs a 'question'"),
         ("- {question: x, evidence: y, labels: 3}", "case 1: labels"),
         ("- {question: x, evidence: y, labels: {a: [b]}}", "case 1: labels"),
         ("- {question: x, evidence: y, 1: 1, z: 2}", "case 1 has unknown keys"),
