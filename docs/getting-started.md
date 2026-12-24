@@ -143,7 +143,7 @@ tools = session.openai_responses_tools()  # or openai_tools(), anthropic_tools()
 result = session.execute(name, arguments)  # arguments as a JSON string or a dict
 ```
 
-[Model loop](guides/model-loop.md) shows complete loops for OpenAI, Ollama and Anthropic.
+[Model loop](guides/model-loop.md) shows complete loops for OpenAI, Ollama, Gemini and Anthropic.
 
 ## Next steps
 

@@ -78,7 +78,7 @@ Two settings on our [test sets](../benchmarks.md#test-sets), hybrid search with 
 
 *Measured on December 22, 2026, at [`013d030`](https://github.com/larswaechter/headingway/commit/013d0302a98b7be934b3d864ec3a0648e5eaa3f5), on the questions we use for tuning (`--split dev`).*
 
-- **More results found more on every set.** That also led to better answers: with up to 20 results, classic RAG answered [59% instead of 46%](../benchmarks.md#agentic-vs-classic-rag) of real support questions correctly. The model reads more tokens for it.
+- **More results found more on every set.** Whether that leads to better answers is less clear: with up to 20 results, classic RAG answered [59% instead of 55%](../benchmarks.md#agentic-vs-classic-rag) of real support questions correctly, which can be chance. The model reads more tokens for it.
 - **The best `keyword_weight` differs between docs.** FastAPI gained from more weight on exact words, Kalvesta from less. A few hundredths can be chance.
 - **We have not measured `chunk_size`,** so treat it as an experiment.
 

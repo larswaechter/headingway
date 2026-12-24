@@ -40,7 +40,7 @@ With no results, the text tells the model to say it could not find the answer.
 | Questions needing two documents | Only if one search finds both | The model searches again |
 | Works with any model | Yes | Needs tool calling |
 
-On 100 real support questions, the tools gave 75% correct answers and `context()` 46%, for about a third of the cost and time. With `limit=20` and `max_tokens=12000`, `context()` reached 59%, so try higher limits before you switch. See [Agentic vs. classic RAG](../benchmarks.md#agentic-vs-classic-rag).
+On 100 real support questions, the tools gave 75% correct answers and `context()` 55%, for about a third of the cost and time. With `limit=20` and `max_tokens=12000`, `context()` reached 59%, a difference that can be chance. See [Agentic vs. classic RAG](../benchmarks.md#agentic-vs-classic-rag).
 
 ## Options
 
@@ -168,7 +168,7 @@ history_limit = 0 if stands_alone(question, "How long is the warranty on the hub
 context = index.context(question, history=history, history_limit=history_limit)
 ```
 
-[Benchmarks](../benchmarks.md#follow-up-questions) compares all of these ways. With both models, the user's questions go to that provider.
+[Benchmarks](../benchmarks.md#smaller-tests) has our results. With both models, the user's questions go to that provider.
 
 ## Prompt placement
 

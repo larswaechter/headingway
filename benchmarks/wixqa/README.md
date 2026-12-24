@@ -30,31 +30,31 @@ recall@5 / MRR. With `bge-m3`:
 
 | Questions | Keyword | Vector | Hybrid | Hybrid, `--fusion rrf` |
 |---|:---:|:---:|:---:|:---:|
-| All (400) | 0.38 / 0.29 | 0.57 / **0.44** | **0.58** / 0.42 | 0.57 / 0.38 |
-| Tickets (200) | 0.41 / 0.33 | 0.62 / **0.48** | **0.63** / 0.47 | 0.59 / 0.42 |
-| Chats (200) | 0.34 / 0.24 | 0.53 / **0.40** | **0.54** / 0.36 | **0.54** / 0.34 |
+| All (400) | 0.48 / 0.36 | 0.57 / **0.44** | **0.58** / **0.44** | **0.58** / 0.43 |
+| Tickets (200) | 0.49 / 0.39 | **0.62** / **0.48** | **0.62** / 0.47 | 0.61 / 0.47 |
+| Chats (200) | 0.46 / 0.32 | 0.53 / **0.40** | 0.53 / **0.40** | **0.55** / 0.38 |
 
 With `text-embedding-3-small`:
 
 | Questions | Keyword | Vector | Hybrid | Hybrid, `--fusion rrf` |
 |---|:---:|:---:|:---:|:---:|
-| All (400) | 0.38 / 0.29 | **0.65** / **0.52** | **0.65** / 0.51 | 0.59 / 0.45 |
-| Tickets (200) | 0.41 / 0.33 | 0.67 / **0.58** | **0.69** / 0.57 | 0.62 / 0.48 |
-| Chats (200) | 0.34 / 0.24 | **0.62** / **0.47** | **0.62** / 0.45 | 0.57 / 0.42 |
+| All (400) | 0.48 / 0.36 | 0.65 / **0.52** | **0.68** / **0.52** | 0.63 / 0.50 |
+| Tickets (200) | 0.49 / 0.39 | 0.67 / **0.58** | **0.71** / **0.58** | 0.67 / 0.52 |
+| Chats (200) | 0.46 / 0.32 | 0.62 / 0.46 | **0.65** / 0.47 | 0.60 / **0.48** |
 
 With `text-embedding-3-large`:
 
 | Questions | Keyword | Vector | Hybrid | Hybrid, `--fusion rrf` |
 |---|:---:|:---:|:---:|:---:|
-| All (400) | 0.38 / 0.29 | **0.69** / **0.56** | 0.68 / 0.52 | 0.61 / 0.44 |
-| Tickets (200) | 0.41 / 0.33 | **0.71** / **0.59** | 0.70 / 0.55 | 0.63 / 0.49 |
-| Chats (200) | 0.34 / 0.24 | **0.67** / **0.52** | **0.67** / 0.49 | 0.58 / 0.39 |
+| All (400) | 0.48 / 0.36 | **0.69** / **0.56** | 0.68 / 0.53 | 0.65 / 0.49 |
+| Tickets (200) | 0.49 / 0.39 | **0.71** / **0.59** | **0.71** / 0.57 | 0.66 / 0.51 |
+| Chats (200) | 0.46 / 0.32 | **0.67** / **0.52** | 0.64 / 0.48 | 0.63 / 0.48 |
 
 Over all questions, with 95% bootstrap intervals:
 
 - **Keyword search:** hybrid search is clearly better with every embedder.
 - **Vector search:** ranks better than hybrid search with `text-embedding-3-large` and finds about as many articles. With the other two embedders, the differences are within chance.
-- **Reciprocal rank fusion:** the default ranks better with every embedder. It also finds more articles with the two OpenAI models, and about as many with `bge-m3`.
+- **Reciprocal rank fusion:** the default finds more articles with the two OpenAI models, and ranks better with `text-embedding-3-large`. The other differences are within chance.
 
 ### Reranking
 

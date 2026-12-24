@@ -88,9 +88,9 @@ headingway eval docs questions.yaml --embedder bge-m3 --by kind
 79 chunks, 99 questions, 8 without evidence not scored
 
 recall@5 / MRR        questions      keyword       vector       hybrid
-all                          91  0.71 / 0.63  0.98 / 0.88  0.95 / 0.87
-kind: lookup                 19  1.00 / 0.93  1.00 / 0.97  1.00 / 0.97
-kind: paraphrase             24  0.46 / 0.30  0.96 / 0.81  0.88 / 0.77
+all                          91  0.77 / 0.70  0.98 / 0.88  0.95 / 0.87
+kind: lookup                 19  1.00 / 0.96  1.00 / 0.97  1.00 / 1.00
+kind: paraphrase             24  0.54 / 0.44  0.96 / 0.81  0.88 / 0.77
 ...
 ```
 
@@ -148,7 +148,7 @@ Recall says whether search brings the facts within the model's reach; MRR matter
 2. **Ask your app, and read the answers.** A good answer says that the docs don't cover it. The [citation check](citations.md) doesn't replace reading them: a wrong answer can cite a real source.
 3. **If the model guesses,** check your instructions first. `DEFAULT_INSTRUCTIONS` tells the model to say when the docs don't contain the answer; keep that sentence if you write your own.
 
-Our own 30 questions are in [`unanswerable.yaml`](https://github.com/larswaechter/headingway/blob/main/benchmarks/kalvesta/unanswerable.yaml), and the results on the [benchmarks page](../benchmarks.md#unanswerable-questions).
+Our own 30 questions are in [`unanswerable.yaml`](https://github.com/larswaechter/headingway/blob/main/benchmarks/kalvesta/unanswerable.yaml), and the results on the [benchmarks page](../benchmarks.md#smaller-tests).
 
 ## Generate questions
 

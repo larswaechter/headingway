@@ -131,7 +131,7 @@ No tool loop? `index.context(question)` returns the top results, with sources, r
 - 🦙 **Local model:** [examples/ollama_chat](examples/ollama_chat/) is a complete chat with Ollama.
 - 🤖 **OpenAI:** [examples/openai_responses](examples/openai_responses/) is a complete chat with the Responses API.
 - **Complete web app:** [marko](https://github.com/larswaechter/marko) is a demo chatbot for your markdown docs, with clickable sources. It runs in Docker with OpenAI or Ollama.
-- 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- headingway mcp ./docs --embedder bge-m3` ([setup](https://larswaechter.github.io/headingway/guides/mcp/)).
+- 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- headingway mcp ./docs --embedder bge-m3 --index docs.sqlite` ([setup](https://larswaechter.github.io/headingway/guides/mcp/)).
 
 ## 🏗️ How it works
 
@@ -187,11 +187,10 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 
 |                                         | Keyword |  Vector  |  Hybrid  |
 | --------------------------------------- | :-----: | :------: | :------: |
-| Kalvesta, 91 answerable questions       |  0.71   | **0.98** |   0.95   |
-| FastAPI docs, 268 generated questions   |  0.85   |   0.78   | **0.90** |
+| Kalvesta, 91 answerable questions       |  0.77   | **0.98** |   0.95   |
+| FastAPI docs, 268 generated questions   | **0.90** |  0.78   | **0.90** |
 | The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.94** |
-| WixQA, 400 customer support questions   |  0.38   |   0.57   | **0.58** |
-| Needle test, 100 files                  |  0.58   |   0.62   | **0.68** |
+| WixQA, 400 customer support questions   |  0.48   |   0.57   | **0.58** |
 
 WixQA is scored by article instead of by the text that answers the question, so don't compare it with the others. The [benchmarks page](https://larswaechter.github.io/headingway/benchmarks/) has all results with their dates and commits.
 

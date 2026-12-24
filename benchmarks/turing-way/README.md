@@ -30,14 +30,14 @@ The questions were filtered by a small model and read by sample, not one by one.
 
 ## Results
 
-recall@5 / MRR with `bge-m3`, 4,120 chunks:
+recall@5 / MRR with `bge-m3`, 4,120 chunks. The keyword results are newer than the others: see the [benchmarks page](https://larswaechter.github.io/headingway/benchmarks/#retrieval).
 
 | Questions | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
-| All (262) | 0.87 / 0.71 | 0.88 / 0.73 | **0.94 / 0.82** |
-| Later part of a split section (126) | 0.85 / 0.68 | 0.86 / 0.69 | **0.94 / 0.81** |
-| In the docs' words (148) | **0.95** / 0.84 | 0.89 / 0.74 | **0.95 / 0.88** |
-| In their own words (114) | 0.75 / 0.53 | 0.86 / 0.70 | **0.92 / 0.75** |
+| All (262) | 0.87 / 0.70 | 0.88 / 0.73 | **0.94 / 0.82** |
+| Later part of a split section (126) | 0.87 / 0.68 | 0.86 / 0.69 | **0.94 / 0.81** |
+| In the docs' words (148) | 0.93 / 0.79 | 0.89 / 0.74 | **0.95 / 0.88** |
+| In their own words (114) | 0.80 / 0.58 | 0.86 / 0.70 | **0.92 / 0.75** |
 
 Hybrid search is best in every group. On prose, vector search alone does well on questions in their own words, unlike on FastAPI's code-heavy docs, and hybrid keeps the exact matches keyword search finds.
 

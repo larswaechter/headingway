@@ -36,7 +36,7 @@ It is meant for your own computer: it has no login, so don't put it online as it
 
 ## Code in the guides
 
-- [Complete examples](guides/model-loop.md#complete-examples) for OpenAI, Ollama and Anthropic
+- [Complete examples](guides/model-loop.md#complete-examples) for OpenAI, Ollama, Gemini and Anthropic
 - [A FastAPI backend](guides/web-app.md#fastapi-example) with per-user filters and background refreshes
 - [Agent frameworks](guides/frameworks.md): Pydantic AI and LangChain with headingway's tools
 - [Checking citations and linking them](guides/citations.md) to your docs site

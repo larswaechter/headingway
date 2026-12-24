@@ -27,14 +27,14 @@ The questions were filtered by a small model and read by sample, not one by one.
 
 ## Results
 
-recall@5 / MRR with `bge-m3`, 2,222 chunks:
+recall@5 / MRR with `bge-m3`, 2,222 chunks. The keyword results are newer than the others: see the [benchmarks page](https://larswaechter.github.io/headingway/benchmarks/#retrieval).
 
 | Questions | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
-| All (268) | 0.85 / 0.70 | 0.78 / 0.64 | **0.90 / 0.77** |
-| In the docs' words (143) | **0.98** / 0.83 | 0.85 / 0.73 | 0.97 / **0.88** |
-| In their own words (125) | 0.70 / 0.56 | 0.69 / 0.53 | **0.81 / 0.65** |
-| Later part of a split section (30) | 0.83 / **0.69** | 0.70 / 0.52 | **0.90** / 0.67 |
+| All (268) | **0.90** / 0.73 | 0.78 / 0.64 | **0.90 / 0.77** |
+| In the docs' words (143) | **0.97** / 0.83 | 0.85 / 0.73 | **0.97 / 0.88** |
+| In their own words (125) | **0.82** / 0.63 | 0.69 / 0.53 | 0.81 / **0.65** |
+| Later part of a split section (30) | 0.83 / 0.64 | 0.70 / 0.52 | **0.90 / 0.67** |
 
 Unlike Kalvesta, vector search alone is the weakest here: the questions name code such as `media_type` or `--forwarded-allow-ips`, which embeddings match poorly.
 

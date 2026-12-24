@@ -92,12 +92,12 @@ headingway provides those tools for markdown docs: `search`, `outline` and `read
 
 | | Agentic RAG | Classic RAG |
 |---|:---:|:---:|
-| Correct answers | **75%** | 46% |
-| Wrong answers | **4%** | 17% |
-| Median seconds per question | 8.6 | **3.2** |
-| Model cost per 1,000 questions | $1.22 | **$0.43** |
+| Correct answers | **75%** | 55% |
+| Wrong answers | **2%** | 19% |
+| Median seconds per question | 8.4 | **2.8** |
+| Model cost per 1,000 questions | $1.31 | **$0.44** |
 
-More correct answers, for about three times the cost and time. This is one model on one set of articles, and it checked the answers itself. Giving classic RAG more text narrows the gap: see [the full comparison](benchmarks.md#agentic-vs-classic-rag). For simple questions, classic RAG can be enough.
+More correct answers, for about three times the cost and time. This is one model on one set of articles, and it checked the answers itself. Giving classic RAG more text narrows the gap a little: see [the full comparison](benchmarks.md#agentic-vs-classic-rag). For simple questions, classic RAG can be enough.
 
 ## Search quality
 
@@ -105,10 +105,10 @@ How much of the text that answers a question is in the top 5 results (recall@5),
 
 | Questions | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
-| Kalvesta, 91 hand-written questions | 0.71 | **0.98** | 0.95 |
-| FastAPI docs, 268 generated questions | 0.85 | 0.78 | **0.90** |
+| Kalvesta, 91 hand-written questions | 0.77 | **0.98** | 0.95 |
+| FastAPI docs, 268 generated questions | **0.90** | 0.78 | **0.90** |
 | The Turing Way, 262 generated questions | 0.87 | 0.88 | **0.94** |
-| WixQA, 400 customer support questions | 0.38 | 0.57 | **0.58** |
+| WixQA, 400 customer support questions | 0.48 | 0.57 | **0.58** |
 
 WixQA is scored differently, by article, so don't compare it with the others. [Benchmarks](benchmarks.md) has all results with their dates and commits, and `headingway eval` [measures your own docs](guides/evaluation.md).
 

@@ -7,7 +7,7 @@
 - **One writer per index file.** Several processes must not refresh the same file. See [Web app](guides/web-app.md#multiple-processes).
 - **Keyword search knows few word forms.** It matches English singulars and plurals, but "cancel" does not find "cancelled". With an [embedder](guides/search.md#embedders), hybrid search finds both.
 - **No file watcher.** Call `refresh()` when your content changes; the [MCP server](guides/mcp.md) refreshes by itself.
-- **Small local models search less thoroughly.** On our test set, `qwen3:8b` found the evidence for 85% of questions, Claude Sonnet 5.6 for 100%. See [Benchmarks](benchmarks.md#agents).
+- **Small local models search less thoroughly.** In our tests, `qwen3:8b` usually searched once and rarely tried again. Hybrid search helps; see [Troubleshooting](troubleshooting.md#wrong-or-incomplete-answers).
 - **Early development.** headingway is not on PyPI yet, and names may change before 0.1, the `Store` interface in particular.
 
 ## FAQ

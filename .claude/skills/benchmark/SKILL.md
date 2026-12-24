@@ -66,7 +66,7 @@ Search for the old numbers, because they appear in several files:
 grep -rnF "0.90 / 0.77" README.md .claude/DESIGN.md docs benchmarks --include='*.md'
 ```
 
-Tables: `docs/benchmarks.md`, `benchmarks/README.md`, `README.md` and `docs/index.md` (recall only), `docs/guides/search.md`, `docs/guides/tuning.md`, `.claude/DESIGN.md`, and the README of each question set. Text: `docs/guides/context.md`, `docs/guides/reranking.md`, `docs/guides/model-loop.md`, `docs/guides/evaluation.md`, `docs/limits.md`.
+Tables: `docs/benchmarks.md`, `README.md` and `docs/index.md` (recall only), `docs/guides/search.md` (fusion), `docs/guides/tuning.md`, `docs/guides/evaluation.md` (sample output), and the README of each question set. The needle test and the agents table are only in `.claude/DESIGN.md`. Text: `docs/guides/context.md`, `docs/guides/reranking.md`, `docs/guides/model-loop.md`, `docs/guides/evaluation.md`, `docs/limits.md`.
 
 - Update a table completely or not at all. If part of it was not rerun, say so next to it.
 - Leave numbers in `.claude/DESIGN.md` that describe an earlier decision, and add the new ones with a date.

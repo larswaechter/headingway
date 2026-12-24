@@ -44,7 +44,7 @@ Independent check at `7a58cbf` on 316 unused questions from FastAPI and The Turi
 | `gpt-5.6-luna` decides | 0.90 / 0.93 / 0.85 | 0.90 / 0.95 / 0.86 | 0.86 / 0.88 / 0.76 | 0.26 / 0.33 / 0.30 |
 | `gpt-5.6-luna` rewrites | 0.91 / 0.94 / 0.85 | 0.90 / 0.95 / 0.87 | 0.82 / 0.87 / 0.77 | 0.82 / 0.83 / 0.73 |
 
-- **Jev on the Benchmarks page** is another variant: it chooses between the question alone and both searches, which gives 0.90, 0.90, 0.83 and 0.53 with `text-embedding-3-small`. Here it chooses between the question alone and the merged text.
+- **Jev under [Results no longer published](#results-no-longer-published-2026-12-24)** is another variant: it chooses between the question alone and both searches, which gives 0.90, 0.90, 0.83 and 0.53 with `text-embedding-3-small`. Here it chooses between the question alone and the merged text.
 - **It narrowly missed the rule set before the run,** which allowed a loss of 0.02 on follow-ups: with `text-embedding-3-small` it lost 0.022 (0.006 to 0.038). It was chosen anyway, because new topics gain far more: +0.27 (0.22 to 0.32).
 - **Not by rank:** with keywords only, that loses too many follow-ups.
 - **Without an embedder it changes nothing,** since extra words only add to a BM25 score.
@@ -75,6 +75,8 @@ It is optional: **it buys speed and lower cost, not better answers.** `gpt-5.6-l
 ### Agentic vs. classic RAG
 
 The results are published. The defaults of `context()` were not changed after them: it was one model on one corpus, and 20 results cost more than twice as much. The agent's lead is not only from finding more: large classic RAG received an article WixQA names for 88% of the questions, the agent for 82%, classic RAG for 71%.
+
+Repeated at `5205e0a` on the same 100 questions (2026-12-24), correct answers before → after: agent 75% → 75%, large classic 59% → 59%, classic 46% → 55% (+9 points [1, 17]). Classic RAG received a named article for 72%, about as often as before, so better search does not explain the gain; one answer per question varies a lot. For the agent, 10 answers got better and 10 worse.
 
 ## Tools
 
@@ -240,6 +242,10 @@ Hybrid search before and after, all questions, recall@5 / MRR:
 
 No difference is beyond chance. Hybrid search uses it anyway, because one way to match words is simpler than two. With `fusion="rrf"`, WixQA gained 0.04 recall [+0.01, +0.07]. `keyword_weight` 0.3 stayed as good as 0.2 and 0.15 on the dev questions.
 
+**The needle test got worse for keyword search:** recall@5 0.58 → 0.54, with different wording 0.39 → 0.17. Those questions had been found through filler words ("in", "its") that are rare in the generated text, so this says little about real docs, where every set stayed level or gained.
+
+Score fusion against RRF afterwards, recall@5 on WixQA: +0.045 [+0.021, +0.069] with `text-embedding-3-small`, +0.030 [+0.002, +0.060] with `-large`, -0.006 [-0.031, +0.019] with `bge-m3`. The lead is smaller than before, but the default stays.
+
 ### Reranking
 
 - **Off by default:** it needs a large model and time per search, and it did not help on real questions (published). The docs say to measure it first.
@@ -389,6 +395,91 @@ Recall@5 / MRR, and for hybrid search the average tokens in the top 5 and the re
 - **LlamaIndex's keyword search is better** than headingway's, by 0.09 recall@5 [+0.05, +0.13] with markdown splitting. It drops stop words, stems, and has the file name in every chunk; here that is nearly the title.
 - **Stemming and stop words in headingway,** tried on the same questions: keyword recall@5 0.42 instead of 0.38 [+0.01, +0.08], hybrid 0.65 in both cases. So they only help without an embedder; see [the follow-up](#singular-and-plural-in-keyword-search-2026-12-24).
 - **Not measured:** final answers, rerankers, other embedders. `recall in 1,500` is hard on large chunks, because it stops at the first result that no longer fits.
+
+### Results no longer published (2026-12-24)
+
+The Benchmarks page had 12 tables, and every search change meant updating copies in many files. These were cut or reduced to a sentence. The needle test also left because generated text says little about real docs; its script stays for our own checks.
+
+**Needle test,** 100 files, recall@5 / MRR, keyword / vector / hybrid with `bge-m3`. Keyword search at `5205e0a`, the rest at `2dc4272`:
+
+| Test | Keyword | Vector | Hybrid |
+|---|:---:|:---:|:---:|
+| Needle, 100 files | 0.54 / 0.46 | 0.62 / 0.50 | **0.68 / 0.59** |
+| Needle, same wording as the docs | **1.00** | 0.89 | **1.00** |
+| Needle, different wording | 0.17 | **0.61** | 0.58 |
+
+**Follow-up questions**
+
+In a chat, a new question may need the previous one ("And for sensors?") or be about something else. We compared ways to search for it in classic RAG, with questions from FastAPI and The Turing Way, hybrid search with `text-embedding-3-small`, recall@5.
+
+A **new topic** has nothing to do with the previous question. A **related question** is about the same page, but makes sense on its own. A **follow-up** needs the previous question, and a **return** goes back to an earlier one:
+
+| | New topic (316) | Related question (212) | Follow-up (316) | Return to an earlier topic (316) |
+|---|:---:|:---:|:---:|:---:|
+| The new question only (`history_limit=0`) | **0.91** | **0.90** | 0.44 | 0.73 |
+| With and without the previous question (default) | 0.87 | 0.87 | **0.84** | 0.51 |
+| `jev-1.16.0` detects follow-ups | 0.90 | **0.90** | 0.83 | 0.53 |
+| `gpt-5.6-luna` rewrites the question | **0.91** | **0.90** | 0.82 | **0.82** |
+
+*Measured on December 24, 2026, at [`7a58cbf`](https://github.com/larswaechter/headingway/commit/7a58cbfc1057a1bca7d4852da09b88d07404896f), with a script that is not in the repository; it combined the two searches the way `context()` does now.*
+
+- **The default** works well for new topics and follow-ups, without another model.
+- **Rewriting** is best overall, and also finds most returns to an earlier topic, partly because it got the last three questions and the others at most one. It took about 1.3 seconds per question, Jev about 0.15.
+- **Without an embedder,** the default finds only 0.63 on new topics. Rewriting and Jev reach 0.85.
+- **Limits:** `gpt-5.6-luna` wrote the follow-ups and returns, so real users may ask differently. We scored the search, not the answers.
+
+**Decision models**
+
+`jev-1.16.0` by TypeSafe, used as a reranker for the top 20 results as in our guide. Measured with a one-off script that is not in the repository.
+
+**Sorting real support questions:** recall@5 / MRR on 280 WixQA questions that were not used to choose settings, hybrid search with `text-embedding-3-large`, scored by article:
+
+| Search alone | `bge-reranker-v2-m3` | Jev |
+|:---:|:---:|:---:|
+| 0.69 / 0.52 | 0.69 / 0.50 | **0.78 / 0.67** |
+
+Jev's lead over search alone is beyond chance (95% bootstrap intervals). We have not compared it with newer or hosted rerankers. Sending each candidate inside its own question, instead of all of them together, gave only 0.74 / 0.58.
+
+**Noticing that the docs have no answer:** Kalvesta, hybrid search with `bge-m3`, results rated below the limit dropped:
+
+| Limit | Unanswerable questions with nothing left (36) | Answerable questions with nothing left (91) | recall@5 |
+|---|:---:|:---:|:---:|
+| none | 0 | 0 | 0.99 |
+| 0.3 | 29 | 0 | 0.99 |
+| 0.5 | 32 | 0 | 0.99 |
+| 0.7 | 33 | 0 | 0.98 |
+| 0.9 | **36** | 0 | 0.98 |
+
+*Both decision model tables measured on December 22, 2026, at [`ff4993f`](https://github.com/larswaechter/headingway/commit/ff4993fca39caf4028b8efa286cc15ebbaeb8b65).*
+
+Search alone has a recall@5 of 0.95. Kalvesta is small and its questions are clear, so expect weaker results on your own docs, and choose the limit there. No limit worked for `bge-reranker-v2-m3`: it rated some answerable questions as low as the unanswerable ones.
+
+**Agents**
+
+A model answering 70 Kalvesta questions with the `search`, `outline` and `read` tools, hybrid search:
+
+| Model | Evidence found | Cited correctly | Searches per question | Seconds per question |
+|---|:---:|:---:|:---:|:---:|
+| qwen3:8b (Ollama, local) | 0.85 | 0.80 | 1.0 | 39 |
+| Claude Sonnet 5.6 (Claude Code, over MCP) | **1.00** | **1.00** | 1.2 | 7.5 |
+
+*Sonnet 5.6 measured on December 22, 2026, at [`7b8b7b0`](https://github.com/larswaechter/headingway/commit/7b8b7b01ed2eb0fe83af476b62034dbbf20d9a10). `qwen3:8b` measured on December 21, 2026, at [`df51f2d`](https://github.com/larswaechter/headingway/commit/df51f2d9d140fa135eb0c81669f297a4d9dcf2ba), before later changes to the instructions, the tools and search.*
+
+The time per question depends on the hardware for local models, and on the provider's servers for hosted ones. Small models search once with short keyword queries and rarely search again; strong models reword and follow up. Both declined the questions the docs cannot answer.
+
+**Unanswerable questions**
+
+30 separate Kalvesta questions have no answer in the docs, most with a tempting wrong one nearby: the docs give the colour of the visitor badge for one office, and the question asks about another. `gpt-5.6-luna` answered them with hybrid search, up to twice each, and we read every answer:
+
+| | Tools only | Preloading + tools |
+|---|:---:|:---:|
+| Said that the docs don't answer it | 54 of 55 | 54 of 54 |
+| Tool calls per question | 3.0 | **1.6** |
+| Median seconds per question | 7.1 | **5.3** |
+
+*Measured on December 22, 2026, at [`86ea542`](https://github.com/larswaechter/headingway/commit/86ea542192b5a0a0eba9211c32d46cd701944b1a).*
+
+These runs used a separate script that isn't in the repository, and three of the 30 questions have been replaced since. One model on a small, tidy set of docs: test your own model with questions your docs cannot answer.
 
 ## Later versions
 

@@ -127,7 +127,7 @@ session = index.session(min_score=0.5)  # the search tool and session.context()
 context = index.context(question, min_score=0.5)  # classic RAG
 ```
 
-If nothing is left, the model is told that nothing was found, instead of getting sections that don't answer the question. With the Jev example and this limit, that happened for 32 of 36 questions our test docs can't answer, and for none of the 91 they can ([details](../benchmarks.md#decision-models)).
+If nothing is left, the model is told that nothing was found, instead of getting sections that don't answer the question. With the Jev example and this limit, that happened for 32 of 36 questions our test docs can't answer, and for none of the 91 they can ([details](../benchmarks.md#smaller-tests)).
 
 - **Choose the limit on your own questions,** including some your docs can't answer. A limit that is too high hides good sections, and the right one differs between models and docs. If you only want better results, sort without a limit.
 - **Not every reranker suits this.** In our tests, `bge-reranker-v2-m3` sorted well on these docs but scored some right sections close to 0, so no limit worked.
