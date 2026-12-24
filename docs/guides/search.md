@@ -83,17 +83,38 @@ RRF only looks at ranks, so a section that merely shares words like "how long is
 
 ### OpenAI-compatible servers
 
-`OpenAICompatibleEmbedder` works with OpenAI and with local servers such as Ollama, vLLM, LM Studio or Text Embeddings Inference:
+`OpenAICompatibleEmbedder` works with OpenAI, Gemini and local servers such as Ollama, vLLM, LM Studio or Text Embeddings Inference:
 
-```python
-from headingway import OpenAICompatibleEmbedder
+=== "OpenAI"
 
-# Ollama, on this machine
-embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
+    ```python
+    from headingway import OpenAICompatibleEmbedder
 
-# OpenAI (reads OPENAI_API_KEY unless you pass api_key)
-embedder = OpenAICompatibleEmbedder("text-embedding-3-small")
-```
+    # Reads OPENAI_API_KEY unless you pass api_key
+    embedder = OpenAICompatibleEmbedder("text-embedding-3-small")
+    ```
+
+=== "Ollama"
+
+    ```python
+    from headingway import OpenAICompatibleEmbedder
+
+    embedder = OpenAICompatibleEmbedder("bge-m3", base_url="http://localhost:11434/v1")
+    ```
+
+=== "Gemini"
+
+    ```python
+    import os
+
+    from headingway import OpenAICompatibleEmbedder
+
+    embedder = OpenAICompatibleEmbedder(
+        "gemini-embedding-2",
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        api_key=os.environ["GEMINI_API_KEY"],
+    )
+    ```
 
 Options: `api_key`, `query_prefix` and `document_prefix` for models that need them, `max_input_tokens`, `batch_size` (32), `timeout` when indexing (120 s), `query_timeout` for a search (10 s) and `max_retries` (5).
 
