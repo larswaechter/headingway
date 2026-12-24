@@ -2,6 +2,8 @@
 
 ## Search modes
 
+headingway can search by words, by meaning, or by both together:
+
 | Mode | Finds | Needs |
 |---|---|---|
 | `keyword` | Sections containing the query's words (BM25); for Chinese and Japanese, pairs of characters | Nothing |
@@ -43,6 +45,8 @@ Hybrid is the default: it was the best on both real documentation sets and on th
 
 **With a strong embedder, try vector search too.** On [400 real support questions](../benchmarks.md#real-support-questions) with `text-embedding-3-large`, it ranked the right articles higher than hybrid (MRR 0.56 against 0.52) and found about as many. With `bge-m3` and `text-embedding-3-small`, the two were level.
 
+If the right section is found but ranked too low, a [reranker](reranking.md) can help.
+
 ## Hybrid scoring
 
 Hybrid search combines both searches with **weighted score fusion**: it adds a keyword bonus to the vector score.
@@ -55,7 +59,7 @@ The reference score is what a chunk containing every query word once would get, 
 
 ### Reciprocal rank fusion
 
-If you prefer reciprocal rank fusion (RRF), the method many other search tools use, turn it on with `fusion`:
+If you prefer [reciprocal rank fusion (RRF)](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion), the method many other search tools use, turn it on with `fusion`:
 
 ```python
 index = Index("docs", embedder=embedder, fusion="rrf")
@@ -158,7 +162,3 @@ In short, from tests on three sets of docs ([all numbers](../benchmarks.md#embed
     ```sh
     pip install "headingway[fast] @ git+https://github.com/larswaechter/headingway.git"
     ```
-
-## Reranking
-
-A **reranker** reads the question together with each of the best results and sorts them again. That is slower, but can move the right section to the top. See [Reranking](reranking.md).
