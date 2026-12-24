@@ -171,6 +171,26 @@ The agent answered 29 percentage points more questions correctly than classic RA
 
 **The lead over large classic RAG is probably smaller than the 16 points in the table** (6 to 26). The model checked its own answers, and the agent's were longer. A second look at 14 of the 28 questions where only one of the two was marked correct: the agent was ahead in 12, but in 5 of these both answers were about equally good. This is one model on one set of support articles, so [compare both on your own questions](guides/context.md#context-or-tools).
 
+### Follow-up questions
+
+In a chat, a new question may need the previous one ("And for sensors?") or be about something else. We compared ways to search for it in [classic RAG](guides/context.md#follow-up-questions), with questions from FastAPI and The Turing Way, hybrid search with `text-embedding-3-small`, recall@5.
+
+A **new topic** has nothing to do with the previous question. A **related question** is about the same page, but makes sense on its own. A **follow-up** needs the previous question, and a **return** goes back to an earlier one:
+
+| | New topic (316) | Related question (212) | Follow-up (316) | Return to an earlier topic (316) |
+|---|:---:|:---:|:---:|:---:|
+| The new question only (`history_limit=0`) | **0.91** | **0.90** | 0.44 | 0.73 |
+| With and without the previous question (default) | 0.87 | 0.87 | **0.84** | 0.51 |
+| `jev-1.16.0` detects follow-ups | 0.90 | **0.90** | 0.83 | 0.53 |
+| `gpt-5.6-luna` rewrites the question | **0.91** | **0.90** | 0.82 | **0.82** |
+
+*Measured on December 24, 2026, at [`7a58cbf`](https://github.com/larswaechter/headingway/commit/7a58cbfc1057a1bca7d4852da09b88d07404896f), with a script that is not in the repository; it combined the two searches the way `context()` does now.*
+
+- **The default** works well for new topics and follow-ups, without another model.
+- **Rewriting** is best overall, and also finds most returns to an earlier topic. It took about 1.3 seconds per question, Jev about 0.15.
+- **Without an embedder,** the default finds only 0.63 on new topics. Rewriting and Jev reach 0.85.
+- **Limits:** `gpt-5.6-luna` wrote the follow-ups and returns, so real users may ask differently. We scored the search, not the answers.
+
 ### Unanswerable questions
 
 30 separate Kalvesta questions have no answer in the docs, most with a tempting wrong one nearby: the docs give the colour of the visitor badge for one office, and the question asks about another. `gpt-5.6-luna` answered them with hybrid search, up to twice each, and we read every answer:

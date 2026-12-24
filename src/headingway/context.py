@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 import warnings
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from ._render import render_source
@@ -62,7 +62,8 @@ class Context:
     Attributes:
         text: The text for your prompt.
         query: What was searched for: the question and any earlier messages, without quotes
-            if the quoted words were not found.
+            if the quoted words were not found. With earlier messages, the question was
+            also searched alone.
         results: The results included in ``text``.
         tokens: Tokens in ``text``.
     """
@@ -109,11 +110,21 @@ def search_context(
         raise ValueError("history_limit must be at least 0")
     query = context_query(question, history, history_limit)
     started, clock = time.time(), time.perf_counter()
-    results = index.search(query, limit=limit, filters=filters, mode=mode)
+
+    def search(query: str, question: str) -> list[SearchResult]:
+        results = index.search(query, limit=limit, filters=filters, mode=mode)
+        if query == question:
+            return results
+        # After a change of topic, the earlier messages push the right sections down.
+        alone = index.search(question, limit=limit, filters=filters, mode=mode)
+        return _higher_scores(results, alone, index.top_k if limit is None else limit)
+
+    question = question.strip()
+    results = search(query, question)
     if not results and Query.parse(query).phrases:
         # People also quote what the docs word differently, so do not insist on it.
         query = query.replace('"', "")
-        results = index.search(query, limit=limit, filters=filters, mode=mode)
+        results = search(query, question.replace('"', ""))
     found = len(results)
     if min_score is not None:
         results = [r for r in results if r.score >= min_score]
@@ -172,6 +183,19 @@ def context_step(index: Index, context: Context, started: float, duration: float
     if index.capture_content:
         details["query"] = context.query
     return Step("context", "context", started, duration, details)
+
+
+def _higher_scores(
+    first: list[SearchResult], second: list[SearchResult], limit: int
+) -> list[SearchResult]:
+    """The best results of two searches; a chunk found by both keeps its higher score."""
+    best: dict[str, SearchResult] = {}
+    for result in [*first, *second]:
+        known = best.get(result.chunk.id)
+        if known is None or result.score > known.score:
+            best[result.chunk.id] = result
+    ranked = sorted(best.values(), key=lambda r: -r.score)[:limit]
+    return [replace(r, rank=rank) for rank, r in enumerate(ranked, start=1)]
 
 
 def context_query(question: str, history: Sequence[Message], count: int) -> str:

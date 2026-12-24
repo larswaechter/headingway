@@ -1,6 +1,6 @@
 # Classic RAG
 
-Not every app needs a tool loop. `context()` searches once and formats the top results, with their sources, ready to add to a prompt. This is classic RAG: one search, one model call. To start a tool loop with the first results, use [`session.context()`](model-loop.md#preload-the-first-results) instead.
+Not every app needs a tool loop. `context()` searches and formats the top results, with their sources, ready to add to a prompt. This is classic RAG: one search, one model call. To start a tool loop with the first results, use [`session.context()`](model-loop.md#preload-the-first-results) instead.
 
 ```python
 from headingway import Index
@@ -47,7 +47,7 @@ On 100 real support questions, the tools gave 75% correct answers and `context()
 | Option | Default | Meaning |
 |---|---|---|
 | `history` | none | The conversation so far, as strings or dicts with `role` and `content` |
-| `history_limit` | 1 | How many user messages from `history` are added to the search query. See [Follow-up questions](#follow-up-questions) |
+| `history_limit` | 1 | How many user messages from `history` are used for the search. See [Follow-up questions](#follow-up-questions) |
 | `limit` | `top_k` (5) | Number of results |
 | `max_tokens` | 3000 | Token budget for the instruction and the sections together |
 | `min_score` | off | Drop weak results. Off by default, because the search's scores do not compare across queries; those of some [rerankers](reranking.md#drop-weak-results-with-min_score) do. Not useful with [`fusion="rrf"`](search.md#reciprocal-rank-fusion), whose scores never exceed about 0.033 |
@@ -77,7 +77,7 @@ If the question contains quotes, the quoted words [must appear in the text](sear
 
 ## Follow-up questions
 
-A follow-up like *"and for sensors?"* means nothing on its own. Pass the conversation, and the last user message is added to the search query, without its quotes, so an old exact phrase does not limit the new search:
+A follow-up like *"And for sensors?"* means nothing on its own. Pass the conversation, and `context()` also searches with the previous question:
 
 ```python
 history = [
@@ -94,10 +94,81 @@ How long is the warranty on the hub?
 And for sensors?
 ```
 
-- **`history`** is the conversation so far. Only the user's messages in it are used, not the answers.
-- **`history_limit`** is how many of them are added, counted from the latest. The default is 1; `0` searches only with the new question. More is not always better: after a change of topic, old questions find the wrong sections.
+It runs two searches: one with this text, and one with the new question alone, in case the user has changed the topic. Each section keeps the higher of its two scores, and the best ones are returned.
 
-Both only affect the search. If the model should see the conversation, send it the earlier messages too.
+- **`history`** is the conversation so far. Only the user's messages in it are used, without their quotes, so an old exact phrase does not limit the new search.
+- **`history_limit`** is how many of them are added, counted from the latest. The default is 1, and more made results worse in our tests. `0` searches only for the new question.
+- **Cost:** the second search means one more embedding request, and a [reranker](reranking.md) runs twice.
+- **Without an embedder,** the second search rarely helps: extra words only raise keyword scores, so sections about the old topic stay on top. Rewrite the question instead.
+
+Both options only affect the search. If the model should see the conversation, send it the earlier messages too.
+
+### Question rewriting
+
+For chats, the most reliable way is to let a model write a question that makes sense on its own. This also works when the user returns to an earlier topic.
+
+It needs one more model call, but **a small, fast model is enough**; it doesn't have to be the one that writes the answer:
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+
+INSTRUCTIONS = (
+    "You get the earlier questions of a user in a documentation chat, oldest first, and "
+    "the new one. Write the new question so that it can be understood on its own, for a "
+    "documentation search. Add only what it needs from the earlier questions. If it can "
+    "already be understood on its own, return it unchanged. Return only the question."
+)
+
+
+def rewrite(question, history):
+    earlier = [m["content"] for m in history if m["role"] == "user"][-3:]
+    if not earlier:
+        return question
+    response = client.responses.create(
+        model="gpt-5.6-luna",
+        reasoning={"effort": "low"},
+        instructions=INSTRUCTIONS,
+        input="Earlier questions:\n" + "\n".join(earlier) + f"\n\nNew question: {question}",
+    )
+    return response.output_text.strip() or question
+
+
+context = index.context(rewrite("And for sensors?", history))  # without history
+```
+
+With the [tools](model-loop.md), you don't need this: the model sees the conversation and writes its own searches.
+
+### Follow-up detection
+
+A [decision model](reranking.md#decision-models) such as Jev is much faster than a rewrite. It can tell whether a question makes sense on its own, and `history_limit` does the rest:
+
+```python
+from typesafe_sdk import Noul, TypeSafeClient
+
+jev = TypeSafeClient(model="jev-1.16.0")  # reads TYPESAFE_API_KEY
+
+
+def stands_alone(question, previous):
+    response = jev.system_one(
+        state={"previous_question": previous, "new_question": question},
+        questions={
+            "alone": Noul(
+                instructions="Can the new question be understood on its own, "
+                "without the previous question?"
+            )
+        },
+    )
+    return response.nouls["alone"].noul > 0.4
+
+
+question = "And for sensors?"
+limit = 0 if stands_alone(question, "How long is the warranty on the hub?") else 1
+context = index.context(question, history=history, history_limit=limit)
+```
+
+[Benchmarks](../benchmarks.md#follow-up-questions) compares all of these ways. With both models, the user's questions go to that provider.
 
 ## Prompt placement
 

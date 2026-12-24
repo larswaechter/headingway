@@ -47,6 +47,44 @@ def test_history_is_added_to_the_query(index):
     assert index.context("x", history=["a", "b"], history_limit=5).query == "a\nb\nx"
 
 
+def test_history_does_not_hide_a_new_topic():
+    class Embedder:  # the merged query is close to the old topic, like a real one's
+        identifier = "fake"
+        max_input_tokens = None
+
+        def embed_documents(self, texts):
+            return [[1.0, 0.0] if "warranty" in t else [0.0, 1.0] for t in texts]
+
+        def embed_query(self, text):
+            return [0.8, 0.6] if "warranty" in text else [0.0, 1.0]
+
+    docs = {"warranty.md": "# A\n\nThe warranty.\n", "plans.md": "# B\n\nPrices of all plans.\n"}
+    index = Index(TextSource(docs), embedder=Embedder(), search_mode="vector")
+    history = ["How long is the warranty?"]
+
+    context = index.context("What does it cost?", history=history)
+    assert context.refs == ["plans.md#b", "warranty.md#a"]
+    assert [r.rank for r in context.results] == [1, 2]
+    assert [r.score for r in context.results] == pytest.approx([1.0, 0.8])
+    assert index.context("What does it cost?", history=history, limit=1).refs == ["plans.md#b"]
+
+
+def test_history_searches_twice(index):
+    steps = []
+    index.on_event(steps.append)
+    index.context("And voltage?", history=["What does BL-307 mean?"])
+    assert [s.kind for s in steps] == ["search", "search", "context"]
+    steps.clear()
+    index.context("And voltage?", history=["What does BL-307 mean?"], history_limit=0)
+    assert [s.kind for s in steps] == ["search", "context"]
+
+
+def test_quotes_are_dropped_with_history(index):
+    context = index.context('Where is "no such words" on voltage?', history=["Sensors?"])
+    assert "errors.md#power" in context.refs
+    assert '"' not in context.query
+
+
 def test_filters_and_min_score(index):
     hidden = index.context("warranty", filters={"audience": {"not": "internal"}})
     assert hidden.results == ()

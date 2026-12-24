@@ -61,6 +61,8 @@ For a single call with [`context()`](context.md), raise `limit` and `max_tokens`
 context = index.context("How do I reset the hub?", limit=20, max_tokens=12000)
 ```
 
+In a chat, `context()` also searches with the previous question. `history_limit` (1) sets how many earlier ones it uses; see [Follow-up questions](context.md#follow-up-questions).
+
 ## Measured effects
 
 Two settings on our [test sets](../benchmarks.md#test-sets), hybrid search with `bge-m3`, recall@5 unless another number of results is given:

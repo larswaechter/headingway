@@ -219,7 +219,7 @@ messages = [
 
 - **Faster and cheaper:** many questions need only one model call. In our tests with `gpt-5.6-luna`, answers took about half the time and 20 to 30% fewer input tokens.
 - **The model may stop too early:** it sometimes answers from the first results instead of searching again. If that happens, use `limit=0`.
-- **Follow-up questions:** pass `history`, and the previous question is added to the search. `history_limit` sets [how many](context.md#follow-up-questions), 1 by default. Keep only the question in your history, not the preloaded text.
+- **Follow-up questions:** pass `history`, and it searches [with and without the previous question](context.md#follow-up-questions). Keep only the question in your history, not the preloaded text.
 - **Same rules as the tools:** filters, `max_searches`, `min_score` and [citation checks](citations.md) work as usual.
 
 Use `session.context()` here, not [`index.context()`](context.md): that one is for a single call without tools and tells the model to answer only from the given results.

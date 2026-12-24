@@ -425,12 +425,14 @@ class Index:
         filters: Filter | FilterSpec | None = None,
         mode: SearchMode | None = None,
     ) -> Context:
-        """Search once and format the top results for your prompt, with their sources.
+        """Search and format the top results for your prompt, with their sources.
 
         For a single model call without tools. ``history`` holds earlier messages
         (strings, or dicts with ``role`` and ``content``); the last
         ``history_limit`` user messages are added to the search query, so
-        follow-ups like "and for sensors?" find the right sections. Results are
+        follow-ups like "and for sensors?" find the right sections. The question is
+        then also searched alone, in case it is about something new, and each section
+        keeps its higher score. Results are
         added in rank order while they fit ``max_tokens``. ``min_score`` drops weak
         results; it is off by default because scores do not compare across queries.
 
@@ -438,7 +440,8 @@ class Index:
             question: The user's question. Quoted phrases must match, as in ``search()``; if
                 nothing does, it searches again without the quotes.
             history: Earlier messages, without the current question.
-            history_limit: How many earlier user messages to add to the search query.
+            history_limit: How many earlier user messages to add to the search query; 0
+                searches for the question alone.
             limit: Number of results. Defaults to the index's ``top_k``.
             max_tokens: Token budget for the instruction and the sections together.
             min_score: Drop results that score lower.

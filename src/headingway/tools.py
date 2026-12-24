@@ -225,7 +225,9 @@ class RetrievalSession:
                 nothing does, it searches again without the quotes.
             limit: Number of results. Defaults to the index's ``top_k``; 0 turns it off.
             history: Earlier messages, without the current question.
-            history_limit: How many earlier user messages to add to the search query.
+            history_limit: How many earlier user messages to add to the search query; 0
+                searches for the question alone. Otherwise both are searched, as in
+                ``Index.context()``.
             max_tokens: Token budget for the instruction and the sections together.
         """
         if limit is not None and limit < 0:
