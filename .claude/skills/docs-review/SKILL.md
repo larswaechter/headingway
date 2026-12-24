@@ -20,6 +20,7 @@ for f in README.md CONTRIBUTING.md docs/*.md docs/guides/*.md docs/reference/*.m
 The most useful findings are wrong statements, not style.
 
 - **Against the code:** options, defaults, names, error messages and what falls back to what.
+- **`DEFAULT_INSTRUCTIONS`:** the text under "System prompt" in `docs/guides/model-loop.md` must be the same as in `src/headingway/tools.py`, apart from line breaks.
 - **Run the examples,** also as a reader would copy them: is every variable defined on the page, or does the text say where it comes from? Use `benchmarks/kalvesta/docs` and stand-ins for embedders and models. Paid calls need the user's yes; never download a model.
 - **Against each other:** the same fact on two pages, and advice that contradicts our benchmarks.
 - **Coverage:** features, parameters and limits that no page mentions, and results that speak against our advice but are only on the benchmarks page.

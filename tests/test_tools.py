@@ -3,6 +3,7 @@ import json
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from helpers import DictSource, DownEmbedder
@@ -741,3 +742,9 @@ def test_custom_stores_get_quoted_phrases_as_part_of_the_predicate():
     index.store.keyword_search = keyword_search
     index.search('"no such phrase" settings')
     assert not any(predicates[0](chunk) for chunk in index.chunks())
+
+
+def test_the_docs_show_the_current_default_instructions():
+    page = Path(__file__).parent.parent / "docs" / "guides" / "model-loop.md"
+    text = page.read_text(encoding="utf-8")
+    assert " ".join(DEFAULT_INSTRUCTIONS.split()) in " ".join(text.split())
