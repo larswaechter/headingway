@@ -1,6 +1,6 @@
 ---
 name: deslop
-description: Remove AI-generated slop from headingway's recent code changes, such as needless comments, checks, helpers and options, without changing behaviour. Use when the user asks to deslop or clean up recent changes. For the public docs use docs-review, for a full review use review-since.
+description: Remove AI-generated slop from headingway's recent code changes, such as needless comments, checks, helpers and options, without changing behaviour. Use when the user asks to deslop or clean up recent changes. For the public docs use docs-review, to find bugs use review-since.
 ---
 
 Clean up the Python code in `src/`, `tests/`, `benchmarks/` and `examples/` that recent changes added or edited. Leave older code alone, but mention what you notice.
