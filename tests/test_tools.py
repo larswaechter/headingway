@@ -807,3 +807,12 @@ def test_a_path_of_many_hashes_is_answered_quickly(index):
     for tool in ("read", "outline"):
         assert index.session().execute(tool, {"path": "a" + "#" * 50_000}).is_error
     assert time.perf_counter() - started < 5
+
+
+@pytest.mark.parametrize("path", ["C#/intr.md", "C#/intr.md#setup"])
+def test_a_wrong_name_with_a_hash_gets_a_suggestion(path):
+    docs = {"C#/intro.md": "# Intro\n\ntext\n", "other.md": "# Other\n\ntext\n"}
+    session = Index(TextSource(docs)).session()
+    for tool in ("read", "outline"):
+        content = session.execute(tool, {"path": path}).content
+        assert content.startswith("No document 'C#/intr.md'. Did you mean: C#/intro.md?")

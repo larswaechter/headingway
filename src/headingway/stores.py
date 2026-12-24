@@ -319,6 +319,7 @@ class MemoryStore:
             else:
                 rows = sorted(self._matrix_rows[i] for i in ids if i in self._matrix_rows)
                 order = _np.asarray(sorted(rows, key=lambda row: -scores[row]), dtype=int)
+
             ranked = ((self._matrix_ids[i], float(scores[i])) for i in order)
         else:
             pairs = [

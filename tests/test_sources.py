@@ -79,7 +79,7 @@ def test_unclosed_frontmatter_does_not_expose_a_page(tmp_path):
         "---\nSome text\n",
         "---\n",
         "---\nsee http://x\n",
-        "\n---\n\n# A\n\nNote: text\n",
+        "\n---\n\n# A\n\nSome text\n\nNote: text\n",
         "\n\n",
     ],
 )
@@ -274,6 +274,8 @@ def test_a_yaml_tag_with_a_wrong_value_does_not_fail_the_index(value):
     [
         "---\n\naudience: internal\n",
         "---\n# who may read it\naudience: internal\n",
+        "---\n# owner: docs team\n\naudience: internal\n",
+        "---\n  # indented\naudience: internal\n",
         '---\n"audience": internal\n',
         "\n---\naudience: internal\n---\n",
         " ---\naudience: internal\n---\n",
@@ -284,3 +286,11 @@ def test_misplaced_frontmatter_does_not_expose_a_page(start):
         index = Index(TextSource({"a.md": start + "\n# Pay\n\nSalary bands.\n"}))
     assert index.search("salary", filters={"audience": {"not": "internal"}}) == []
     assert index.search("salary")
+
+
+@pytest.mark.parametrize("field", ["x: 0x{}", "tags: [0x{}]"])
+def test_a_number_with_too_many_digits_does_not_fail_the_index(field):
+    text = f"---\n{field.format('f' * 5000)}\n---\n# A\n"
+    with pytest.warns(UserWarning, match="a number that is too long"):
+        (document,) = TextSource({"a.md": text}).documents()
+    assert list(document.metadata) == ["frontmatter_error"]

@@ -110,13 +110,13 @@ class SQLiteStore(MemoryStore):
                     "AND name NOT LIKE 'sqlite~_%' ESCAPE '~'"
                 )
             }
+            version = self._stored_version(tables)
         except sqlite3.OperationalError:  # e.g. locked by another process
             raise
         except sqlite3.DatabaseError as exc:
             raise self._refused() from exc
 
         if tables:
-            version = self._stored_version(tables)
             if version is None:
                 raise self._refused()
             if version == json.dumps(SCHEMA_VERSION):

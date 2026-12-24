@@ -439,8 +439,7 @@ class Index:
         # error does not pay for them again.
         model = self.embedder.identifier
         with self._lock:
-            stored = str(self.store.get_meta(_INDEX_KEY))
-            same_model = stored.endswith(f"|embedder={model}")
+            same_model = _same_embedder(self.store.get_meta(_INDEX_KEY), self.embedder)
             known = self.store.vectors(set(texts)) if texts and same_model else {}
 
         missing = [
@@ -770,7 +769,16 @@ def _fingerprint(chunker: Chunker, embedder: Embedder | None) -> str:
     chunking = getattr(chunker, "fingerprint", None)
     if not isinstance(chunking, str):
         chunking = type(chunker).__qualname__
-    return f"{chunking}|embedder={embedder.identifier if embedder else None}"
+    return chunking + _embedder_part(embedder)
+
+
+def _embedder_part(embedder: Embedder | None) -> str:
+    return f"|embedder={embedder.identifier if embedder else None}"
+
+
+def _same_embedder(fingerprint: object, embedder: Embedder) -> bool:
+    """Whether an index with this fingerprint has vectors from ``embedder``."""
+    return isinstance(fingerprint, str) and fingerprint.endswith(_embedder_part(embedder))
 
 
 def _check_mode(mode: SearchMode | None, embedder: Embedder | None) -> SearchMode | None:

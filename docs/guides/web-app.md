@@ -112,7 +112,7 @@ There is no file watcher. Call `refresh()` when the content changes:
 - **On a schedule**, as in the example above. A refresh without changes takes milliseconds for typical docs, because only changed documents are processed.
 - **After a deploy or a CMS webhook**, if your docs change at known times.
 
-Searches keep answering from the current index while a refresh embeds new chunks; the new content appears when the refresh finishes. If a refresh fails, for example because the embedder is unreachable, the index stays as it was. This also holds when your app starts: an index file from an earlier run answers until a refresh succeeds. Until then, a page you have since deleted or marked as internal can still be found as before. Within one process, refreshes wait for each other.
+Searches keep answering from the current index while a refresh embeds new chunks; the new content appears when the refresh finishes. If a refresh fails, for example because the embedder is unreachable, the index stays as it was. If the embedder is unreachable when your app starts, an index file from an earlier run answers until a refresh succeeds. Until then, a page you have since deleted or marked as internal can still be found as before. Other errors at the start, such as an empty docs folder, are raised. Within one process, refreshes wait for each other.
 
 ## Multiple processes
 
@@ -144,7 +144,7 @@ Searches keep answering from the current index while a refresh embeds new chunks
 
 ## Upgrade headingway
 
-A new version may split documents differently. The index file is then rebuilt on the first refresh, which can embed all your docs again. With a hosted embedder that costs money, and with large docs it takes time, so build the file in your deploy step rather than when the app starts. The same happens when you change the embedder or the chunk settings.
+A new version may split documents differently. The index file is then rebuilt on the first refresh, which can embed all your docs again. With a hosted embedder that costs money, and with large docs it takes time, so build the file in your deploy step rather than when the app starts. Another embedder also embeds all docs again; new chunk settings embed only the chunks that change.
 
 ## Monitoring
 

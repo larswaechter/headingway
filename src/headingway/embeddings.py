@@ -8,6 +8,7 @@ Ollama, LM Studio, vLLM, Text Embeddings Inference) and one that runs a
 
 from __future__ import annotations
 
+import functools
 import http.client
 import json
 import math
@@ -165,13 +166,14 @@ class OpenAICompatibleEmbedder:
             f"{self.base_url}/embeddings", data=body, headers=headers, method="POST"
         )
         try:
-            with _OPENER.open(request, timeout=timeout) as response:
+            with _opener().open(request, timeout=timeout) as response:
                 raw = response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode(errors="replace")[:300]
             hint = f" With Ollama, run: ollama pull {self.model}" if exc.code == 404 else ""
             if 300 <= exc.code < 400:
                 hint = f" It redirects to {exc.headers.get('Location')}. Check the base_url."
+
             message = (
                 f"{self.base_url} returned {exc.code} for model {self.model!r}: {detail}{hint}"
             )
@@ -214,7 +216,10 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_OPENER = urllib.request.build_opener(_NoRedirects)
+@functools.cache
+def _opener() -> urllib.request.OpenerDirector:
+    """Built on the first request, so proxy settings made after the import count."""
+    return urllib.request.build_opener(_NoRedirects)
 
 
 class _TemporaryError(EmbeddingError):

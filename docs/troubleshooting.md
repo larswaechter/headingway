@@ -28,8 +28,13 @@ headingway search docs "reset the hub"      # what a query finds
 - **404 with Ollama:** the model is not there yet; run `ollama pull` with its name.
 - **401 from OpenAI:** set `OPENAI_API_KEY` or pass `api_key`.
 - **The dimensions differ:** the server now returns other vectors under the same model name. Delete the index file, or use a new one.
+- **The server redirects:** headingway does not follow redirects, because the API key would go to the other address. Use the address from the error message as `base_url`, without `/embeddings`.
 
-After a failed refresh, the index stays as it was. After a restart, your app answers from the index file, if it has one with the same settings, and warns "using the index from the last run". Calling `refresh()` again in the same process does not embed the finished texts again. After a restart, and on the command line, that text is embedded again. In a session, hybrid searches [fall back to keywords](guides/observability.md#detect-embedder-outages).
+After a failed refresh, the index stays as it was:
+
+- **In the same process,** call `refresh()` again. Texts that were already embedded are not embedded again.
+- **After a restart,** your app answers from [an index file with the same settings](guides/web-app.md#keep-the-index-up-to-date) and warns "using the index from the last run". The next refresh embeds the unsaved texts again.
+- **In a session,** hybrid searches [fall back to keywords](guides/observability.md#detect-embedder-outages) while the embedder is down.
 
 ## Index file errors
 

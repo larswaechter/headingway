@@ -368,7 +368,7 @@ Measured on 2026-12-22 at `013d030` with `bge-m3`, hybrid search, dev questions,
 
 ### BM25 settings and heading weight (tried, not changed)
 
-2026-12-24, dev questions, `text-embedding-3-small`, hybrid search, recall@5 / MRR:
+2026-12-24 at `9492e36`, dev questions, `text-embedding-3-small`, hybrid search, recall@5 / MRR:
 
 | | Kalvesta (65) | FastAPI (177) | The Turing Way (175) |
 |---|---|---|---|
@@ -430,7 +430,9 @@ Rerun on 2026-12-22 with the current splitting and hybrid search; before, recall
 - **Failed refreshes** change nothing in either store. The in-memory store keeps the previous version of each changed document until the commit, and puts it back on rollback.
 - **Start without the embedder (2026-12-24).** If the first refresh fails with an `EmbeddingError`, an index file built with the same settings answers, with a warning, and `refresh()` still raises. Before, one changed page made every search fail until the embedder was back, even keyword search. The price: until the next successful refresh, a page that was deleted or marked as internal is found as before, just as after a failed refresh in a running app.
 - **No documents at all (2026-12-24)** raises a `ValueError` if the index has some. An empty folder is more likely a drive that is not mounted, and emptying the index would lose all vectors.
-- **Vectors with NaN or infinity (2026-12-24)** raise an `EmbeddingError`, like zero vectors. A NaN question vector returned arbitrary chunks.
+- **Vectors with NaN or infinity (2026-12-24)** raise an `EmbeddingError`, like zero vectors. A NaN question vector returned arbitrary chunks. A NaN score from a reranker raises a `ValueError`, because it breaks sorting.
+- **Vectors of different lengths (2026-12-24)** are never stored together: the refresh raises an `EmbeddingError` and the index stays as it was. This happens when a server loads another model under the same name. Embedding everything again automatically was the alternative, but it can cost money without anyone noticing.
+- **No redirects (2026-12-24).** The embedder does not follow them: Python would send the API key to the other address and drop the texts.
 - **One version per tool call (2026-12-22).** A store returns a document with its sections and chunks at once (`results()`), and a tool call fetches each document only once. When they were fetched one by one, a refresh in between could apply old line numbers to new text, and `read` returned a section the filters hide.
 - **One version per search (2026-12-22).** A hybrid search runs all its steps under one lock. With a lock per step, a refresh in between could mix results and scores of two versions; nothing hidden appeared. `tests/test_refresh_races.py` runs searches and tool calls during refreshes. `context()` with `history` runs two searches, so a refresh between them can put old and new text into one prompt; accepted as rare (2026-12-24).
 - **Custom stores** get filters and quoted phrases as one `predicate`, so they need not know about phrases.
@@ -513,7 +515,7 @@ Conditions on different fields are combined with AND. OR across fields and neste
 - Filters are applied before ranking, so the top k always come from the allowed chunks.
 - The same filters apply to keyword and vector search, preload context and the `outline` and `read` tools.
 - A missing field does not match, except under `not`.
-- **Frontmatter without a closing `---` counts as broken (2026-12-22),** if a field follows the first line. Before, it was read as text, and a page meant to be `audience: internal` passed `{"audience": {"not": "internal"}}`. A `---` divider at the top of a page is still allowed. Since 2026-12-24, blank lines, YAML comments and quotes around the field name do not hide the mistake, and frontmatter after a blank line or a space counts as broken too. A page that starts with a divider and then a line such as `Note: ...` is taken for broken frontmatter; it stays searchable, but filters on fields it lacks hide it.
+- **Frontmatter without a closing `---` counts as broken (2026-12-22),** if a field follows the first line. Before, it was read as text, and a page meant to be `audience: internal` passed `{"audience": {"not": "internal"}}`. A `---` divider at the top of a page is still allowed. Since 2026-12-24, blank lines, YAML comments (which look like headings) and quotes around the field name do not hide the mistake, and frontmatter after a blank line or a space counts as broken too. A page that starts with a divider and then, also after headings, a line such as `Note: ...` is taken for broken frontmatter; it stays searchable, but filters on fields it lacks hide it.
 - **`not` has no patterns.** `{"path": {"not": "internal/**"}}` compares text and hides nothing; the Filters guide says so.
 - Frontmatter is normalized: `tags: a, b` and a list are equivalent. Tags compare case-insensitively.
 - `info` lists metadata fields and their values. The CLI's `search` accepts filters.
@@ -594,7 +596,7 @@ docs/                          folder
 - **`limit`** defaults to `top_k` and is capped by `max_results` and the token budget.
 - **Not for the model:** score thresholds, fusion weights and chunk settings. An optional `mode` parameter (keyword, vector, hybrid) can be switched on for experiments; it is off by default.
 - **Faked tags:** `</source>`, `</document>` and opening tags of these names with a `ref` are escaped in tool output and context, so a document cannot end its own block or pose as another source. Other HTML is not touched. This does not stop injected instructions in plain text.
-- **`outline` keeps to `max_read_tokens`** also for one large document: it stops and says how many headings are left. FastAPI's release notes had given 13,661 tokens. When documents are left out, it names their folders with counts (at most 20), one level below the folder all of them share: a list cut off in `app/` otherwise hid that `cards/` and `payments/` exist. Documents next to these folders are only counted. The names take at most a quarter of the limit, and the last documents shown make room for them (2026-12-24). A folder with `#` in its name can be listed but not opened, because `#` starts a section reference; accepted as rare.
+- **`outline` keeps to `max_read_tokens`** also for one large document: it stops and says how many headings are left. FastAPI's release notes had given 13,661 tokens. When documents are left out, it names their folders with counts (at most 20), one level below the folder all of them share: a list cut off in `app/` otherwise hid that `cards/` and `payments/` exist. Documents next to these folders are only counted. The names take at most a quarter of the limit, and the last documents shown make room for them (2026-12-24).
 - **Section references** look like `cards.md#card-settings`, using GitHub-style heading anchors. An ID set by the author at the end of a heading, `{#id}` or `{ #id }`, is used instead and removed from the title, so citations link to the anchor the docs site really has. It needs a space before it, so `/users/{#id}` stays text. Duplicate headings get a numbered suffix; generated anchors give way to the authors' IDs. They are the same in all tool results.
 - Filters apply to all tools, and the model can only narrow them.
 - Errors (unknown section, bad argument, exhausted limit) return a message the model can act on. An unknown reference comes with up to three close ones the session may see (`sensors.md` → `products/sensors.md`, `#airsense` → `#airsense-a4`); hidden documents are never suggested.

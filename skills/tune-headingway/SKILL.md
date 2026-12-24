@@ -62,7 +62,7 @@ Pass the settings the app uses, `-k` for its number of results:
 headingway eval DOCS questions.yaml -k 5 --by kind --failures
 ```
 
-With an embedder, add `--embedder`, `--embedder-url` and `--index FILE`. Use one index file for each embedder and chunk size, or every switch embeds all docs again.
+With an embedder, add `--embedder`, `--embedder-url` and `--index FILE`. Use one index file for each embedder and chunk size, or every switch rebuilds the index and embeds docs again.
 
 Fix questions the command warns about: their evidence is in no chunk, usually because of a typo.
 

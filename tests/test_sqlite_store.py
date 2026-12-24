@@ -256,6 +256,23 @@ def test_a_file_damaged_in_the_middle_is_refused(tmp_path):
     assert path.read_bytes() == data
 
 
+def test_a_file_with_a_damaged_meta_table_is_refused(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    with Index(TextSource({"a.md": "# A\n\ntext\n"}), index_path=path) as index:
+        index.refresh()
+
+    with sqlite3.connect(path) as db:
+        (page,) = db.execute("SELECT rootpage FROM sqlite_master WHERE name = 'meta'").fetchone()
+        (size,) = db.execute("PRAGMA page_size").fetchone()
+    db.close()
+
+    data = bytearray(path.read_bytes())
+    data[(page - 1) * size : page * size] = b"\xff" * size
+    path.write_bytes(data)
+    with pytest.raises(ValueError, match="is damaged"):
+        Index(TextSource({"a.md": "# A\n"}), index_path=path)
+
+
 @pytest.mark.parametrize(
     "metadata",
     [

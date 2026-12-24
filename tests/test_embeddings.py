@@ -1,5 +1,6 @@
 import json
 import socketserver
+import subprocess
 import sys
 import threading
 import time
@@ -477,3 +478,19 @@ def test_the_api_key_does_not_follow_a_redirect():
         httpd.shutdown()
 
     assert received == []
+
+
+def test_a_proxy_set_after_the_import_is_used(server, monkeypatch):
+    url, requests = server
+    for name in ("no_proxy", "NO_PROXY", "http_proxy", "HTTP_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    code = (
+        "import os, headingway\n"
+        f"os.environ['http_proxy'] = {url.removesuffix('/v1')!r}\n"
+        "url = 'http://embedder.invalid/v1'\n"
+        "print(headingway.OpenAICompatibleEmbedder('m', base_url=url).embed_query('a'))\n"
+    )
+    # Another process: this one may already have sent a request, without the proxy.
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
+    assert done.stdout.strip() == "[1.0, 1.0]", done.stderr
+    assert requests[0]["path"] == "http://embedder.invalid/v1/embeddings"

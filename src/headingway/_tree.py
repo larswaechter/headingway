@@ -65,18 +65,18 @@ class Tree:
                 )
 
             names = self.documents_under("")
+            hints = ((name, did_you_mean(name, names)) for name in reversed(_prefixes(ref)))
+            document, hint = next((h for h in hints if h[1]), (document, ""))
             raise ToolError(
-                f"No document {document!r}.{did_you_mean(document, names)} "
-                "Use search or outline to find references."
+                f"No document {document!r}.{hint} Use search or outline to find references."
             )
 
         return match
 
     def _document_of(self, ref: str) -> str:
         """The document part of a reference. Names may contain ``#`` too: ``C#/intro.md#setup``."""
-        parts = ref.split("#", 20)  # a limit, because the model may send anything
-        names = ("#".join(parts[:n]) for n in range(len(parts), 0, -1))
-        return next((name for name in names if self.visible(name)), parts[0])
+        names = _prefixes(ref)
+        return next((name for name in names if self.visible(name)), names[-1])
 
     def result(self, document: str) -> ChunkResult | None:
         if document not in self._results:
@@ -172,6 +172,12 @@ class Tree:
             ]
 
         return lines
+
+
+def _prefixes(ref: str) -> list[str]:
+    """What could be the document's name in a reference, longest first."""
+    parts = ref.split("#", 5)  # a limit, because the model may send anything
+    return ["#".join(parts[:n]) for n in range(len(parts), 0, -1)]
 
 
 def did_you_mean(wrong: str, candidates: Sequence[str], n: int = 3) -> str:

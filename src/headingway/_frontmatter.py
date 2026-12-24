@@ -41,6 +41,11 @@ def split_frontmatter(lines: list[str]) -> Frontmatter:
     if _too_large(data):  # YAML aliases can expand a few lines into millions of values
         return Frontmatter(body_start=end, error=f"frontmatter has more than {MAX_VALUES:,} values")
 
+    try:
+        str(data)
+    except ValueError:  # Python refuses to write out numbers with thousands of digits
+        return Frontmatter(body_start=end, error="frontmatter has a number that is too long")
+
     return Frontmatter(normalize_metadata(data), body_start=end)
 
 
@@ -63,25 +68,17 @@ def body_start(lines: list[str]) -> int:
 def _misplaced(lines: list[str]) -> str | None:
     """What is wrong if the text seems to start with frontmatter that ``body_start`` does not
     accept, or ``None``."""
-    start = _skip_blank(lines, 0)
-    if start == len(lines) or lines[start].strip() != "---":
+    filled = (line for line in lines if line.strip())
+    if next(filled, "").strip() != "---":
         return None
 
-    first = _skip_blank(lines, start + 1)
-    while first < len(lines) and lines[first].startswith("#"):  # YAML comments
-        first += 1
-    if first == len(lines) or not _FIELD.match(lines[first]):
+    first = next((line for line in filled if not line.lstrip().startswith("#")), "")
+    if not _FIELD.match(first):
         return None
 
     if lines[0].rstrip() != "---":
         return "frontmatter must start with --- on the first line, without spaces before it"
     return "frontmatter has no closing ---"
-
-
-def _skip_blank(lines: list[str], i: int) -> int:
-    while i < len(lines) and not lines[i].strip():
-        i += 1
-    return i
 
 
 # The C loader, when PyYAML was built with libyaml, is many times faster.
