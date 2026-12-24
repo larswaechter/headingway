@@ -40,6 +40,7 @@ class Document:
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("Document name must be a non-empty string")
+
         object.__setattr__(self, "text", valid_unicode(self.text))
         payload = json.dumps(
             [self.text, _canonical(self.metadata)],

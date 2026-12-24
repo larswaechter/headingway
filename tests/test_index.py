@@ -140,6 +140,7 @@ def test_paths_as_sources(tmp_path):
     for folder in ("handbook", "api"):
         (tmp_path / folder).mkdir()
         (tmp_path / folder / "readme.md").write_text(f"# {folder}\n\ntext\n")
+
     single = Index(tmp_path / "api")
     assert [c.document for c in single.chunks()] == ["readme.md"]
     both = Index(tmp_path / "handbook", tmp_path / "api")
@@ -246,8 +247,10 @@ def test_simultaneous_first_searches_load_the_index_once():
     ]
     for thread in threads:
         thread.start()
+
     for thread in threads:
         thread.join()
+
     assert found == [2] * 8
     assert embedder.embedded == 2
 
@@ -259,8 +262,10 @@ def test_simultaneous_refreshes_run_one_after_the_other():
     threads = [threading.Thread(target=lambda: reports.append(index.refresh())) for _ in range(4)]
     for thread in threads:
         thread.start()
+
     for thread in threads:
         thread.join()
+
     assert sorted(len(r.added) for r in reports) == [0, 0, 0, 1]
     assert embedder.embedded == 1
 
@@ -280,6 +285,7 @@ def test_a_retried_refresh_embeds_only_what_is_missing():
     )
     with pytest.raises(EmbeddingError):
         index.refresh()
+
     done = embedder.embedded
     assert 0 < done < 300
     embedder.down = False

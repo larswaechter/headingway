@@ -40,6 +40,7 @@ class Tree:
     def documents_under(self, path: str) -> list[str]:
         for r in self.index._results():
             self._results.setdefault(r.document.name, r)
+
         names = sorted(
             name
             for name, r in self._results.items()
@@ -47,6 +48,7 @@ class Tree:
         )
         if not path:
             return names
+
         return [n for n in names if n == path or n.startswith(path + "/")]
 
     def section(self, ref: str) -> Section:
@@ -61,11 +63,13 @@ class Tree:
                     f"No section {ref!r}.{did_you_mean(ref, ids)} "
                     f"Use outline with path={document!r} to see its sections."
                 )
+
             names = self.documents_under("")
             raise ToolError(
                 f"No document {document!r}.{did_you_mean(document, names)} "
                 "Use search or outline to find references."
             )
+
         return match
 
     def result(self, document: str) -> ChunkResult | None:
@@ -126,6 +130,7 @@ class Tree:
                 continue
             indent = "  " * (s.level - base)
             lines.append(f"{indent}{s.title} [{s.id}]")
+
         return lines
 
     def lines(self, section: Section, *, include_subsections: bool) -> list[Line]:
@@ -142,20 +147,24 @@ class Tree:
         for s in targets:
             if s.id not in visible:
                 continue
+
             start, end = s.start_line, s.end_line
             if s.id in has_chunks and s.id not in own_ok:
                 end = start if s.level > 0 else start - 1  # heading only
+
             text = "\n".join(source[start - 1 : end]).strip("\n") if end >= start else ""
             if not text:
                 continue
             if lines:
                 lines.append(("", None))
+
             # A heading alone is not text from its section.
             heading = _heading_lines(text) if s.level > 0 else 0
             lines += [
                 (line, s.id if number >= heading else None)
                 for number, line in enumerate(text.split("\n"))
             ]
+
         return lines
 
 
@@ -178,11 +187,13 @@ def did_you_mean(wrong: str, candidates: Sequence[str], n: int = 3) -> str:
     by_key: dict[str, list[str]] = {}
     for c in candidates:
         by_key.setdefault(key(c.lower()), []).append(c)
+
     # References in one document share a long prefix, so whole references must be very
     # close; the last part carries the difference.
     found = [by_full[c] for c in difflib.get_close_matches(wrong, list(by_full), n=n, cutoff=0.9)]
     for k in difflib.get_close_matches(key(wrong), list(by_key), n=n, cutoff=0.7):
         found += by_key[k]
+
     found = list(dict.fromkeys(found))[:n]
     return f" Did you mean: {', '.join(found)}?" if found else ""
 

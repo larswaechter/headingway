@@ -71,6 +71,7 @@ class SearchLog:
     def __call__(self, step: Step) -> None:
         if step.kind != "search":
             return
+
         details = step.details
         if "query" not in details:
             if not self._warned:
@@ -81,9 +82,11 @@ class SearchLog:
                     stacklevel=2,
                 )
             return
+
         mode = str(details.get("mode", ""))
         if details.get("fusion") == "rrf":
             mode += "-rrf"
+
         self.add(
             LoggedSearch(
                 query=str(details["query"]),
@@ -121,6 +124,7 @@ class SearchLog:
             raise ValueError(
                 f"The log has searches in several modes ({', '.join(sorted(modes))}); pass mode=..."
             )
+
         weakest: dict[str, LoggedSearch] = {}
         for entry in entries:
             if mode is not None and entry.mode != mode:
@@ -128,6 +132,7 @@ class SearchLog:
             key = query_key(entry.query)
             if key not in weakest or _weakness(entry) < _weakness(weakest[key]):
                 weakest[key] = entry
+
         return sorted(weakest.values(), key=_weakness)[:n]
 
     def report(self, n: int = 10, *, mode: str | None = None) -> str:
@@ -139,6 +144,7 @@ class SearchLog:
         entries = self.entries
         if not entries:
             return "No searches logged."
+
         counts = Counter(query_key(e.query) for e in entries)
         summary = f"{len(entries)} searches, {len(counts)} different queries."
         modes = [mode] if mode is not None else sorted({e.mode for e in entries})
@@ -152,6 +158,7 @@ class SearchLog:
                 top = entry.results[0] if entry.results else "-"
                 times = f" ({asked}x)" if asked > 1 else ""
                 lines.append(f"  {score:>10}  {entry.query!r}{times}  -> {top}")
+
         return "\n".join(lines)
 
     @classmethod
@@ -179,6 +186,7 @@ def _parse(lines: Iterable[str]) -> Iterable[LoggedSearch]:
     for number, line in enumerate(lines, start=1):
         if not line.strip():
             continue
+
         try:
             data = json.loads(line)
             yield LoggedSearch(

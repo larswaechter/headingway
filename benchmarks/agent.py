@@ -110,6 +110,7 @@ def chat_loop(client, args, session, question, execute) -> tuple[str, int]:
         message = response.choices[0].message
         if not message.tool_calls:
             return THINKING.sub("", message.content or "").strip(), step + 1
+
         messages.append(
             {
                 "role": "assistant",
@@ -127,6 +128,7 @@ def chat_loop(client, args, session, question, execute) -> tuple[str, int]:
         for call in message.tool_calls:
             content = execute(call.function.name, call.function.arguments)
             messages.append({"role": "tool", "tool_call_id": call.id, "content": content})
+
     return "", args.max_steps
 
 
@@ -145,12 +147,14 @@ def responses_loop(client, args, session, question, execute) -> tuple[str, int]:
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls:
             return response.output_text.strip(), step + 1
+
         items += response.output  # keeps the model's reasoning and its tool calls
         for call in calls:
             content = execute(call.name, call.arguments)
             items.append(
                 {"type": "function_call_output", "call_id": call.call_id, "output": content}
             )
+
     return "", args.max_steps
 
 
@@ -171,11 +175,14 @@ def summarize(rows: list[dict]) -> str:
     by_kind: dict[str, list[dict]] = defaultdict(list)
     for row in rows:
         by_kind[row["kind"]].append(row)
+
     for kind, group in by_kind.items():
         lines.append(line(kind, group))
+
     counts = defaultdict(int)
     for row in rows:
         counts[row["searches"]] += 1
+
     lines.append("searches per question: " + ", ".join(f"{k}: {counts[k]}" for k in sorted(counts)))
     return "\n".join(lines)
 
@@ -228,8 +235,10 @@ def main() -> None:
             rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
             print(f"== {path} ({len(rows)} questions)\n{summarize(rows)}\n")
         return
+
     if args.corpus is None:
         parser.error("corpus is required unless --compare is given")
+
     args.api = args.api or ("responses" if is_openai(args.base_url) else "chat")
 
     embedder = (
@@ -247,6 +256,7 @@ def main() -> None:
     client = OpenAI(base_url=args.base_url, api_key=None if is_openai(args.base_url) else "ollama")
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
+
     output = args.output.open("w") if args.output else None
     rows = []
     print(f"{len(cases)} questions, {args.model}, instructions={args.instructions}", flush=True)
@@ -261,8 +271,10 @@ def main() -> None:
         if output:
             output.write(json.dumps(row, ensure_ascii=False) + "\n")
             output.flush()
+
     if output:
         output.close()
+
     print("\n" + summarize(rows))
 
 

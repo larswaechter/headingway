@@ -132,6 +132,7 @@ class Index:
             raise ValueError("rerank_candidates must be at least 1")
         if index_path is not None and store is not None:
             raise ValueError("Pass either index_path or store, not both")
+
         self.sources: tuple[Source, ...] = _resolve_sources(sources)
         self.chunker: Chunker = chunker or MarkdownChunker(
             chunk_size=chunk_size,
@@ -143,6 +144,7 @@ class Index:
             from .sqlite_store import SQLiteStore
 
             store = SQLiteStore(index_path)
+
         self.store: Store = store if store is not None else MemoryStore()
         self.fusion = fusion
         self.keyword_weight = keyword_weight
@@ -179,6 +181,7 @@ class Index:
         with self._lock:
             rebuild = self.store.get_meta(_INDEX_KEY) != fingerprint
             previous = self.store.document_hashes()
+
         known = {} if rebuild else previous
         stale = set(previous) - set(documents)
 
@@ -194,6 +197,7 @@ class Index:
             result = self.chunker.chunk(document)
             _check_result(result)
             results.append(result)
+
         vectors = self._embed(results)
 
         with self._lock:
@@ -203,16 +207,19 @@ class Index:
                 else:
                     for name in stale:
                         self.store.remove(name)
+
                 for result in results:
                     self.store.add(
                         result,
                         [vectors[c.text] for c in result.chunks] if vectors is not None else None,
                     )
+
                 self.store.set_meta(_INDEX_KEY, fingerprint)
                 self.store.commit()
             except BaseException:
                 self.store.rollback()
                 raise
+
             self._refreshed = True
             self._skipped = tuple(skipped)
 
@@ -256,6 +263,7 @@ class Index:
         limit = self.top_k if limit is None else limit
         if limit < 1:
             raise ValueError("limit must be at least 1")
+
         mode = _check_mode(mode, self.embedder) or self.search_mode
         compiled = Filter.of(filters)
         parsed = Query.parse(query)
@@ -271,18 +279,22 @@ class Index:
             results = self._vector(parsed, fetch, compiled)
         else:
             results = self._hybrid(parsed, fetch, compiled)
+
         details: dict[str, object] = {"mode": mode, "limit": limit, "filtered": bool(compiled)}
         if mode == "hybrid":
             details["fusion"] = self.fusion
+
         if reranker:
             rerank_clock = time.perf_counter()
             details["reranked"] = len(results)
             results = _rerank(reranker, query, results, limit)
             details["rerank_seconds"] = round(time.perf_counter() - rerank_clock, 4)
+
         details["results"] = [r.chunk.id for r in results]
         details["scores"] = [round(r.score, 4) for r in results]
         if self.capture_content:
             details["query"] = query
+
         self.emit(Step("search", "search", started, time.perf_counter() - clock, details))
         return results
 
@@ -338,9 +350,11 @@ class Index:
         with self._lock:  # once for all steps, so a refresh cannot come in between
             by_keyword = self._keyword(query, candidates, filters)
             by_vector = self._vector(query, candidates, filters, embedded)
+
             chunks = {r.chunk.id: r.chunk for r in [*by_vector, *by_keyword]}
             keyword = {r.chunk.id: r.score for r in by_keyword}
             vector = {r.chunk.id: r.score for r in by_vector}
+
             no_keyword = chunks.keys() - keyword.keys()
             no_vector = chunks.keys() - vector.keys()
             if no_keyword:
@@ -348,11 +362,13 @@ class Index:
                     query, len(no_keyword), lambda c: c.id in no_keyword
                 )
                 keyword.update((c.id, score) for c, score in hits)
+
             if no_vector:
                 hits = self.store.vector_search(
                     embedded, len(no_vector), lambda c: c.id in no_vector
                 )
                 vector.update((c.id, score) for c, score in hits)
+
             scale = self.store.keyword_score_scale(query) or 1.0
 
         def combined(chunk_id: str) -> float:
@@ -366,6 +382,7 @@ class Index:
                     scores[r.chunk.id] += weight / (_RRF_K + r.rank)
         else:
             scores = {chunk_id: combined(chunk_id) for chunk_id in chunks}
+
         # Ties keep the order of ``chunks``: vector order first, then keyword order.
         ids = sorted(chunks, key=lambda i: -scores[i])
         return [
@@ -384,6 +401,7 @@ class Index:
         """Embed the chunks of changed documents in batches across documents."""
         if self.embedder is None:
             return None
+
         texts = [c.text for r in results for c in r.chunks]
         limit = self.embedder.max_input_tokens
         if limit:
@@ -394,6 +412,7 @@ class Index:
                     "and will be cut off. Use a smaller chunk_size.",
                     stacklevel=3,
                 )
+
         # Finished vectors are kept until all are done, so a refresh retried after an
         # error does not pay for them again.
         model = self.embedder.identifier
@@ -405,10 +424,12 @@ class Index:
                 raise ValueError(
                     f"Embedder returned {len(embedded)} vectors for {len(batch)} texts"
                 )
+
             # Compact arrays: Python lists would need 8 times the memory.
             self._embedded.update(
                 ((model, t), array("f", v)) for t, v in zip(batch, embedded, strict=True)
             )
+
         vectors = {t: self._embedded[model, t] for t in texts}
         self._embedded = {}
         return vectors
@@ -554,6 +575,7 @@ class Index:
         with self._lock:
             results = self.store.results()
             size = self.store.size_bytes()
+
         chunks = [c for r in results for c in r.chunks]
         values: dict[str, Counter[str]] = {}
         seen: set[str] = set()
@@ -564,6 +586,7 @@ class Index:
             for key, value in chunk.metadata.items():
                 items = value if isinstance(value, (list, tuple, set)) else [value]
                 values.setdefault(key, Counter()).update(str(v) for v in items)
+
         return IndexInfo(
             documents=len(results),
             sections=sum(len(r.sections) for r in results),
@@ -614,6 +637,7 @@ class Index:
                         f"{source!r} yielded {type(item).__name__}, "
                         "expected Document or SkippedDocument"
                     )
+
         return documents, skipped
 
     def __repr__(self) -> str:
@@ -642,9 +666,11 @@ def _rerank(
     """
     if not results:
         return results
+
     scores = reranker.rerank(query, [r.chunk.text for r in results])
     if len(scores) != len(results):
         raise ValueError(f"Reranker returned {len(scores)} scores for {len(results)} texts")
+
     order = sorted(range(len(results)), key=lambda i: -scores[i])[:limit]
     return [
         dataclasses.replace(results[i], score=scores[i], rank=rank, rerank_score=scores[i])
@@ -662,6 +688,7 @@ def _resolve_sources(sources: Iterable[SourceLike]) -> tuple[Source, ...]:
                 raise TypeError(f"Not a source: {item!r}")
             resolved.append(item)
             continue
+
         path = Path(item)
         if path.is_dir():
             prefix = path.resolve().name if len(folders) > 1 else None
@@ -670,6 +697,7 @@ def _resolve_sources(sources: Iterable[SourceLike]) -> tuple[Source, ...]:
             resolved.append(FileSource([path]))
         else:
             raise FileNotFoundError(f"No such file or folder: {path}")
+
     return tuple(resolved)
 
 

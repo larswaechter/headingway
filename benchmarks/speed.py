@@ -63,6 +63,7 @@ def measure(folder: str, index_path: str | None, dimensions: int | None) -> dict
     start = time.perf_counter()
     for query in QUERIES:
         index.search(query)
+
     search_ms = (time.perf_counter() - start) / len(QUERIES) * 1000
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     info = index.info()
@@ -90,6 +91,7 @@ def run(
             [sys.executable, __file__, "--job", job], stdout=subprocess.PIPE, text=True, check=True
         )
         runs.append(json.loads(done.stdout))
+
     return {key: statistics.median(r[key] for r in runs) for key in runs[0]}
 
 
@@ -116,6 +118,7 @@ def main() -> None:
             memory = run(folder, None, args.dimensions, args.repeat, fresh=True)
             first = run(folder, path, args.dimensions, args.repeat, fresh=True)
             later = run(folder, path, args.dimensions, args.repeat, fresh=False)
+
         print(
             f"{memory['files']:>7.0f}{memory['chunks']:>9.0f}{memory['tokens']:>12.0f}"
             f"{memory['seconds']:>7.2f} s{first['seconds']:>7.2f} s{later['seconds']:>7.2f} s"
@@ -123,6 +126,7 @@ def main() -> None:
             f"{memory['search_ms']:>7.2f} ms{memory['skipped']:>9.0f}  {folder}",
             flush=True,
         )
+
     print(
         "memory: index in memory; file: first start with an index file; later: next starts;\n"
         "peak: peak memory of the index in memory; reopen: of later starts with an index file"

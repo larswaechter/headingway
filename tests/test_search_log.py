@@ -74,6 +74,7 @@ def test_searches_with_rrf_are_a_mode_of_their_own():
         index.on_event(log)
         index.search("warranty")
         index.search("warranty", mode="keyword")
+
     assert [e.mode for e in log.entries] == ["hybrid", "keyword", "hybrid-rrf", "keyword"]
     assert "Weakest hybrid-rrf searches:" in log.report()
 

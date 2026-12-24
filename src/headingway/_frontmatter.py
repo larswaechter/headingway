@@ -28,18 +28,21 @@ def split_frontmatter(lines: list[str]) -> Frontmatter:
         if len(lines) > 1 and lines[0].rstrip() == "---" and _FIELD.match(lines[1]):
             return Frontmatter(error="frontmatter has no closing ---")
         return Frontmatter()
+
     try:
         data = yaml.load("\n".join(lines[1 : end - 1]), Loader=_LOADER)
     except (yaml.YAMLError, ValueError) as exc:
         # ValueError: a date that does not exist, such as 2026-02-30
         first = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         return Frontmatter(body_start=end, error=f"invalid YAML frontmatter ({first})")
+
     if data is None:
         data = {}
     if not isinstance(data, dict):
         return Frontmatter(body_start=end, error="frontmatter is not a mapping")
     if _too_large(data):  # YAML aliases can expand a few lines into millions of values
         return Frontmatter(body_start=end, error=f"frontmatter has more than {MAX_VALUES:,} values")
+
     return Frontmatter(normalize_metadata(data), body_start=end)
 
 
@@ -51,9 +54,11 @@ def body_start(lines: list[str]) -> int:
     """
     if not lines or lines[0].rstrip() != "---":
         return 0
+
     for i in range(1, len(lines)):
         if lines[i].rstrip() in ("---", "..."):
             return i + 1
+
     return 0
 
 
@@ -78,6 +83,7 @@ def _too_large(data: Any) -> bool:
             stack.extend(value.values())
         elif isinstance(value, (list, tuple, set, frozenset)):
             stack.extend(value)
+
     return False
 
 

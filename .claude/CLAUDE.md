@@ -35,6 +35,7 @@ CI runs the tests and ruff on Python 3.10 to 3.14 and mypy on 3.13, so don't use
 - Commit or push only when asked. "Commit" does not include pushing.
 - Stage only the files you changed; never `git add -A` or `git add .`.
 - No new runtime dependencies without discussing them first. Optional extras (`local`, `fast`) are the place for heavy ones.
+- Separate the steps of longer functions with empty lines: after a block (`if`, `for`, `with`, `try`) and before a comment that starts a new step. Keep short functions, checks in a row and lines that belong together without them.
 - API conventions: async methods have an `a` prefix (`search` / `asearch`), settings are keyword arguments, `Index` and `Assistant` stay separate.
 
 # Karpathy Guidelines

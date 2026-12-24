@@ -56,10 +56,12 @@ class OpenTelemetryHook:
         else:
             name = _SPAN_NAMES.get(step.kind, f"headingway.{step.kind}")
             attributes = {}
+
         attributes.update(_attributes(step))
         span = self.tracer.start_span(name, start_time=start, attributes=attributes)
         if step.details.get("ok") is False:
             span.set_status(Status(StatusCode.ERROR))
+
         span.end(end_time=end)
 
 
@@ -79,9 +81,11 @@ def _value(value: Any) -> Any:
         return None
     if isinstance(value, (str, bool, int, float)):
         return value
+
     if isinstance(value, (list, tuple)):
         if all(isinstance(v, str) for v in value):
             return list(value)
         if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value):
             return [float(v) for v in value]
+
     return json.dumps(value, ensure_ascii=False, default=str)

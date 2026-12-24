@@ -250,8 +250,10 @@ def test_html_comments_are_left_out():
     assert "19 euros  per month" in text
     for hidden in ("internal", "secret", "old title"):
         assert hidden not in text
+
     for shown in ("shown inline", "shown in code", "shown in indented code", "never closed"):
         assert f"<!-- {shown}" in text
+
     assert "doc.md#only-a-comment" not in {c.section_id for c in result.chunks}
     lines = COMMENTS.split("\n")
     last = next(c for c in result.chunks if c.section_id == "doc.md#open")

@@ -90,6 +90,7 @@ def main() -> None:
     )
     for label in args.by or ["kind"]:
         print(compare(reports, args.k, label) + "\n")
+
     if args.failures:
         for mode, report in reports.items():
             print(f"\nMissed ({mode}):")
@@ -118,6 +119,7 @@ def compare(reports: dict[str, RetrievalReport], k: int, label: str = "kind") ->
         row = [r if kind == "all" else r.by(label)[kind] for r in reports.values()]
         cells = "".join(f"  {r.recall_at_k:>6.2f} / {r.mrr:.2f}" for r in row)
         lines.append(f"{kind:<{width}}  {len(row[0].scored):>5}{cells}")
+
     return "\n".join(lines)
 
 

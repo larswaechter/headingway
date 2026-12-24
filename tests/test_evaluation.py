@@ -112,6 +112,7 @@ def test_plant_needles_places_facts_where_reported():
         assert sections[needle.section_id].level == needle.depth
         holders = [c for c in index.chunks(needle.document) if needle.fact in c.text]
         assert any(c.section_id == needle.section_id for c in holders)
+
     assert {c.labels["wording"] for c in planted.cases} == {"exact", "paraphrase"}
     assert sum(len(d.text) for d in planted.documents) > sum(len(d.text) for d in hay)
 

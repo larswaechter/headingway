@@ -26,12 +26,14 @@ def render_source(index: Index, chunk: Chunk, *, read_hint: bool = True) -> str:
     )
     if parts > 1:
         attributes += f' part="{part}/{parts}"'
+
     block = f"<source {attributes}>\n{_defused(chunk.body)}\n</source>"
     if parts > 1 and read_hint:
         block += (
             f"\n(Part {part} of {parts} of this section. "
             f'Read "{chunk.section_id}" for the whole section.)'
         )
+
     return block
 
 

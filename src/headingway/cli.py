@@ -231,6 +231,7 @@ def _index(args: argparse.Namespace) -> Index:
         source = FileSource([path])
     else:
         raise FileNotFoundError(f"No such file or folder: {path}")
+
     return Index(
         source,
         chunk_size=args.chunk_size,
@@ -255,6 +256,7 @@ def _index(args: argparse.Namespace) -> Index:
 def _embedder_key(variable: str | None) -> str | None:
     if variable is None:
         return None
+
     key = os.environ.get(variable)
     if not key:
         # Does not repeat the value: it may be the key itself, given by mistake.
@@ -262,6 +264,7 @@ def _embedder_key(variable: str | None) -> str | None:
             "--embedder-key-env: no such environment variable, or it is empty. "
             "Pass the variable's name, not the key."
         )
+
     return key
 
 
@@ -276,18 +279,22 @@ def _info(args: argparse.Namespace, out: TextIO) -> int:
     ]
     if info.size_bytes is not None:
         rows.append(("Size", f"{info.size_bytes:,} bytes"))
+
     for label, value in rows:
         print(f"{label:<10} {value}", file=out)
+
     if info.metadata:
         print("Metadata", file=out)
         width = max(map(len, info.metadata))
         for key, values in info.metadata.items():
             listed = ", ".join(f"{v} ({n})" for v, n in values.items())
             print(f"  {key:<{width}}  {listed}", file=out)
+
     if info.skipped:
         print(f"Skipped    {len(info.skipped)}", file=out)
         for item in info.skipped:
             print(f"  {item.name}: {item.reason}", file=out)
+
     return 0
 
 
@@ -298,9 +305,11 @@ def _chunks(args: argparse.Namespace, out: TextIO) -> int:
             "No chunks." if args.document is None else f"No chunks for {args.document}.", file=out
         )
         return 0
+
     for chunk in chunks:
         print(f"{chunk.id}  lines {chunk.lines}  {chunk.token_count} tokens", file=out)
         _print_body(chunk, out, full=args.full)
+
     return 0
 
 
@@ -309,6 +318,7 @@ def _check(args: argparse.Namespace, out: TextIO) -> int:
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message="(?s:.*); metadata ignored")  # listed below
         index.refresh()
+
     sections = index.sections()
     chunks = Counter(c.section_id for c in index.chunks())
     names = [s.document for s in sections if s.level == 0]  # each document starts with one
@@ -333,6 +343,7 @@ def _check(args: argparse.Namespace, out: TextIO) -> int:
     for s in sections:
         if s.level > 0:
             same.setdefault((s.document, s.heading_path), []).append(str(s.start_line))
+
     repeated = [
         f"{document}: {' > '.join(path)}, lines {', '.join(lines)}"
         for (document, path), lines in same.items()
@@ -368,8 +379,10 @@ def _check(args: argparse.Namespace, out: TextIO) -> int:
             print(f"  {line}", file=out)
         if len(shown) < len(found):
             print(f"  ... {len(found) - len(shown)} more, see --all", file=out)
+
     if not any(found for _, _, found in problems):
         print("No problems found.", file=out)
+
     return 1 if skipped or broken else 0
 
 
@@ -377,24 +390,29 @@ def _search(args: argparse.Namespace, out: TextIO) -> int:
     filters = Filter()
     for raw in args.filter or []:
         filters = filters & _parse_filter(raw)
+
     results = _index(args).search(args.query, limit=args.limit, filters=filters, mode=args.mode)
     if not results:
         print("No matches.", file=out)
         return 0
+
     for result in results:
         chunk = result.chunk
         print(f"{result.rank}. {result.score:.3f}  {chunk.id}  lines {chunk.lines}", file=out)
         _print_body(chunk, out, full=args.full)
+
     return 0
 
 
 def _eval(args: argparse.Namespace, out: TextIO) -> int:
     if args.min_recall is not None and not 0 <= args.min_recall <= 1:
         raise ValueError("--min-recall must be between 0 and 1")
+
     cases = load_cases(args.questions)
     scored = sum(bool(case.evidence) for case in cases)
     if not scored:
         raise ValueError(f"{args.questions}: no question has evidence, so nothing can be scored")
+
     index = _index(args)
     available = SEARCH_MODES if index.embedder else ("keyword",)
     modes = [args.mode] if args.mode else available
@@ -425,6 +443,7 @@ def _eval(args: argparse.Namespace, out: TextIO) -> int:
             file=sys.stderr,
         )
         return 1
+
     return 0
 
 
@@ -443,6 +462,7 @@ def _print_scores(
             (f"{label}: {'(none)' if v is None else v}", [parts[v] for parts in split])
             for v in values
         ]
+
     title = f"recall@{k} / MRR"
     width = max(len(title), *(len(name) for name, _ in rows))
     print(f"{title:<{width}}  questions" + "".join(f"  {m:>11}" for m in reports), file=out)
@@ -466,13 +486,16 @@ def _print_failures(report: RetrievalReport, mode: str, out: TextIO) -> None:
 def _log(args: argparse.Namespace, out: TextIO) -> int:
     if args.n < 1:
         raise ValueError("-n must be at least 1")
+
     log = SearchLog.load(args.file, max_entries=sys.maxsize)
     if not args.yaml:
         print(log.report(args.n), file=out)
         return 0
+
     entries = [e for e in log.entries if e.query.strip()]  # eval needs a question
     if not entries:
         raise ValueError(f"{args.file}: no searches logged")
+
     asked = Counter(query_key(e.query) for e in entries)
     filtered = Counter(query_key(e.query) for e in entries if e.filtered)
     weakest: dict[str, LoggedSearch] = {}
@@ -480,6 +503,7 @@ def _log(args: argparse.Namespace, out: TextIO) -> int:
         ranked = {query_key(e.query): e for e in log.weakest(len(log), mode=mode)}
         new = [key for key in ranked if key and key not in weakest]
         weakest.update((key, ranked[key]) for key in new[: args.n])
+
     print("# Add the text that answers each question as evidence.", file=out)
     print("# Leave it empty if the docs do not answer the question.", file=out)
     for key, entry in weakest.items():
@@ -487,16 +511,19 @@ def _log(args: argparse.Namespace, out: TextIO) -> int:
         if filtered[key]:
             note += f" ({filtered[key]}x with a filter)"
         note += ", "
+
         if entry.top_score is None:
             note += f"{entry.mode} search found nothing"
         else:
             section = entry.results[0].rsplit(":", 1)[0]
             note += f"{entry.mode} score {entry.top_score:.3f}, found: {section}"
+
         # A line break in a file name would end the comment.
         note = "".join(c if c.isprintable() else " " for c in note)
         case = [{"question": entry.query, "evidence": []}]
         text = yaml.safe_dump(case, sort_keys=False, allow_unicode=True, width=sys.maxsize)
         print(f"\n# {note}\n{text}", end="", file=out)
+
     return 0
 
 
@@ -506,6 +533,7 @@ def _mcp(args: argparse.Namespace, out: TextIO) -> int:
     filters = Filter()
     for raw in args.filter or []:
         filters = filters & _parse_filter(raw)
+
     serve(
         _index(args),
         filters=filters,
@@ -527,9 +555,11 @@ def _parse_filter(raw: str) -> dict[str, object]:
         if not isinstance(value, dict):
             raise ValueError("A JSON filter must be an object")
         return value
+
     key, sep, value = raw.partition("=")
     if not sep or not key.strip():
         raise ValueError(f"Filter must be KEY=VALUE or a JSON object, got {raw!r}")
+
     return {key.strip(): value.strip()}
 
 

@@ -118,6 +118,7 @@ class RetrievalReport:
                 for key, report in self.by(label).items()
                 if key is not None and report.scored
             ]
+
         width = max(len(f"{a} {b}".strip()) for a, b, _ in rows)
         lines = [
             f"{'':<{width}}  {'cases':>5}  {'recall@' + str(self.k):>9}  {'hits':>5}  {'MRR':>5}"
@@ -128,6 +129,7 @@ class RetrievalReport:
                 f"{name:<{width}}  {len(report.scored):>5}  {report.recall_at_k:>9.2f}"
                 f"  {report.hit_rate:>5.2f}  {report.mrr:>5.2f}"
             )
+
         return "\n".join(lines)
 
 
@@ -146,6 +148,7 @@ def evaluate_retrieval(
     """
     if k < 1:
         raise ValueError("k must be at least 1")
+
     outcomes = []
     for case in cases:
         results = tuple(index.search(case.question, limit=k, filters=case.filters, mode=mode))
@@ -160,6 +163,7 @@ def evaluate_retrieval(
             None,
         )
         outcomes.append(CaseResult(case, found, rank, results))
+
     return RetrievalReport(k, tuple(outcomes))
 
 
@@ -173,6 +177,7 @@ def _unfindable(index: Index, cases: Iterable[RetrievalCase]) -> list[tuple[Retr
             wanted = _normalize(evidence)
             if not any(wanted in text and allowed.matches_chunk(c) for c, text in chunks):
                 found.append((case, evidence))
+
     return found
 
 
@@ -183,20 +188,25 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:
         raise ValueError(f"{path}: not valid YAML or JSON: {exc}") from exc
+
     if not isinstance(data, list):
         raise ValueError(f"{path}: expected a list of cases")
+
     cases = []
     for i, item in enumerate(data, start=1):
         if not isinstance(item, Mapping) or "question" not in item:
             raise ValueError(f"{path}: case {i} needs a 'question'")
+
         unknown = set(item) - {"question", "evidence", "id", "filters", "labels"}
         if unknown:
             raise ValueError(f"{path}: case {i} has unknown keys {sorted(unknown)}")
+
         evidence = item.get("evidence")
         if evidence is None or evidence == "":
             evidence = []
         elif not isinstance(evidence, list):
             evidence = [evidence]
+
         cases.append(
             RetrievalCase(
                 question=str(item["question"]),
@@ -207,6 +217,7 @@ def load_cases(path: str | os.PathLike[str]) -> list[RetrievalCase]:
                 labels=dict(item.get("labels") or {}),
             )
         )
+
     return cases
 
 

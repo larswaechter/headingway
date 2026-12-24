@@ -44,6 +44,7 @@ def test_only_changed_documents_are_embedded_again(tmp_path):
     embedder = ToyEmbedder()
     with Index(DictSource(docs), index_path=path, embedder=embedder) as index:
         index.refresh()
+
     assert len(embedder.embedded) == 4
 
     docs["refunds.md"] = ("# Refunds\n\nRefund within 5 days.\n", {})
@@ -92,6 +93,7 @@ def test_failed_refresh_leaves_the_file_unchanged(tmp_path):
     index = Index(DictSource(docs), store=store)
     with pytest.raises(RuntimeError, match="disk full"):
         index.refresh()
+
     store.add = original
     assert store.results("new.md") == []
     assert len(store.document_hashes()) == 3
@@ -197,6 +199,7 @@ def test_vectors_take_about_four_bytes_per_number(tmp_path, vector_math, stored)
     embedder = RandomEmbedder(1000)
     if path:
         Index(TextSource(docs), embedder=embedder, index_path=path).refresh()
+
     tracemalloc.start()
     try:
         index = Index(TextSource(docs), embedder=embedder, index_path=path)
@@ -204,5 +207,6 @@ def test_vectors_take_about_four_bytes_per_number(tmp_path, vector_math, stored)
         used = tracemalloc.get_traced_memory()[0]
     finally:
         tracemalloc.stop()
+
     vectors = 300 * 1000 * 4
     assert vectors < used < 2 * vectors

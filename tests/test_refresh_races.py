@@ -44,6 +44,7 @@ def corpus(version):
             docs[name] = (f"# Hidden\n\nclassified v{version}\n\n{hidden}", {"audience": "staff"})
         elif kind == "partly hidden":
             docs[name] = (f"# Guide\n\n{hidden}{visible}", {"audience": "public"})
+
     return docs
 
 
@@ -79,12 +80,15 @@ def test_calls_during_refreshes_see_one_version_and_nothing_hidden(tmp_path, sto
                 text = session.context("warranty plans", limit=20).text
             else:
                 text = session.execute(name, args).content
+
             assert "classified" not in text, (name, args, text)
             if args.get("path") != "c.md#hidden-plans":  # an error repeats the reference
                 assert "hidden" not in text.lower(), (name, args, text)
+
             versions = set(re.findall(r"\bv\d+", text))
             assert len(versions) <= 1, (name, args, text)
             seen.update((name, version) for version in versions)
+
         return seen
 
     interval = sys.getswitchinterval()
@@ -96,7 +100,9 @@ def test_calls_during_refreshes_see_one_version_and_nothing_hidden(tmp_path, sto
             seen = sum((c.result() for c in calls), Counter())
     finally:
         sys.setswitchinterval(interval)
+
     # Otherwise the calls did not run during the refreshes, and this proves nothing.
     for name in ("search", "outline", "read", "context"):
         assert len({version for tool, version in seen if tool == name}) >= 5, seen
+
     index.close()

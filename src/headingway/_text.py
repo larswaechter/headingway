@@ -48,6 +48,7 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
         else:
             out.append(re.escape(pattern[i]))
             i += 1
+
     return re.compile("".join(out) + r"\Z")
 
 
@@ -65,6 +66,7 @@ def without_comments(lines: list[str], start: int = 0) -> list[str]:
     text = "\n".join(lines[start:])
     if "<!--" not in text or "-->" not in text:
         return lines
+
     # The lines after the last comment do not decide whether an earlier one is code.
     end = text.find("\n", text.rfind("-->"))
     text = text if end < 0 else text[:end]
@@ -73,6 +75,7 @@ def without_comments(lines: list[str], start: int = 0) -> list[str]:
         for token in _BLOCKS.parse(text):
             if token.type in ("fence", "code_block") and token.map:
                 code.update(range(start + token.map[0], start + token.map[1]))
+
     result = lines[:start]
     prose: list[str] = []
     for number in range(start, len(lines)):
@@ -82,6 +85,7 @@ def without_comments(lines: list[str], start: int = 0) -> list[str]:
         result += _drop_comments(prose)
         result.append(lines[number])
         prose = []
+
     return result + _drop_comments(prose)
 
 
@@ -90,6 +94,7 @@ def _drop_comments(lines: list[str]) -> list[str]:
     last = text.rfind("-->")
     if last < 0:
         return lines
+
     end = text.find("\n", last)
     end = len(text) if end < 0 else end
 
@@ -106,10 +111,12 @@ def split_long(text: str, budget: int, count: TokenCounter) -> list[str]:
     budget = max(budget, 1)
     if count(text) <= budget:
         return [text]
+
     for pattern in (_SENTENCE_END, _WHITESPACE):
         parts = [p for p in pattern.split(text) if p]
         if len(parts) < 2:
             continue
+
         pieces: list[str] = []
         current = ""
         for part in parts:
@@ -119,15 +126,20 @@ def split_long(text: str, budget: int, count: TokenCounter) -> list[str]:
                 continue
             if current:
                 pieces.append(current)
+
             if count(part) <= budget:
                 current = part
             else:
                 pieces.extend(split_long(part, budget, count))
                 current = ""
+
         if current:
             pieces.append(current)
+
         return pieces
+
     step = max(1, len(text) * budget // max(count(text), 1))
     while step > 1 and any(count(text[i : i + step]) > budget for i in range(0, len(text), step)):
         step = step * 3 // 4
+
     return [text[i : i + step] for i in range(0, len(text), step)]

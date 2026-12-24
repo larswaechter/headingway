@@ -33,6 +33,7 @@ def tokenize(text: str) -> list[str]:
     words = _WORD.findall(_fold(text))
     if not _UNSPACED.search(text):
         return words
+
     tokens: list[str] = []
     for word in words:
         for part in _UNSPACED.split(word):
@@ -40,6 +41,7 @@ def tokenize(text: str) -> list[str]:
                 tokens += [part[i : i + 2] for i in range(len(part) - 1)]
             elif part:
                 tokens.append(part)
+
     return tokens
 
 

@@ -99,6 +99,7 @@ def test_rrf_ranks_by_position_in_both_lists():
     for r in results:
         by_keyword = 1 / (60 + keyword[r.chunk.id]) if r.chunk.id in keyword else 0
         assert r.score == pytest.approx(1 / (60 + vector[r.chunk.id]) + by_keyword)
+
     assert results[0].keyword_score and results[0].vector_score
 
 
@@ -209,26 +210,32 @@ def server():
                     self.end_headers()
                     self.wfile.write(b"slow down")
                     return
+
             if body["model"] == "quota":
                 self.send_response(429)
                 self.end_headers()
                 self.wfile.write(b'{"error": {"code": "insufficient_quota"}}')
                 return
+
             if body["model"] == "dropped" and len(requests) == 1:
                 self.close_connection = True
                 return
+
             if body["model"] == "slow":
                 time.sleep(0.6)
+
             if body["model"] == "garbage":
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write(b"<html>")
                 return
+
             if body["model"] == "missing":
                 self.send_response(404)
                 self.end_headers()
                 self.wfile.write(b'{"error": "model not found"}')
                 return
+
             data = [
                 {"index": i, "embedding": [float(len(t)), 1.0]} for i, t in enumerate(body["input"])
             ]
@@ -237,6 +244,7 @@ def server():
             if body["model"] == "no-indexes":
                 for item in data:
                     del item["index"]
+
             payload = json.dumps({"data": list(reversed(data))}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -344,6 +352,7 @@ def test_openai_key_from_the_environment_goes_only_to_openai(server, monkeypatch
         "https://example.org/api.openai.com",
     ]:
         assert OpenAICompatibleEmbedder("m", base_url=other).api_key is None
+
     assert OpenAICompatibleEmbedder("m", base_url="https://eu.api.openai.com/v1").api_key
     assert OpenAICompatibleEmbedder("m", base_url=url, api_key="mine").api_key == "mine"
 

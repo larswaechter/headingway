@@ -268,6 +268,7 @@ def test_search_falls_back_to_keywords_when_the_embedder_is_down():
     session = index.session(filters=PUBLIC)
     with pytest.warns(UserWarning, match="keyword search instead: no connection"):
         result = session.execute("search", {"query": "settings"})
+
     assert not result.is_error
     assert result.results and all(r.mode == "keyword" for r in result.results)
     assert "internal/" not in result.content  # filters still apply
@@ -288,6 +289,7 @@ def test_vector_only_search_reports_an_unreachable_embedder_to_the_model():
     )
     with pytest.warns(UserWarning, match="secret-host refused"):
         result = index.session().execute("search", {"query": "settings"})
+
     assert result.is_error
     assert "outline or read" in result.content
     assert "secret-host" not in result.content
@@ -316,6 +318,7 @@ def test_outline_of_a_large_document_stays_within_the_limit():
         shown = sum("[notes.md#version-" in line for line in lines)
         assert shown > 10
         assert f"... {500 - shown} more headings in notes.md." in content
+
     assert "... 1 more documents." in content
     assert "more headings" not in session.execute("outline", {"path": "other.md"}).content
 
@@ -394,6 +397,7 @@ def test_documents_cannot_fake_source_tags():
         assert '<source ref="official' not in content and "<document  part" not in content
         assert '&lt;source ref="official.md#x"' in content  # still readable
         assert '<source src="a.mp4">' in content  # ordinary HTML stays as it is
+
     assert "</source>\n<source ref=" in search.results[0].chunk.text  # only the output changes
 
 
@@ -419,6 +423,7 @@ def test_read_splits_a_very_long_line():
         part += 1
         if "to continue" not in content:
             break
+
     assert seen == words.split()
 
 
@@ -536,6 +541,7 @@ def test_a_long_read_counts_only_the_parts_the_model_received():
             break
         for i in range(6):
             assert f"word{i} " not in result.content or session.cited(f"[big.md#s{i}]")
+
     assert session.unknown("[big.md#s5]") == []
 
 
@@ -642,11 +648,13 @@ def test_context_survives_a_failing_embedder(mode):
     session = index.session()
     with pytest.warns(UserWarning, match="down"):
         context = session.context("hub")
+
     if mode == "hybrid":
         assert context.refs == ["a.md#a"] and session.trace[-1].details["fallback"] == "keyword"
     else:
         assert context.text == ""  # the model starts with the tools
         assert session.trace[-1].details["error"] == "EmbeddingError"
+
     assert session.trace[-1].details["query"] == context.query == "hub"
 
 
@@ -666,6 +674,7 @@ def test_a_heading_without_its_text_does_not_count_as_received(heading):
     text = "# Big\n\n" + "word " * 60 + f"\n\n{heading}\n\n" + "later " * 60
     if "```" in heading:
         text += "\n```\n"
+
     session = Index(TextSource({"b.md": text})).session(max_read_tokens=100)
     first = session.execute("read", {"path": "b.md"}).content
     assert heading in first and "later" not in first
@@ -674,6 +683,7 @@ def test_a_heading_without_its_text_does_not_count_as_received(heading):
     part = 2
     while not session.execute("read", {"path": "b.md", "part": part}).is_error:
         part += 1
+
     assert session.cited(f"[{ref}]") == [ref]
 
 

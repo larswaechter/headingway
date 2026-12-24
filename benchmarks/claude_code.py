@@ -49,6 +49,7 @@ def mcp_config(args: argparse.Namespace, case: RetrievalCase) -> dict:
         server_args += ["--embedder", args.embedder, "--embedder-url", args.embedder_url]
     if case.filters:
         server_args += ["--filter", json.dumps(case.filters)]
+
     return {"mcpServers": {SERVER: {"command": sys.executable, "args": server_args}}}
 
 
@@ -96,6 +97,7 @@ def run_case(args: argparse.Namespace, index: Index, case: RetrievalCase, workdi
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
+
         kind = event.get("type")
         content = (event.get("message") or {}).get("content") or []
         if kind == "assistant":
@@ -169,6 +171,7 @@ def main() -> None:
 
     if shutil.which(args.claude) is None:
         parser.error(f"{args.claude!r} not found; pass --claude with its path")
+
     embedder = (
         OpenAICompatibleEmbedder(args.embedder, base_url=args.embedder_url)
         if args.embedder
@@ -183,6 +186,7 @@ def main() -> None:
     ]
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
+
     output = args.output.open("w") if args.output else None
     rows = []
     print(f"{len(cases)} questions, Claude Code --model {args.model}", flush=True)
@@ -204,8 +208,10 @@ def main() -> None:
             if output:
                 output.write(json.dumps(row, ensure_ascii=False) + "\n")
                 output.flush()
+
     if output:
         output.close()
+
     print("\n" + summarize(rows))
     costs = [r["cost_usd"] for r in rows if r.get("cost_usd") is not None]
     if costs:

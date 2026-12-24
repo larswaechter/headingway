@@ -35,8 +35,10 @@ def find_citations(answer: str, returned: set[str]) -> tuple[list[str], list[str
     words that look like a reference. Markup and words around them do not matter.
     """
     names = "|".join(re.escape(ref) for ref in sorted(returned, key=len, reverse=True))
+
     # Not inside a longer reference: a.md is not cited by docs/a.md, a.md#x or a.md.txt.
     known_ref = re.compile(rf"(?<![\w/.#-])(?:{names})(?![\w/#-]|\.\w)") if names else None
+
     # Returned references first, so that underscores in their names are not emphasis.
     emphasis = re.compile(f"{known_ref.pattern}|{_EMPHASIS}" if known_ref else _EMPHASIS)
     known: list[str] = []
@@ -51,6 +53,7 @@ def find_citations(answer: str, returned: set[str]) -> tuple[list[str], list[str
                     known.append(ref)
             text = known_ref.sub(" ", text)
         unknown += _LOOKS_LIKE_REF.findall(_URL.sub(" ", text))
+
     return list(dict.fromkeys(known)), list(dict.fromkeys(unknown))
 
 
@@ -63,6 +66,8 @@ def _without_emphasis(text: str, pattern: re.Pattern[str]) -> str:
             opened.setdefault(match["start"], match.span())
         elif match["end"] and (start := opened.pop(match["end"], None)):
             remove += [start, match.span()]
+
     for left, right in sorted(remove, reverse=True):
         text = text[:left] + text[right:]
+
     return text

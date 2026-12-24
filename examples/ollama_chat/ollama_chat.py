@@ -31,6 +31,7 @@ def ask(
     context = session.context(question, limit=args.preload, history=history)  # 0: off, empty
     if context.refs:
         print(f"  -> preloaded {', '.join(context.refs)}")
+
     prompt = f"{context.text}\n\nQuestion: {question}" if context.text else question
     messages = [
         {"role": "system", "content": DEFAULT_INSTRUCTIONS},
@@ -78,6 +79,7 @@ def ask(
             if args.verbose:
                 print("     " + result.content.replace("\n", "\n     "))
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result.content})
+
     return "(no answer within the step limit)"
 
 
@@ -107,6 +109,7 @@ def main() -> None:
     )
     for skipped in report.skipped:
         print(f"  skipped {skipped.name}: {skipped.reason}")
+
     client = OpenAI(base_url=args.base_url, api_key="ollama")  # Ollama ignores the key
     history: list = []
     print(f"Model: {args.model}. Empty line to quit.")
@@ -116,11 +119,14 @@ def main() -> None:
             question = input("\n> ").strip()
         except (EOFError, KeyboardInterrupt):
             break
+
         if not question:
             break
+
         started = time.perf_counter()
         answer = ask(client, args, index, history, question)
         print(f"\n{answer}\n\n({time.perf_counter() - started:.1f}s)")
+
         # Keep only questions and answers; tool results are fetched again when needed.
         history += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
 

@@ -91,6 +91,7 @@ def test_unreadable_folders_are_reported(tmp_path):
             list(FolderSource(tmp_path / "locked").documents())
     finally:
         (tmp_path / "locked").chmod(0o755)
+
     assert items[1:] == [SkippedDocument("docs/locked", "could not read folder: Permission denied")]
 
 
@@ -104,6 +105,7 @@ def test_linked_folders_are_reported_unless_indexed_or_excluded(tmp_path):
         (root / "linked").symlink_to(tmp_path / "other")
     except OSError:
         pytest.skip("cannot create symlinks")
+
     skipped = [d for d in FolderSource(root).documents() if isinstance(d, SkippedDocument)]
     assert skipped == [SkippedDocument("linked", "linked folder, not followed")]
     assert names(FolderSource(root, exclude=["linked/**"])) == ["sub/a.md"]
@@ -127,6 +129,7 @@ def test_links_outside_the_folder_are_skipped(tmp_path):
         (root / "link.md").symlink_to(outside)
     except OSError:
         pytest.skip("cannot create symlinks")
+
     items = list(FolderSource(root).documents())
     assert SkippedDocument("link.md", "link points outside the folder") in items
 
@@ -209,11 +212,13 @@ def test_yaml_alias_bomb_is_rejected_quickly():
     levels = ["a: &a [x,x,x,x,x,x,x,x,x]"]
     for prev, name in zip("abcdefghi", "bcdefghij", strict=True):
         levels.append(f"{name}: &{name} [" + ",".join([f"*{prev}"] * 9) + "]")
+
     text = "---\n" + "\n".join(levels) + "\n---\n# A\n\ntext\n"
     started = time.perf_counter()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         (document,) = TextSource({"bomb.md": text}).documents()
+
     assert time.perf_counter() - started < 2
     assert list(document.metadata) == ["frontmatter_error"]
     assert "more than 10,000 values" in str(caught[0].message)

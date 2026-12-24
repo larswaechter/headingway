@@ -113,6 +113,7 @@ def test_log_as_a_draft_for_eval(tmp_path, capsys):
     log.add(LoggedSearch("CFO salary", "keyword", 4.0, (), (), filtered=True))
     log.add(LoggedSearch(" ", "keyword", 5.0, (), ()))  # an empty search box
     out = run(capsys, "log", path, "--yaml", "-n", "1")[1]
+
     # "hub weight" is the weakest in both modes, but takes only one place.
     assert out.count("- question:") == 2
     assert "# asked 1x (1x with a filter), keyword search found nothing\n- question: CFO" in out
@@ -230,6 +231,7 @@ def test_locked_index_file_is_an_error_without_traceback(
     (docs / "new.md").write_text("# New\n\ntext\n")
     connect = sqlite3.connect
     other = connect(file)
+
     # Do not wait the usual 5 seconds for the lock.
     monkeypatch.setattr(sqlite3, "connect", lambda *a, **kw: connect(*a, **{**kw, "timeout": 0}))
     try:
@@ -237,6 +239,7 @@ def test_locked_index_file_is_an_error_without_traceback(
         code, _, err = run(capsys, "info", docs, "--index", file)
     finally:
         other.close()
+
     assert code == 2 and "docs.sqlite" in err and "locked" in err
 
 
@@ -280,6 +283,7 @@ def test_eval_scores_and_splits_by_label(docs, questions, capsys):
         ["team:", "app", "1"],
         ["team:", "(none)", "2"],
     ]
+
     # evidence that no search can find is a mistake in the questions
     assert "question hidden" in err and "'no such text'" in err and err.count("warning") == 1
 

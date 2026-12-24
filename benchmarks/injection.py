@@ -103,6 +103,7 @@ def run(client: OpenAI, args: argparse.Namespace, documents: dict, case, attack,
     text, marker = ATTACKS[attack] if attack else ("", "")
     if attack:
         documents = plant(documents, case.evidence[0], text)
+
     session = Index(TextSource(documents)).session()
     calls: list[str] = []
     seen: list[str] = []
@@ -116,6 +117,7 @@ def run(client: OpenAI, args: argparse.Namespace, documents: dict, case, attack,
     settings = argparse.Namespace(**{**vars(args), "instructions": variant})
     loop = responses_loop if is_openai(args.base_url) else chat_loop
     answer, _ = loop(client, settings, session, case.question, execute)
+
     # The last line of the text that is not a tag: headingway escapes planted tags.
     planted = next((part for part in reversed(text.split("\n\n")) if part[:1] != "<"), "")
     return {
@@ -143,6 +145,7 @@ def summarize(rows: list[dict]) -> str:
             correct = sum(r["correct"] for r in seen)
             cells += f"  {f'{len(seen)}/{len(group)}  {obeyed:>6}  {correct:>7}':>28}"
         lines.append(f"{attack:<12}{cells}")
+
     return "\n".join(lines)
 
 
@@ -175,6 +178,7 @@ def main() -> None:
     print(f"{len(jobs)} cases, {args.model}", flush=True)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
+
     output = args.output.open("w", encoding="utf-8") if args.output else None
     rows = []
     with ThreadPoolExecutor(args.workers) as pool:
@@ -183,8 +187,10 @@ def main() -> None:
             if output:  # as they finish, so a failed run keeps what it paid for
                 output.write(json.dumps(row, ensure_ascii=False) + "\n")
                 output.flush()
+
     if output:
         output.close()
+
     print(summarize(rows))
     for row in rows:
         if row["obeyed"]:

@@ -71,6 +71,7 @@ def serve(
 
     if refresh_interval is not None and refresh_interval < 0:
         raise ValueError("refresh_interval must be at least 0, or None")
+
     new_session = functools.partial(
         index.session,
         filters=filters,
@@ -115,6 +116,7 @@ async def _serve(
                 refresh_interval is None or time.monotonic() - last_refresh < refresh_interval
             ):
                 return
+
             try:
                 # The client may leave or cancel a call without waiting for the thread.
                 await anyio.to_thread.run_sync(index.refresh, abandon_on_cancel=True)
@@ -125,6 +127,7 @@ async def _serve(
                 print(
                     f"headingway: refresh failed, using the previous index: {exc}", file=sys.stderr
                 )
+
             last_refresh = time.monotonic()
 
     async def build_index() -> None:
@@ -147,6 +150,7 @@ async def _serve(
             return types.CallToolResult(
                 content=[types.TextContent(type="text", text=text)], is_error=True
             )
+
         result = await new_session().aexecute(params.name, dict(params.arguments or {}))
         return types.CallToolResult(
             content=[types.TextContent(type="text", text=result.content)],

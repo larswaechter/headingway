@@ -54,6 +54,7 @@ class SentenceTransformerReranker:
                 "SentenceTransformerReranker needs sentence-transformers: "
                 'pip install "headingway[local]"'
             ) from exc
+
         self.identifier = model
         self.batch_size = batch_size
         self._model: Any = CrossEncoder(
@@ -65,12 +66,14 @@ class SentenceTransformerReranker:
         """Score each text against ``query``, one forward pass at a time."""
         if not texts:
             return []
+
         with self._lock:
             scores = self._model.predict(
                 [(query, text) for text in texts],
                 batch_size=self.batch_size,
                 show_progress_bar=False,
             )
+
         return [float(s) for s in scores]
 
     def __repr__(self) -> str:

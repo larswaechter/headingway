@@ -115,12 +115,14 @@ class RetrievalSession:
             raise ValueError("max_results must be at least 1")
         if max_read_tokens < 100:
             raise ValueError("max_read_tokens must be at least 100")
+
         for name, values in (model_filters or {}).items():
             if isinstance(values, str) or not all(isinstance(v, str) for v in values or ()):
                 raise ValueError(
                     f"model_filters[{name!r}] must be a list of strings, or None for any value. "
                     "Write numbers and booleans as text, such as '2' or 'true'."
                 )
+
         self.index = index
         self.filters = Filter.of(filters)
         self.model_filters: dict[str, tuple[str, ...] | None] = {
@@ -234,6 +236,7 @@ class RetrievalSession:
             raise ValueError("limit must be at least 0")
         if limit == 0 or not self._count_search():
             return Context(text="", query="")
+
         next_step = SEARCH_AGAIN if self.remaining_searches else ONLY_READ
         started, clock = time.time(), time.perf_counter()
 
@@ -261,6 +264,7 @@ class RetrievalSession:
         else:
             if fell_back:
                 step.details["fallback"] = "keyword"
+
         self._remember(context.results)
         self.trace.append(step)
         self.index.emit(step)
@@ -310,6 +314,7 @@ class RetrievalSession:
         started, clock = time.time(), time.perf_counter()
         with self._lock:
             self.tool_calls += 1
+
         details: dict[str, Any] = {"ok": True}
         try:
             result = self._execute(name, arguments, details)
@@ -321,12 +326,14 @@ class RetrievalSession:
                 details["arguments"] = arguments
             self._record(name, started, clock, details)
             raise
+
         details["ok"] = not result.is_error
         if result.results:
             details["results"] = [r.chunk.id for r in result.results]
         if self.index.capture_content:
             details["arguments"] = arguments
             details["content"] = result.content
+
         self._record(name, started, clock, details)
         return result
 
@@ -348,13 +355,16 @@ class RetrievalSession:
             raise ToolError(
                 f"Unknown tool {name!r}. Available tools: {', '.join(self.tool_names)}."
             )
+
         if self.expired:
             raise ToolError("Time limit reached. Answer now with what you have found.")
+
         args = _parse_arguments(arguments)
         if name == SEARCH:
             return self._search(args, details)
         if name == OUTLINE:
             return self._outline(args)
+
         return self._read(args)
 
     # search
@@ -382,6 +392,7 @@ class RetrievalSession:
                 "items": items,
                 "description": f"Only search documents with any of these {field_name}.",
             }
+
         return ToolSpec(
             SEARCH,
             "Search the documentation. Returns the best matching sections with their "
@@ -399,6 +410,7 @@ class RetrievalSession:
         query = args.get("query")
         if not isinstance(query, str) or not query.strip():
             raise ToolError("search needs a 'query' with the words to look for.")
+
         limit = min(max(_as_int(args.get("limit"), "limit", self.index.top_k), 1), self.max_results)
         filters = self.filters & self._model_filter(args)
         if not self._count_search():
@@ -406,6 +418,7 @@ class RetrievalSession:
                 f"Search limit reached ({self.max_searches} searches). "
                 "Answer now with what you have found."
             )
+
         try:
             results, fell_back = self._with_fallback(
                 lambda mode: self.index.search(query, limit=limit, filters=filters, mode=mode)
@@ -416,19 +429,23 @@ class RetrievalSession:
                 f"Search is not available right now. Use {others}, "
                 "or say that you could not search the documentation."
             ) from exc
+
         if fell_back:
             details["fallback"] = "keyword"
+
         min_score = self._effective_min_score(fell_back)
         if min_score is not None:
             strong = [r for r in results if r.score >= min_score]
             if len(strong) < len(results):
                 details["below_min_score"] = len(results) - len(strong)
             results = strong
+
         if not results:
             return ToolResult(
                 SEARCH,
                 "No sections matched. Try other or fewer words, or remove quotes.",
             )
+
         noun = "section" if len(results) == 1 else "sections"
         parts = [f"Found {len(results)} {noun}:"]
         parts += [render_source(self.index, r.chunk) for r in results]
@@ -475,9 +492,11 @@ class RetrievalSession:
             value = args.get(field_name)
             if value in (None, "", []):
                 continue
+
             values = [value] if isinstance(value, str) else value
             if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
                 raise ToolError(f"'{field_name}' must be a list of strings.")
+
             if allowed is not None:
                 unknown = [v for v in values if v not in allowed]
                 if unknown:
@@ -485,7 +504,9 @@ class RetrievalSession:
                         f"Unknown {field_name}: {', '.join(unknown)}. "
                         f"Allowed: {', '.join(allowed)}."
                     )
+
             spec[field_name] = {"any": [reading for v in values for reading in _readings(v)]}
+
         return Filter(spec)
 
     # outline
@@ -494,6 +515,7 @@ class RetrievalSession:
         path = args.get("path") or ""
         if not isinstance(path, str):
             raise ToolError("'path' must be a folder, document or section reference.")
+
         depth = min(max(_as_int(args.get("depth"), "depth", 3), 1), 6)
         path = plain_ref(path.strip().strip("/"))
         tree = Tree(self.index, self.filters)
@@ -519,6 +541,7 @@ class RetrievalSession:
             cost = self.index.count_tokens("\n".join(block))
             if blocks and self.index.count_tokens("\n".join(blocks)) + cost > budget:
                 break
+
             if cost > budget:  # only the first document can be too large on its own
                 first = _paginate(
                     [(line, None) for line in block], budget, self.index.count_tokens
@@ -531,7 +554,9 @@ class RetrievalSession:
                 )
                 blocks.append("\n".join(block))
                 break
+
             blocks.append("\n".join(block))
+
         text = "\n".join(blocks)
         while len(blocks) < len(documents):
             more = _more_documents(documents, len(blocks), budget // 4, self.index.count_tokens)
@@ -539,6 +564,7 @@ class RetrievalSession:
             if len(blocks) == 1 or self.index.count_tokens(text) <= budget:
                 break
             blocks.pop()  # make room for the closing line
+
         return ToolResult(OUTLINE, text)
 
     # read
@@ -550,9 +576,11 @@ class RetrievalSession:
                 "read needs a 'path': a document like 'guide.md' "
                 "or a section like 'guide.md#setup'."
             )
+
         include = args.get("include_subsections", True)
         if isinstance(include, str):
             include = include.strip().lower() not in ("false", "no", "0")
+
         part = max(_as_int(args.get("part"), "part", 1), 1)
         tree = Tree(self.index, self.filters)
         section = tree.section(plain_ref(path.strip()))
@@ -561,15 +589,18 @@ class RetrievalSession:
             return ToolResult(
                 READ, f"{section.id} has no text of its own. Use include_subsections or outline."
             )
+
         pages = _paginate(lines, self.max_read_tokens, self.index.count_tokens)
         if part > len(pages):
             raise ToolError(f"{section.id} has only {len(pages)} part(s).")
+
         page = pages[part - 1]
         content = render_document(section, "\n".join(line for line, _ in page), part, len(pages))
         received = {owner for line, owner in page if owner is not None and line.strip()}
         self._returned |= tree.with_parents(section.document, received)
         if part < len(pages):
             content += f"\nPart {part} of {len(pages)}. Call read with part={part + 1} to continue."
+
         return ToolResult(READ, content)
 
 
@@ -632,11 +663,14 @@ def _more_documents(
     more = f"... {len(documents) - shown} more documents"
     if not folders:
         return f"{more}. Pass a folder or document as path to see them."
+
     names = [f"{name} ({count})" for name, count in folders.items()][:_MAX_FOLDERS]
     while len(names) > 1 and count_tokens(", ".join(names)) > max_tokens:
         names.pop()
+
     if len(names) < len(folders):
         names.append(f"{len(folders) - len(names)} more folders")
+
     more = f"{more}, in: {', '.join(names)}"
     outside = len(documents) - shown - folders.total()
     if outside:
@@ -644,6 +678,7 @@ def _more_documents(
             f"{more}, and {outside} outside these folders. "
             "Pass a folder as path or use a lower depth to see more."
         )
+
     return f"{more}. Pass a folder as path to see them."
 
 
@@ -652,6 +687,7 @@ def _parse_arguments(arguments: str | Mapping[str, Any] | None) -> dict[str, Any
         return {}
     if isinstance(arguments, Mapping):
         return dict(arguments)
+
     if isinstance(arguments, str):
         try:
             parsed = json.loads(arguments)
@@ -661,6 +697,7 @@ def _parse_arguments(arguments: str | Mapping[str, Any] | None) -> dict[str, Any
             ) from None
         if isinstance(parsed, dict):
             return parsed
+
     raise ToolError("Arguments must be a JSON object.")
 
 
@@ -681,11 +718,13 @@ def _readings(value: str) -> list[Any]:
     Models send text, but ``version: 2`` in frontmatter is a number."""
     if value.lower() in ("true", "false"):
         return [value, value.lower() == "true"]
+
     for number in (int, float):
         try:
             return [value, number(value)]
         except ValueError:
             continue
+
     return [value]
 
 
@@ -699,6 +738,8 @@ def _paginate(lines: Sequence[Line], budget: int, count: TokenCounter) -> list[l
                 pages.append(current)
                 current = []
             current.append((piece, owner))
+
     if current:
         pages.append(current)
+
     return pages

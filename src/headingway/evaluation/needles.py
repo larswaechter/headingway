@@ -179,6 +179,7 @@ def synthetic_haystack(files: int, *, seed: int = 0) -> list[Document]:
     """Generate plausible but meaningless markdown documents with headings down to level 4."""
     if files < 1:
         raise ValueError("files must be at least 1")
+
     rng = random.Random(seed)
     documents = []
     for i in range(files):
@@ -191,7 +192,9 @@ def synthetic_haystack(files: int, *, seed: int = 0) -> list[Document]:
                 lines += [f"### {h3} details", "", _paragraph(rng), ""]
                 if j == 0:
                     lines += ["#### Notes", "", _paragraph(rng), ""]
+
         documents.append(Document(f"{folder}/{topic.lower()}-{i}.md", "\n".join(lines)))
+
     return documents
 
 
@@ -218,6 +221,7 @@ def plant_needles(
             for position in positions:
                 if position not in POSITIONS:
                     raise ValueError(f"position must be one of {POSITIONS}")
+
                 template = _FACTS[n % len(_FACTS)]
                 filled = values.fill(template)
                 needle = planter.plant(filled["fact"], depth, position, rng)
@@ -232,7 +236,9 @@ def plant_needles(
                             labels={**labels, "wording": wording, "type": "needle"},
                         )
                     )
+
                 n += 1
+
     return NeedleSet(planter.documents(), tuple(needles), tuple(cases))
 
 
@@ -244,6 +250,7 @@ def plant_chains(documents: Sequence[Document], count: int, *, seed: int = 0) ->
     """
     if len({d.name for d in documents}) < 2:
         raise ValueError("Chains need at least two documents")
+
     rng = random.Random(seed)
     planter = _Planter(documents)
     values = _Values(rng)
@@ -263,6 +270,7 @@ def plant_chains(documents: Sequence[Document], count: int, *, seed: int = 0) ->
                 labels={"type": "chain"},
             )
         )
+
     return NeedleSet(planter.documents(), tuple(needles), tuple(cases))
 
 
@@ -287,6 +295,7 @@ class _Planter:
         ]
         if not candidates:
             raise ValueError(f"No document has a heading at level {depth}")
+
         name = rng.choice(candidates)
         at_depth = [s for s in self._sections[name] if s.level == depth]
         section: Section = at_depth[{"start": 0, "middle": len(at_depth) // 2, "end": -1}[position]]
@@ -304,6 +313,7 @@ class _Planter:
             for line, fact in sorted(inserts, key=lambda item: item[0], reverse=True):
                 lines[line:line] = ["", fact]
             result.append(Document(name, "\n".join(lines), document.metadata))
+
         return tuple(result)
 
 

@@ -63,10 +63,12 @@ class MarkdownChunker:
             raise ValueError("chunk_size must be at least 1")
         if not 0 <= chunk_overlap < chunk_size:
             raise ValueError("chunk_overlap must be at least 0 and smaller than chunk_size")
+
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self.include_headings = include_headings
         self.count_tokens = count_tokens
+
         # Only block structure is needed; inline markup is parsed for headings alone.
         self._parser = MarkdownIt("commonmark").enable("table").disable("inline")
         self._inline_parser = MarkdownIt("commonmark")
@@ -92,6 +94,7 @@ class MarkdownChunker:
         chunks: list[Chunk] = []
         for builder, section in zip(builders, sections, strict=True):
             chunks.extend(self._chunk_section(document, section, builder.blocks, lines))
+
         return ChunkResult(document, sections, tuple(chunks))
 
     # Parsing
@@ -102,11 +105,14 @@ class MarkdownChunker:
         for i, token in enumerate(tokens):
             if token.level != 0 or token.map is None or token.nesting < 0:
                 continue
+
             start, end = token.map[0] + body_start, token.map[1] + body_start
             while end > start and not lines[end - 1].strip():
                 end -= 1
+
             if end <= start:  # only characters Python counts as whitespace, e.g. \x1f
                 continue
+
             kind = token.type.removesuffix("_open")
             block = _Block(kind, start, end, token.markup)
             if kind == "heading":
@@ -116,7 +122,9 @@ class MarkdownChunker:
                 if match := _HEADING_ID.search(content):
                     content, block.anchor = content[: match.start()], match.group(1)
                 block.title = _inline_text(self._inline_parser.parseInline(content)[0])
+
             blocks.append(block)
+
         return blocks
 
     # Chunking
@@ -126,9 +134,11 @@ class MarkdownChunker:
     ) -> list[Chunk]:
         if not blocks:
             return []
+
         prefix = ""
         if self.include_headings:
             prefix = heading_text(section.heading_path, document.name) + HEADING_SEPARATOR
+
         budget = max(self.chunk_size - self.count_tokens(prefix), max(1, self.chunk_size // 4))
 
         units = [
@@ -145,6 +155,7 @@ class MarkdownChunker:
                 current = [*self._overlap(current, unit, budget), unit]
             else:
                 current.append(unit)
+
         if current:
             groups.append(current)
 
@@ -164,6 +175,7 @@ class MarkdownChunker:
                     metadata=dict(document.metadata),
                 )
             )
+
         return chunks
 
     def _overlap(self, previous: list[_Unit], next_unit: _Unit, budget: int) -> list[_Unit]:
@@ -171,6 +183,7 @@ class MarkdownChunker:
         carry: list[_Unit] = []
         if self.chunk_overlap == 0:
             return carry
+
         for unit in reversed(previous[1:]):
             candidate = [unit, *carry]
             if self.count_tokens(_join_units(candidate)) > self.chunk_overlap:
@@ -178,6 +191,7 @@ class MarkdownChunker:
             if self.count_tokens(_join_units([*candidate, next_unit])) > budget:
                 break
             carry = candidate
+
         return carry
 
     def _units(self, block: _Block, lines: list[str], budget: int) -> list[_Unit]:
@@ -186,11 +200,13 @@ class MarkdownChunker:
         text = "\n".join(block_lines)
         if self.count_tokens(text) <= budget:
             return [_Unit(text, block.start + 1, block.end)]
+
         numbered = [(line, block.start + 1 + i) for i, line in enumerate(block_lines)]
         if block.kind == "table" and len(block_lines) >= 3:
             header = block_lines[:2]
             if self._fits_repeated(header, budget):
                 return self._group(numbered[2:], budget, lambda rows: [*header, *rows])
+
         if block.kind == "fence" and len(block_lines) >= 2:
             opening, closing = block_lines[0], block_lines[-1]
             if _is_closing_fence(closing, block.markup):
@@ -199,6 +215,7 @@ class MarkdownChunker:
                 closing, inner = block.markup, numbered[1:]
             if self._fits_repeated([opening, closing], budget):
                 return self._group(inner, budget, lambda rows: [opening, *rows, closing])
+
         # Plain lines; also tables and code blocks whose repeated lines would not fit.
         return self._group(numbered, budget, lambda rows: list(rows))
 
@@ -229,13 +246,16 @@ class MarkdownChunker:
             if self.count_tokens(render([*(t for t, _ in current), line])) <= budget:
                 current.append((line, number))
                 continue
+
             flush()
             if self.count_tokens(render([line])) <= budget:
                 current.append((line, number))
                 continue
+
             room = budget - self.count_tokens(render([""]))
             for piece in split_long(line, room, self.count_tokens):
                 units.append(_Unit(render([piece]), number, number))
+
         flush()
         return units
 
@@ -301,14 +321,17 @@ def _build_sections(
     sections = [root]
     stack = [root]
     used: set[str] = set()
+
     # Generated anchors avoid the authors' ids, also those further down.
     reserved = {block.anchor for block in blocks if block.anchor}
     for block in blocks:
         if block.kind != "heading":
             stack[-1].blocks.append(block)
             continue
+
         while stack[-1].level >= block.level:
             stack.pop()
+
         parent = stack[-1]
         section = _SectionBuilder(
             id=f"{document.name}#{_unique_anchor(block, used, reserved)}",
@@ -326,11 +349,13 @@ def _build_sections(
     last_line = len(lines)
     while last_line > body_start and not lines[last_line - 1].strip():
         last_line -= 1
+
     for current, following in zip(sections, sections[1:], strict=False):
         end = following.start_line - 1
         while end >= current.start_line and not lines[end - 1].strip():
             end -= 1
         current.end_line = end
+
     sections[-1].end_line = last_line
     return sections
 

@@ -55,10 +55,12 @@ class Filter:
     def __init__(self, spec: FilterSpec | None = None) -> None:
         if spec is not None and not isinstance(spec, Mapping):
             raise TypeError(f"A filter must be a dictionary, not {type(spec).__name__}")
+
         self.spec: tuple[FilterSpec, ...] = (dict(spec),) if spec else ()
         self._checks: list[tuple[str, _Check]] = []
         if spec is None:
             return
+
         for field, condition in spec.items():
             if not isinstance(field, str) or not field:
                 raise ValueError(f"Filter field names must be non-empty strings, got {field!r}")
@@ -110,8 +112,10 @@ def _compile(field: str, condition: Any) -> list[_Check]:
                 f"Filter for {field!r} is a list. Use {{'any': [...]}} or {{'all': [...]}}."
             )
         return [_eq(condition, ci)]
+
     if not condition:
         raise ValueError(f"Empty condition for filter field {field!r}")
+
     checks = []
     for op, value in condition.items():
         if op not in OPERATORS:
@@ -120,25 +124,30 @@ def _compile(field: str, condition: Any) -> list[_Check]:
                 f"Use one of: {', '.join(OPERATORS)}."
             )
         checks.append(_operator(field, op, value, ci))
+
     return checks
 
 
 def _operator(field: str, op: str, value: Any, ci: bool) -> _Check:
     if op == "eq":
         return _eq(value, ci)
+
     if op in ("any", "all"):
         values = _as_list(field, op, value)
         if op == "any":
             return lambda v: v is not _MISSING and any(_contains(v, e, ci) for e in values)
         return lambda v: v is not _MISSING and all(_contains(v, e, ci) for e in values)
+
     if op == "not":
         values = list(value) if isinstance(value, (list, tuple, set)) else [value]
         return lambda v: v is _MISSING or not any(_contains(v, e, ci) for e in values)
+
     if op in ("gt", "gte", "lt", "lte", "after", "before"):
         if isinstance(value, bool) or not isinstance(value, (int, float, str, dt.date)):
             raise ValueError(f"{op!r} for {field!r} needs a number, date or string")
         compare = _COMPARISONS[op]
         return lambda v: v is not _MISSING and any(compare(x, value) for x in _elements(v))
+
     if op == "glob":
         if not isinstance(value, str):
             raise ValueError(f"'glob' for {field!r} needs a string pattern")
@@ -147,9 +156,11 @@ def _operator(field: str, op: str, value: Any, ci: bool) -> _Check:
             v is not _MISSING
             and any(isinstance(x, str) and pattern.match(x) is not None for x in _elements(v))
         )
+
     # exists
     if not isinstance(value, bool):
         raise ValueError(f"'exists' for {field!r} needs true or false")
+
     return lambda v: (v is not _MISSING and v is not None) == value
 
 
@@ -187,6 +198,7 @@ def _comparable(a: Any, b: Any) -> tuple[Any, Any] | None:
         return (a, b) if isinstance(a, bool) and isinstance(b, bool) else None
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
         return a, b
+
     if isinstance(a, dt.date) or isinstance(b, dt.date):
         a, b = _to_date(a), _to_date(b)
         if a is None or b is None:
@@ -197,8 +209,10 @@ def _comparable(a: Any, b: Any) -> tuple[Any, Any] | None:
         if isinstance(a, dt.datetime) and (a.tzinfo is None) != (b.tzinfo is None):
             return None
         return a, b
+
     if isinstance(a, str) and isinstance(b, str):
         return a, b
+
     return None
 
 

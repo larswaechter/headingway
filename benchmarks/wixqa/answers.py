@@ -100,6 +100,7 @@ def agent(
         if not calls:
             answer = response.output_text
             break
+
         items += response.output
         for call in calls:
             content = session.execute(call.name, call.arguments).content
@@ -108,6 +109,7 @@ def agent(
             items.append(
                 {"type": "function_call_output", "call_id": call.call_id, "output": content}
             )
+
     return {"answer": answer, "seen": seen, "searches": session.searches, "calls": step}
 
 
@@ -138,6 +140,7 @@ def run(client: OpenAI, args: argparse.Namespace, index: Index, question: dict, 
     else:
         options = {"limit": 20, "max_tokens": 12_000} if way == "rag-large" else {}
         result = rag(client, args.model, index, question["question"], usage, **options)
+
     seconds = time.perf_counter() - start
     cited = {
         name for group in CITATION.findall(result["answer"]) for name in DOCUMENT.findall(group)
@@ -190,17 +193,21 @@ def summarize(rows: list[dict]) -> str:
             )
             + f"{median(r['seconds'] for r in group):>10.1f}"
         )
+
     correct: dict[str, dict[str, bool]] = {}
     for row in rows:
         correct.setdefault(row["way"], {})[row["id"]] = row["verdict"] == "correct"
+
     for a, b in combinations(reversed(correct), 2):
         differences = [correct[a][i] - correct[b][i] for i in correct[a]]
         low, high = interval(differences)
         lines.append(f"correct, {a} minus {b}: {mean(differences):+.2f} [{low:+.2f}, {high:+.2f}]")
+
     total = Counter()
     for row in rows:
         total.update(row["usage"])
         total.update({f"judge {k}": v for k, v in row["judge_usage"].items()})
+
     lines.append("tokens in total: " + ", ".join(f"{k} {v:,}" for k, v in total.items()))
     return "\n".join(lines)
 
@@ -236,6 +243,7 @@ def main() -> None:
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text("")
+
     rows = []
     with ThreadPoolExecutor(args.workers) as pool:
         jobs = [(q, way) for q in questions for way in args.ways]
@@ -249,6 +257,7 @@ def main() -> None:
             if args.output:
                 with args.output.open("a", encoding="utf-8") as file:
                     file.write(json.dumps(row, ensure_ascii=False) + "\n")
+
     print("\n" + summarize(rows))
 
 

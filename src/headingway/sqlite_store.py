@@ -74,6 +74,7 @@ class SQLiteStore(MemoryStore):
         self.path = Path(path)
         if self.path.parent and not self.path.parent.exists():
             raise FileNotFoundError(f"Folder for the index file does not exist: {self.path.parent}")
+
         self._db = sqlite3.connect(self.path, check_same_thread=False)
         super().__init__()
         try:
@@ -83,6 +84,7 @@ class SQLiteStore(MemoryStore):
         except BaseException:
             self._db.close()
             raise
+
         row = self._db.execute("SELECT COALESCE(MAX(position), 0) FROM documents").fetchone()
         self._next_position: int = row[0]
 
@@ -105,12 +107,14 @@ class SQLiteStore(MemoryStore):
             raise
         except sqlite3.DatabaseError as exc:
             raise refused from exc
+
         if tables:
             version = self._stored_version(tables)
             if version is None:
                 raise refused
             if version == json.dumps(SCHEMA_VERSION):
                 return
+
         # One transaction, so a crash cannot leave a file without its schema version.
         drops = "".join(f"DROP TABLE IF EXISTS {table};\n" for table in _TABLES)
         self._db.executescript(
@@ -144,6 +148,7 @@ class SQLiteStore(MemoryStore):
                     end_line=row[8],
                 )
             )
+
         chunks: dict[str, list[tuple[Chunk, array[float] | None]]] = {}
         for row in self._db.execute("SELECT * FROM chunks ORDER BY document, position"):
             chunk = Chunk(
@@ -159,22 +164,27 @@ class SQLiteStore(MemoryStore):
             )
             vector = array("f", row[10]) if row[10] is not None else None
             chunks.setdefault(row[1], []).append((chunk, vector))
+
         for name, text, metadata, content_hash in self._db.execute(
             "SELECT name, text, metadata, content_hash FROM documents ORDER BY position"
         ):
             document = Document(name, text, _load_json(metadata))
             if document.content_hash != content_hash:  # metadata that JSON cannot keep exactly
                 object.__setattr__(document, "content_hash", content_hash)
+
             pairs = chunks.get(name, [])
             vectors = [v for _, v in pairs]
             result = ChunkResult(
                 document, tuple(sections.get(name, [])), tuple(c for c, _ in pairs)
             )
             has_vectors = bool(vectors) and all(v is not None for v in vectors)
+
             # As stored: normalizing again could change the last digit.
             self._insert(result, vectors if has_vectors else None)
+
         for key, value in self._db.execute("SELECT key, value FROM meta WHERE key != 'schema'"):
             super().set_meta(key, _load_json(value))
+
         super().commit()
 
     # Writing

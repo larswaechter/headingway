@@ -179,6 +179,7 @@ def test_no_short_line_is_lost(text, chunker):
             continue  # headings live in the prefix; setext underlines follow them
         if stripped in {"===", "---", "-", "***", "```", "~~~", "````"}:
             continue
+
         section = max(
             (s for s in result.sections if s.start_line <= number),
             key=lambda s: (s.start_line, s.position),
@@ -190,6 +191,7 @@ def test_no_short_line_is_lost(text, chunker):
         )
         if estimate_tokens(line) > budget // 2 - 10:
             continue  # may be split; repeated table headers and fences take room too
+
         assert stripped in body, (number, line)
 
 

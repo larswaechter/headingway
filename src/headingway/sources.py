@@ -50,12 +50,14 @@ class FolderSource:
     ) -> None:
         if isinstance(include, str) or isinstance(exclude, str):
             raise TypeError("include and exclude must be sequences of patterns, not strings")
+
         self.path = Path(path)
         self.include = tuple(include)
         self.exclude = tuple(exclude)
         self.prefix = prefix.strip("/") if prefix else None
         self._include = [glob_to_regex(p) for p in self.include]
         self._exclude = [glob_to_regex(p) for p in self.exclude]
+
         # Patterns ending in "/**" exclude whole folders, which can be skipped entirely.
         self._exclude_dirs = [glob_to_regex(p[:-3]) for p in self.exclude if p.endswith("/**")]
 
@@ -65,6 +67,7 @@ class FolderSource:
         root = self.path.resolve()
         if not root.is_dir():
             raise NotADirectoryError(f"Not a folder: {self.path}")
+
         unreadable: list[SkippedDocument] = []
 
         def on_error(exc: OSError) -> None:
@@ -85,10 +88,12 @@ class FolderSource:
                 if folder.is_symlink() and not folder.resolve().is_relative_to(root):
                     name = self._name(_join(rel_dir, dirname))
                     yield SkippedDocument(valid_unicode(name), "linked folder, not followed")
+
             for filename in sorted(filenames):
                 rel = _join(rel_dir, filename)
                 if not self._is_included(rel):
                     continue
+
                 name = self._name(rel)
                 file = here / filename
                 try:
@@ -96,11 +101,13 @@ class FolderSource:
                 except OSError:
                     yield SkippedDocument(name, "broken link")
                     continue
+
                 if not real.is_relative_to(root):
                     yield SkippedDocument(name, "link points outside the folder")
                     continue
                 if real.is_file():
                     yield _read_file(real, name)
+
         yield from unreadable
 
     def _name(self, rel: str) -> str:
@@ -141,10 +148,12 @@ class FileSource:
         files = list(dict.fromkeys(p.resolve() for p in self.paths))
         if not files:
             return
+
         if self.root is not None:
             base = self.root.resolve()
         else:
             base = Path(os.path.commonpath([f.parent for f in files]))
+
         for file in files:
             if not file.is_relative_to(base):
                 yield SkippedDocument(file.as_posix(), f"outside the root folder {base}")
@@ -178,6 +187,7 @@ class TextSource:
             items = [(name, text, {}) for name, text in documents.items()]
         else:
             items = [(d.name, d.text, d.metadata) for d in documents]
+
         self._documents: list[Document] = []
         seen: set[str] = set()
         for name, text, own in items:
@@ -185,6 +195,7 @@ class TextSource:
                 raise ValueError(f"Duplicate document name: {name!r}")
             seen.add(name)
             self._documents.append(_make_document(name, text, {**own, **extra.get(name, {})}))
+
         unknown = set(extra) - seen
         if unknown:
             raise ValueError(f"Metadata for unknown documents: {sorted(unknown)}")
@@ -200,14 +211,17 @@ class TextSource:
 def _read_file(path: Path, name: str) -> Document | SkippedDocument:
     if name != valid_unicode(name):  # possible on Linux
         return SkippedDocument(valid_unicode(name), "file name is not valid UTF-8")
+
     try:
         raw = path.read_bytes()
     except OSError as exc:
         return SkippedDocument(name, f"could not read file: {exc.strerror or exc}")
+
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         return SkippedDocument(name, "not valid UTF-8")
+
     return _make_document(name, text, {})
 
 

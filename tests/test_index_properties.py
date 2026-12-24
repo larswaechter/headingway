@@ -65,6 +65,7 @@ def test_index_file_matches_memory(first, second, queries):
             index.refresh()
             source.docs = dict(second)
             index.refresh()
+
         with Index(source, index_path=path) as reopened:
             report = reopened.refresh()
             assert not report.added and not report.changed and not report.removed

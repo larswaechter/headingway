@@ -108,6 +108,7 @@ def search_context(
         raise ValueError("max_tokens must be at least 1")
     if history_limit < 0:
         raise ValueError("history_limit must be at least 0")
+
     query = context_query(question, history, history_limit)
     started, clock = time.time(), time.perf_counter()
 
@@ -127,9 +128,11 @@ def search_context(
         # People also quote what the docs word differently, so do not insist on it.
         query = query.replace('"', "")
         results = search(query, question.replace('"', ""))
+
     found = len(results)
     if min_score is not None:
         results = [r for r in results if r.score >= min_score]
+
     below_min_score = found - len(results)
 
     header, no_results, did_not_fit = CONTEXT_HEADER, NO_RESULTS, DID_NOT_FIT
@@ -138,6 +141,7 @@ def search_context(
             text.format(next_step=next_step)
             for text in (SESSION_HEADER, SESSION_NO_RESULTS, SESSION_DID_NOT_FIT)
         )
+
     used = index.count_tokens(header)
     kept: list[SearchResult] = []
     blocks: list[str] = []
@@ -162,6 +166,7 @@ def search_context(
         text, used = did_not_fit, index.count_tokens(did_not_fit)
     else:
         text, used = no_results, index.count_tokens(no_results)
+
     context = Context(
         text=text,
         query=query,
@@ -172,6 +177,7 @@ def search_context(
     step = context_step(index, context, started, time.perf_counter() - clock)
     if below_min_score:
         step.details["below_min_score"] = below_min_score
+
     return context, step
 
 
@@ -213,9 +219,11 @@ def _user_text(message: Message) -> str:
         return message.strip()
     if message.get("role") != "user":
         return ""
+
     content = message.get("content")
     if isinstance(content, str):
         return content.strip()
+
     if isinstance(content, Sequence):  # content blocks (Anthropic, OpenAI)
         parts = [
             block.get("text", "")
@@ -223,4 +231,5 @@ def _user_text(message: Message) -> str:
             if isinstance(block, Mapping) and block.get("type") in ("text", "input_text")
         ]
         return " ".join(p.strip() for p in parts if p.strip())
+
     return ""

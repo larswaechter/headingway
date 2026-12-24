@@ -108,10 +108,12 @@ class OpenAICompatibleEmbedder:
             raise ValueError("batch_size must be at least 1")
         if max_retries < 0:
             raise ValueError("max_retries must be at least 0")
+
         self.model = model
         self.base_url = base_url.rstrip("/")
         if api_key is None and _is_openai(self.base_url):
             api_key = os.environ.get("OPENAI_API_KEY")
+
         self.api_key = api_key
         self.query_prefix = query_prefix
         self.document_prefix = document_prefix
@@ -158,6 +160,7 @@ class OpenAICompatibleEmbedder:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
+
         request = urllib.request.Request(
             f"{self.base_url}/embeddings", data=body, headers=headers, method="POST"
         )
@@ -182,6 +185,7 @@ class OpenAICompatibleEmbedder:
             raise EmbeddingError(f"{self.base_url} did not answer within {timeout}s") from exc
         except (http.client.HTTPException, ConnectionError) as exc:
             raise _TemporaryError(f"{self.base_url} closed the connection ({exc!r})") from exc
+
         try:
             items = json.loads(raw)["data"]
             # Gemini leaves out the index of the first item, because it is 0.
@@ -189,10 +193,12 @@ class OpenAICompatibleEmbedder:
             vectors = [by_index[position] for position in range(len(items))]
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
             raise EmbeddingError(f"Unexpected response from {self.base_url}") from exc
+
         if len(vectors) != len(texts):
             raise EmbeddingError(
                 f"{self.base_url} returned {len(vectors)} vectors for {len(texts)} texts"
             )
+
         return vectors
 
     def __repr__(self) -> str:
@@ -245,6 +251,7 @@ class SentenceTransformerEmbedder:
                 "SentenceTransformerEmbedder needs sentence-transformers: "
                 'pip install "headingway[local]"'
             ) from exc
+
         e5 = "e5" in model.lower()
         self.model_name = model
         self.query_prefix = query_prefix if query_prefix is not None else ("query: " if e5 else "")

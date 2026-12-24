@@ -128,6 +128,7 @@ class MemoryStore:
         self._chunk_terms: dict[str, tuple[str, ...]] = {}  # to find postings on removal
         self._postings: dict[str, dict[str, int]] = defaultdict(dict)
         self._total_length = 0
+
         # Normalized, 4 bytes per number. With numpy, rows of the matrix once it is built.
         self._vectors: dict[str, Any] = {}
         self._matrix: Any = None
@@ -158,6 +159,7 @@ class MemoryStore:
             for chunk, vector in zip(result.chunks, vectors, strict=True):
                 self._vectors[chunk.id] = vector
             self._matrix = None
+
         for position, chunk in enumerate(result.chunks):
             counts = Counter(tokenize(chunk.text))
             self._chunks[chunk.id] = chunk
@@ -179,6 +181,7 @@ class MemoryStore:
             return
         if any(chunk.id in self._vectors for chunk in result.chunks):
             self._matrix = None
+
         for chunk in result.chunks:
             self._vectors.pop(chunk.id, None)
             del self._chunks[chunk.id], self._order[chunk.id]
@@ -209,6 +212,7 @@ class MemoryStore:
         total = len(self._chunks)
         if not total or not query.terms or limit < 1:
             return []
+
         average = self._total_length / total or 1.0
         scores: dict[str, float] = defaultdict(float)
         for term in sorted(set(query.terms)):  # fixed order: float sums stay identical
@@ -230,6 +234,7 @@ class MemoryStore:
             hits.append((chunk, score))
             if len(hits) == limit:
                 break
+
         return hits
 
     def keyword_score_scale(self, query: Query) -> float:
@@ -247,6 +252,7 @@ class MemoryStore:
     ) -> list[tuple[Chunk, float]]:
         if not self._vectors or limit < 1:
             return []
+
         query = normalize(vector)
         dimensions = len(next(iter(self._vectors.values())))
         if len(query) != dimensions:
@@ -254,6 +260,7 @@ class MemoryStore:
                 f"Query vector has {len(query)} dimensions, the index has {dimensions}. "
                 "Was the embedder changed without a refresh?"
             )
+
         if _np is not None:
             if self._matrix is None:
                 self._matrix_ids = sorted(self._vectors, key=self._order.__getitem__)
@@ -262,6 +269,7 @@ class MemoryStore:
                     self._matrix[row] = self._vectors[chunk_id]
                 # Rows are views of the matrix, so the vectors are not kept twice.
                 self._vectors = dict(zip(self._matrix_ids, self._matrix, strict=True))
+
             scores = self._matrix @ _np.asarray(query, dtype=_np.float32)
             order = _np.argsort(-scores, kind="stable")
             ranked = ((self._matrix_ids[i], float(scores[i])) for i in order)
@@ -272,6 +280,7 @@ class MemoryStore:
             ]
             pairs.sort(key=lambda item: (-item[1], self._order[item[0]]))
             ranked = iter(pairs)
+
         hits: list[tuple[Chunk, float]] = []
         for chunk_id, score in ranked:
             chunk = self._chunks[chunk_id]
@@ -280,6 +289,7 @@ class MemoryStore:
             hits.append((chunk, score))
             if len(hits) == limit:
                 break
+
         return hits
 
     def size_bytes(self) -> int | None:
