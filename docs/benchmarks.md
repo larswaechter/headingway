@@ -24,16 +24,14 @@ Recall@5 / MRR with `bge-m3` through Ollama; a single number is recall@5:
 | Kalvesta, paraphrased (24) | 0.54 | **0.96** | 0.88 |
 | Kalvesta, other language (9) | 0.11 | **1.00** | 0.89 |
 | Kalvesta, exact codes (7) | **1.00 / 1.00** | 1.00 / 0.83 | 1.00 / 0.93 |
-| FastAPI, 268 questions | **0.90** / 0.73 | 0.78 / 0.64 | **0.90 / 0.77** |
-| FastAPI, in their own words (125) | **0.82** / 0.63 | 0.69 / 0.53 | 0.81 / **0.65** |
-| The Turing Way, 262 questions | 0.87 / 0.70 | 0.88 / 0.73 | **0.94 / 0.82** |
-| The Turing Way, in their own words (114) | 0.80 / 0.58 | 0.86 / 0.70 | **0.92 / 0.75** |
+| FastAPI, 268 questions | **0.90** / 0.73 | 0.78 / 0.64 | 0.88 / **0.76** |
+| FastAPI, in their own words (125) | **0.82** / 0.63 | 0.69 / 0.53 | **0.82 / 0.68** |
+| The Turing Way, 262 questions | 0.87 / 0.70 | 0.88 / 0.73 | **0.95 / 0.82** |
+| The Turing Way, in their own words (114) | 0.80 / 0.58 | 0.86 / 0.70 | **0.91 / 0.76** |
 
-*Keyword search and all of Kalvesta measured on December 24, 2026, at [`5205e0a`](https://github.com/larswaechter/headingway/commit/5205e0a7f6fe3b3dfb3c426ccfa8e3d8fccafffc). Vector and hybrid search on FastAPI and The Turing Way measured on December 22, 2026, at [`a54d4cc`](https://github.com/larswaechter/headingway/commit/a54d4cc208204d389d2933158b27694a2b153edf).*
+*Measured on December 24 and 25, 2026, at [`5205e0a`](https://github.com/larswaechter/headingway/commit/5205e0a7f6fe3b3dfb3c426ccfa8e3d8fccafffc).*
 
-Between these commits, keyword search learned to match singular and plural and to ignore filler words. Hybrid search uses it too, so its older results can still move a little; vector search is not affected.
-
-Hybrid is the default: it finds the most on The Turing Way, ranks best there and on FastAPI, and keeps exact matches that vector search alone can miss. On [real support questions](#real-support-questions), it was within chance of vector search with two embedders, and vector search ranked better with the third.
+Hybrid is the default: it is clearly the best on The Turing Way. On FastAPI, it finds far more than vector search and is level with keyword search, within chance. It also keeps exact matches that vector search alone can miss. On [real support questions](#real-support-questions), it was within chance of vector search with two embedders, and vector search ranked better with the third.
 
 ### Real support questions
 
@@ -67,12 +65,12 @@ Recall@5 / MRR with hybrid search, on all questions of each set:
 | Questions | `bge-m3` (local) | `text-embedding-3-small` | `text-embedding-3-large` |
 |---|:---:|:---:|:---:|
 | Kalvesta (91) | 0.95 / 0.87 | 0.98 / 0.88 | **0.99 / 0.90** |
-| FastAPI (268) | 0.90 / 0.77 | 0.92 / 0.81 | **0.95 / 0.84** |
-| FastAPI, in their own words (125) | 0.81 / 0.65 | 0.90 / 0.78 | **0.93 / 0.81** |
-| The Turing Way (262) | 0.94 / 0.82 | 0.93 / 0.82 | **0.95 / 0.83** |
-| The Turing Way, in their own words (114) | 0.92 / 0.75 | 0.92 / 0.78 | **0.94 / 0.79** |
+| FastAPI (268) | 0.88 / 0.76 | 0.92 / 0.81 | **0.95 / 0.84** |
+| FastAPI, in their own words (125) | 0.82 / 0.68 | 0.90 / 0.78 | **0.93 / 0.81** |
+| The Turing Way (262) | **0.95** / 0.82 | 0.93 / 0.82 | **0.95 / 0.83** |
+| The Turing Way, in their own words (114) | 0.91 / 0.76 | 0.92 / 0.78 | **0.94 / 0.79** |
 
-*OpenAI's models and all of Kalvesta measured on December 24, 2026, at [`5205e0a`](https://github.com/larswaechter/headingway/commit/5205e0a7f6fe3b3dfb3c426ccfa8e3d8fccafffc). `bge-m3` on FastAPI and The Turing Way measured on December 22, 2026, at [`a54d4cc`](https://github.com/larswaechter/headingway/commit/a54d4cc208204d389d2933158b27694a2b153edf), before keyword search changed.*
+*Measured on December 24 and 25, 2026, at [`5205e0a`](https://github.com/larswaechter/headingway/commit/5205e0a7f6fe3b3dfb3c426ccfa8e3d8fccafffc).*
 
 Embedding all three test sets (about 1.3 million tokens) cost about $0.03 with `text-embedding-3-small` and $0.17 with `-large` (December 2026 prices). See [Choose an embedding model](guides/search.md#choose-an-embedding-model).
 
@@ -82,22 +80,22 @@ With `bge-m3` as the embedder and `BAAI/bge-reranker-v2-m3` reranking the top 20
 
 | Held-back questions | Hybrid | Hybrid + reranker |
 |---|:---:|:---:|
-| Kalvesta (26) | 0.94 / 0.89 | **1.00 / 0.93** |
-| FastAPI (91) | 0.90 / 0.77 | **0.91 / 0.82** |
-| FastAPI, in their own words (43) | 0.86 / 0.68 | 0.86 / **0.77** |
-| The Turing Way (87) | 0.94 / 0.82 | **0.98 / 0.91** |
-| The Turing Way, in their own words (34) | 0.94 / 0.73 | **0.97 / 0.93** |
+| Kalvesta (26) | 0.94 / 0.85 | **1.00 / 0.93** |
+| FastAPI (91) | 0.88 / 0.75 | **0.91 / 0.83** |
+| FastAPI, in their own words (43) | 0.81 / 0.68 | **0.86 / 0.79** |
+| The Turing Way (87) | 0.94 / 0.81 | **0.99 / 0.92** |
+| The Turing Way, in their own words (34) | 0.91 / 0.75 | **0.97 / 0.93** |
 
-*Measured on December 22, 2026, at [`a54d4cc`](https://github.com/larswaechter/headingway/commit/a54d4cc208204d389d2933158b27694a2b153edf).*
+*Measured on December 25, 2026, at [`5205e0a`](https://github.com/larswaechter/headingway/commit/5205e0a7f6fe3b3dfb3c426ccfa8e3d8fccafffc).*
 
 **On real support questions, the same reranker did not help.** Recall@5 / MRR on all 400 WixQA questions, with `text-embedding-3-large`, scored [by article](#real-support-questions):
 
 | Search | Without reranker | With reranker |
 |---|:---:|:---:|
-| Hybrid | 0.68 / **0.52** | 0.68 / 0.50 |
+| Hybrid | 0.68 / **0.53** | **0.69** / 0.50 |
 | Vector | 0.69 / **0.56** | 0.69 / 0.51 |
 
-*Measured on December 22, 2026, at [`fe2eaf1`](https://github.com/larswaechter/headingway/commit/fe2eaf1f008b15da48c55087e0be3b38f129971a).*
+*Hybrid search measured on December 25, 2026, at [`5205e0a`](https://github.com/larswaechter/headingway/commit/5205e0a7f6fe3b3dfb3c426ccfa8e3d8fccafffc); vector search, which has not changed since, on December 22, 2026, at [`fe2eaf1`](https://github.com/larswaechter/headingway/commit/fe2eaf1f008b15da48c55087e0be3b38f129971a).*
 
 Only the lower MRR with vector search is beyond chance. The embedder is stronger here than in the table above, so the questions are not the only difference. Measure a reranker on your own questions before you turn it on.
 

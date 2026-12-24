@@ -27,7 +27,7 @@ How much reranking helps depends on your docs, your questions and the model, so 
 
 | | Our own three test sets | 400 real support questions |
 |---|---|---|
-| `BAAI/bge-reranker-v2-m3`, local | recall@5 up by 0 to 0.06, MRR by 0.04 to 0.20 | No more right articles found, and ranked worse with vector search |
+| `BAAI/bge-reranker-v2-m3`, local | recall@5 up by 0.03 to 0.06, MRR by 0.08 to 0.18 | No more right articles found, and ranked worse with vector search |
 | `jev-1.16.0`, a hosted decision model | Sorting measured on one: recall@5 up from 0.95 to 0.99 | recall@5 up by 0.08, MRR by 0.15 (280 of the questions) |
 
 The real questions were searched with a stronger embedder than our own test sets. We have not tested newer or other hosted rerankers.

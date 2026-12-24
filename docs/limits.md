@@ -24,7 +24,7 @@ For a coding agent that works in its own folder, grep is often enough. headingwa
 
 - **Library or platform:** some tools are complete apps with their own chat, user accounts and servers. headingway is a Python library inside your backend, so you build the chat yourself.
 - **Headings or fixed sizes:** many tools cut text mainly by length. headingway never mixes two sections in one [chunk](how-it-works.md#chunks), and every result names its section.
-- **Who searches again:** in some tools, a language model rewrites the question or picks results inside the search. headingway's search uses none; your model searches again when it needs to.
+- **Search with or without a language model:** in some tools, each search calls a language model to rewrite the question or pick results. headingway's search doesn't. Your own model reads the results and can search again with other words.
 - **Embeddings or a graph:** graph tools have a language model read all your docs first. That suits questions about a whole collection, such as "What are the main themes?". headingway only needs embeddings, or nothing for keyword search, and is made for questions that a few sections answer.
 
 **Choose something else** if you want a ready-made chat app, index mostly PDFs, or often ask questions that need all documents at once, such as "What do customers complain about most?".

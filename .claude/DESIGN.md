@@ -173,6 +173,8 @@ Hybrid is best on FastAPI, The Turing Way and the larger needle set, and keeps e
 | `text-embedding-3-small` | +0.007 [-0.022, +0.040] | -0.010 [-0.038, +0.018] |
 | `text-embedding-3-large` | -0.010 [-0.045, +0.023] | -0.036 [-0.065, -0.008] |
 
+With the keyword search of 2026-12-24, the picture is the same: +0.004 [-0.034, +0.042], +0.032 [-0.003, +0.066] and -0.013 [-0.045, +0.018] recall; only the MRR of `text-embedding-3-large` is worse beyond chance (-0.029 [-0.057, -0.002]). On FastAPI with `bge-m3`, hybrid is now level with keyword search instead of ahead.
+
 So the docs suggest trying vector search with a strong embedder. A lower `keyword_weight` might suit those too, but it was not tuned on this set.
 
 ### Number of results and keyword weight
@@ -239,8 +241,10 @@ Hybrid search before and after, all questions, recall@5 / MRR:
 | The Turing Way (262) | `text-embedding-3-small` | 0.92 / 0.81 | 0.93 / 0.82 |
 | FastAPI (268) | `text-embedding-3-small` | 0.93 / 0.81 | 0.92 / 0.81 |
 | Kalvesta (91) | `text-embedding-3-small` | 0.98 / 0.86 | 0.98 / 0.88 |
+| The Turing Way (262) | `bge-m3` | 0.94 / 0.82 | 0.95 / 0.82 |
+| FastAPI (268) | `bge-m3` | 0.90 / 0.77 | 0.88 / 0.76 |
 
-No difference is beyond chance. Hybrid search uses it anyway, because one way to match words is simpler than two. With `fusion="rrf"`, WixQA gained 0.04 recall [+0.01, +0.07]. `keyword_weight` 0.3 stayed as good as 0.2 and 0.15 on the dev questions.
+No difference is beyond chance. The largest drop, FastAPI with `bge-m3`, is -0.015 recall [-0.041, +0.011]; there, hybrid is now level with keyword search (-0.015 [-0.052, +0.022]). Hybrid search uses it anyway, because one way to match words is simpler than two. With `fusion="rrf"`, WixQA gained 0.04 recall [+0.01, +0.07]. `keyword_weight` 0.3 stayed as good as 0.2 and 0.15 on the dev questions.
 
 **The needle test got worse for keyword search:** recall@5 0.58 → 0.54, with different wording 0.39 → 0.17. Those questions had been found through filler words ("in", "its") that are rare in the generated text, so this says little about real docs, where every set stayed level or gained.
 

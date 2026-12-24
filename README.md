@@ -188,8 +188,8 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 |                                         | Keyword |  Vector  |  Hybrid  |
 | --------------------------------------- | :-----: | :------: | :------: |
 | Kalvesta, 91 answerable questions       |  0.77   | **0.98** |   0.95   |
-| FastAPI docs, 268 generated questions   | **0.90** |  0.78   | **0.90** |
-| The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.94** |
+| FastAPI docs, 268 generated questions   | **0.90** |   0.78   |   0.88   |
+| The Turing Way, 262 generated questions |  0.87   |   0.88   | **0.95** |
 | WixQA, 400 customer support questions   |  0.48   |   0.57   | **0.58** |
 
 WixQA is scored by article instead of by the text that answers the question, so don't compare it with the others. The [benchmarks page](https://larswaechter.github.io/headingway/benchmarks/) has all results with their dates and commits.

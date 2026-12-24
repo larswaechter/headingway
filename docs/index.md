@@ -15,7 +15,7 @@ Building a chatbot, in-app help or an internal assistant on your own docs? Add h
 - **Answers you can trace:** every result comes with its source, and headingway spots citations to sources the model never received.
 - **Measured, not guessed:** `headingway eval` shows how often search finds the right section in your own docs.
 
-headingway is a library, not a framework: your app keeps the model, the prompt and the loop. headingway indexes the docs, provides the tools and runs the tool calls.
+headingway is a library, not a framework: your app keeps the model, the prompt and the loop. headingway indexes the docs, provides the tools and runs the tool calls. See [how it differs from other RAG tools](limits.md#how-does-headingway-differ-from-other-rag-tools).
 
 ## Quick start
 
@@ -106,8 +106,8 @@ How much of the text that answers a question is in the top 5 results (recall@5),
 | Questions | Keyword | Vector | Hybrid |
 |---|:---:|:---:|:---:|
 | Kalvesta, 91 hand-written questions | 0.77 | **0.98** | 0.95 |
-| FastAPI docs, 268 generated questions | **0.90** | 0.78 | **0.90** |
-| The Turing Way, 262 generated questions | 0.87 | 0.88 | **0.94** |
+| FastAPI docs, 268 generated questions | **0.90** | 0.78 | 0.88 |
+| The Turing Way, 262 generated questions | 0.87 | 0.88 | **0.95** |
 | WixQA, 400 customer support questions | 0.48 | 0.57 | **0.58** |
 
 WixQA is scored differently, by article, so don't compare it with the others. [Benchmarks](benchmarks.md) has all results with their dates and commits, and `headingway eval` [measures your own docs](guides/evaluation.md).

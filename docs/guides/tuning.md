@@ -69,14 +69,14 @@ Two settings on our [test sets](../benchmarks.md#test-sets), hybrid search with 
 
 | | Kalvesta (65) | FastAPI (177) | The Turing Way (175) |
 |---|:---:|:---:|:---:|
-| 5 results (default) | 0.95 | 0.89 | 0.94 |
-| 10 results | 0.97 | 0.93 | 0.97 |
-| 20 results | **0.98** | **0.97** | **0.98** |
-| `keyword_weight=0.1` | **0.97** | 0.85 | 0.91 |
-| `keyword_weight=0.3` (default) | 0.95 | 0.89 | **0.94** |
-| `keyword_weight=0.8` | 0.91 | **0.92** | 0.93 |
+| 5 results (default) | 0.95 | 0.88 | 0.95 |
+| 10 results | **0.98** | 0.95 | 0.97 |
+| 20 results | **0.98** | **0.97** | **0.99** |
+| `keyword_weight=0.1` | **0.97** | 0.86 | 0.92 |
+| `keyword_weight=0.3` (default) | 0.95 | 0.88 | **0.95** |
+| `keyword_weight=0.8` | 0.92 | **0.90** | 0.94 |
 
-*Measured on December 22, 2026, at [`013d030`](https://github.com/larswaechter/headingway/commit/013d0302a98b7be934b3d864ec3a0648e5eaa3f5), on the questions we use for tuning (`--split dev`).*
+*Measured on December 25, 2026, at [`5205e0a`](https://github.com/larswaechter/headingway/commit/5205e0a7f6fe3b3dfb3c426ccfa8e3d8fccafffc), on the questions we use for tuning (`--split dev`).*
 
 - **More results found more on every set.** Whether that leads to better answers is less clear: with up to 20 results, classic RAG answered [59% instead of 55%](../benchmarks.md#agentic-vs-classic-rag) of real support questions correctly, which can be chance. The model reads more tokens for it.
 - **The best `keyword_weight` differs between docs.** FastAPI gained from more weight on exact words, Kalvesta from less. A few hundredths can be chance.
