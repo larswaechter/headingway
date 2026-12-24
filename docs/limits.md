@@ -20,6 +20,15 @@ No. headingway keeps the index in memory or in one SQLite file. For documentatio
 
 For a coding agent that works in its own folder, grep is often enough. headingway is for apps that answer users: it can search by meaning, ranks the results, shows each user only what they may see, and lets you check the sources an answer cites. We have not measured the two against each other.
 
+### How does headingway differ from other RAG tools?
+
+- **Library or platform:** some tools are complete apps with their own chat, user accounts and servers. headingway is a Python library inside your backend, so you build the chat yourself.
+- **Headings or fixed sizes:** many tools cut text mainly by length. headingway never mixes two sections in one [chunk](how-it-works.md#chunks), and every result names its section.
+- **Who searches again:** in some tools, a language model rewrites the question or picks results inside the search. headingway's search uses none; your model searches again when it needs to.
+- **Embeddings or a graph:** graph tools have a language model read all your docs first. That suits questions about a whole collection, such as "What are the main themes?". headingway only needs embeddings, or nothing for keyword search, and is made for questions that a few sections answer.
+
+**Choose something else** if you want a ready-made chat app, index mostly PDFs, or often ask questions that need all documents at once, such as "What do customers complain about most?".
+
 ### Which model can I use?
 
 Any model with tool calling, for the tools; any model at all with [`context()`](guides/context.md). There are tool definitions for OpenAI's Responses API, Chat Completions servers such as Ollama and vLLM, the Anthropic API, and plain JSON Schema for everything else.
