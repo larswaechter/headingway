@@ -115,6 +115,7 @@ class HostedReranker:
 ```
 
 - **Errors:** an error raised in `rerank()` makes the search fail; there is no fallback as for embedders. Catch it where you call headingway, or return equal scores as above, but not together with `min_score` (see below).
+- **Follow-up questions:** if you pass [`history`](context.md#follow-up-questions), `context()` searches twice and compares the scores of both. They must mean the same in every call. If they don't, pass a [rewritten question](context.md#question-rewriting) without `history`.
 - **Privacy:** a hosted reranker receives every search query and the text of the candidates. See [Security](security.md#data-privacy).
 
 ## Drop weak results with `min_score`

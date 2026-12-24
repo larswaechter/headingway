@@ -64,7 +64,7 @@ Each `->` line is a tool call the model made. The references in square brackets 
 | `--index` | none | Keep the index in this SQLite file, so restarts only embed changed files |
 | `--max-steps` | `6` | Model calls per question. The last one gets no tools, so the model has to answer |
 | `--max-searches` | `5` | Searches per question |
-| `--preload N` | `0` | Search once before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preload the first results](https://larswaechter.github.io/headingway/guides/model-loop/#preload-the-first-results) |
+| `--preload N` | `0` | Search before the first model call and give the model the top N results. Faster and cheaper, but not better answers; see [Preload the first results](https://larswaechter.github.io/headingway/guides/model-loop/#preload-the-first-results) |
 | `-v`, `--verbose` | off | Print what each tool returned |
 
 ## How it works

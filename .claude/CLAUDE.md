@@ -11,7 +11,7 @@ pytest
 ruff check . && ruff format --check . && mypy
 ```
 
-CI runs the same checks on Python 3.10 to 3.14, so don't use syntax newer than 3.10.
+CI runs the tests and ruff on Python 3.10 to 3.14 and mypy on 3.13, so don't use syntax newer than 3.10.
 
 ## Benchmarks
 

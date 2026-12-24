@@ -46,7 +46,7 @@ On 100 real support questions, the tools gave 75% correct answers and `context()
 
 | Option | Default | Meaning |
 |---|---|---|
-| `history` | none | The conversation so far, as strings or dicts with `role` and `content` |
+| `history` | none | The conversation before this question, as strings or dicts with `role` and `content` |
 | `history_limit` | 1 | How many user messages from `history` are used for the search. See [Follow-up questions](#follow-up-questions) |
 | `limit` | `top_k` (5) | Number of results |
 | `max_tokens` | 3000 | Token budget for the instruction and the sections together |
@@ -96,9 +96,9 @@ And for sensors?
 
 It runs two searches: one with this text, and one with the new question alone, in case the user has changed the topic. Each section keeps the higher of its two scores, and the best ones are returned. Scores of two searches are not always comparable, but this worked with both OpenAI embedders we tested.
 
-- **`history`** is the conversation so far. Only the user's messages in it are used, without their quotes, so an old exact phrase does not limit the new search.
+- **`history`** is the conversation before the new question. Don't include the new question itself, or it counts as the previous one. Only the user's messages in it are used, without their quotes, so an old exact phrase does not limit the new search.
 - **`history_limit`** is how many of them are added, counted from the latest. The default is 1. More made results worse in our tests, which we ran before the second search was added. `0` searches only for the new question.
-- **Cost:** the second search means one more embedding request, and a [reranker](reranking.md) runs twice.
+- **Cost:** the second search means one more embedding request, and a [reranker](reranking.md) runs twice. Its scores must be [comparable across searches](reranking.md#custom-and-hosted-rerankers).
 - **Without an embedder,** the second search rarely helps: extra words only raise keyword scores, so sections about the old topic stay on top. Rewrite the question instead.
 
 Both options only affect the search. If the model should see the conversation, send it the earlier messages too.
@@ -164,8 +164,8 @@ def stands_alone(question, previous):
 
 
 question = "And for sensors?"
-limit = 0 if stands_alone(question, "How long is the warranty on the hub?") else 1
-context = index.context(question, history=history, history_limit=limit)
+history_limit = 0 if stands_alone(question, "How long is the warranty on the hub?") else 1
+context = index.context(question, history=history, history_limit=history_limit)
 ```
 
 [Benchmarks](../benchmarks.md#follow-up-questions) compares all of these ways. With both models, the user's questions go to that provider.

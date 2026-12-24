@@ -1,9 +1,9 @@
 ---
 name: docs-review
-description: Review headingway's public docs (README.md, docs/ and the example READMEs) for correctness, clear headings, developer-friendly wording and the project's writing rules. Use when the user wants the docs checked or improved, asks whether a heading or section works, or after a feature changed.
+description: Review headingway's public docs (README.md, CONTRIBUTING.md, docs/ and the example READMEs) for correctness, clear headings, developer-friendly wording and the project's writing rules. Use when the user wants the docs checked or improved, asks whether a heading or section works, or after a feature changed.
 ---
 
-Review the docs as a developer who sees headingway for the first time. The user may name pages or a commit; otherwise review everything in `README.md`, `docs/` and `examples/*/README.md`.
+Review the docs as a developer who sees headingway for the first time. The user may name pages or a commit; otherwise review everything in `README.md`, `CONTRIBUTING.md`, `docs/` and `examples/*/README.md`.
 
 This is a review: report first, and change files only after the user agrees.
 
@@ -12,7 +12,7 @@ This is a review: report first, and change files only after the user agrees.
 Read the pages in full, with `zensical.toml` for the navigation, and list all headings:
 
 ```sh
-for f in README.md docs/*.md docs/guides/*.md docs/reference/*.md; do echo "== $f"; awk '/^ *```/{c=!c} !c && /^#+ /' "$f"; done
+for f in README.md CONTRIBUTING.md docs/*.md docs/guides/*.md docs/reference/*.md; do echo "== $f"; awk '/^ *```/{c=!c} !c && /^#+ /' "$f"; done
 ```
 
 ## 2. Check that it is true

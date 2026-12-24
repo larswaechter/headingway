@@ -18,8 +18,9 @@ from typing import Any, Protocol, runtime_checkable
 class Reranker(Protocol):
     """Scores how well each text answers a query; higher is better.
 
-    ``identifier`` names the model, for logs and traces. Scores only need to be comparable
-    within one call.
+    ``identifier`` names the model, for logs and traces. Scores must be comparable within
+    one call, and across calls if you pass ``history`` to ``context()`` or use
+    ``min_score``.
     """
 
     identifier: str

@@ -211,7 +211,7 @@ class RetrievalSession:
         history_limit: int = 1,
         max_tokens: int = 3000,
     ) -> Context:
-        """Search once before the first model call and format the results for your prompt.
+        """Search before the first model call and format the results for your prompt.
 
         Put the text next to the question and offer the tools as usual: the model can
         answer at once, or search again if something is missing. Uses the session's
@@ -512,29 +512,34 @@ class RetrievalSession:
                     hint += f" Folders: {', '.join(folders)}."
                 raise ToolError(f"Nothing found at {path!r}.{hint}")
 
-        lines: list[str] = []
+        blocks: list[str] = []  # one per document
         budget = self.max_read_tokens
-        shown = 0
         for document in documents:
             block = tree.render_outline(document, roots.get(document), depth)
             cost = self.index.count_tokens("\n".join(block))
-            if lines and self.index.count_tokens("\n".join(lines)) + cost > budget:
+            if blocks and self.index.count_tokens("\n".join(blocks)) + cost > budget:
                 break
-            shown += 1
             if cost > budget:  # only the first document can be too large on its own
                 first = _paginate(
                     [(line, None) for line in block], budget, self.index.count_tokens
                 )[0]
-                lines = [line for line, _ in first]
-                lines.append(
-                    f"... {len(block) - len(lines)} more headings in {document}. "
+                left = len(block) - len(first)
+                block = [line for line, _ in first]
+                block.append(
+                    f"... {left} more headings in {document}. "
                     "Use a lower depth, pass a section as path, or search for them."
                 )
+                blocks.append("\n".join(block))
                 break
-            lines += block
-        if shown < len(documents):
-            lines.append(_more_documents(documents, shown))
-        return ToolResult(OUTLINE, "\n".join(lines))
+            blocks.append("\n".join(block))
+        text = "\n".join(blocks)
+        while len(blocks) < len(documents):
+            more = _more_documents(documents, len(blocks), budget // 4, self.index.count_tokens)
+            text = "\n".join([*blocks, more])
+            if len(blocks) == 1 or self.index.count_tokens(text) <= budget:
+                break
+            blocks.pop()  # make room for the closing line
+        return ToolResult(OUTLINE, text)
 
     # read
 
@@ -614,18 +619,32 @@ _READ_SPEC = ToolSpec(
 )
 
 
-def _more_documents(documents: Sequence[str], shown: int) -> str:
-    """Says what an outline left out: the folders below the one all documents share."""
+def _more_documents(
+    documents: Sequence[str], shown: int, max_tokens: int, count_tokens: TokenCounter
+) -> str:
+    """Says what an outline left out: the folders below the one all documents share.
+
+    The names of the folders take at most ``max_tokens``, but one is always named.
+    """
     parts = [document.split("/")[:-1] for document in documents]
     level = len(os.path.commonprefix(parts)) + 1
     folders = Counter("/".join(p[:level]) + "/" for p in parts[shown:] if len(p) >= level)
     more = f"... {len(documents) - shown} more documents"
     if not folders:
         return f"{more}. Pass a folder or document as path to see them."
-    names = [f"{name} ({count})" for name, count in folders.items()]
-    if len(names) > _MAX_FOLDERS:
-        names = [*names[:_MAX_FOLDERS], f"{len(names) - _MAX_FOLDERS} more folders"]
-    return f"{more}, in: {', '.join(names)}. Pass a folder as path to see them."
+    names = [f"{name} ({count})" for name, count in folders.items()][:_MAX_FOLDERS]
+    while len(names) > 1 and count_tokens(", ".join(names)) > max_tokens:
+        names.pop()
+    if len(names) < len(folders):
+        names.append(f"{len(folders) - len(names)} more folders")
+    more = f"{more}, in: {', '.join(names)}"
+    outside = len(documents) - shown - folders.total()
+    if outside:
+        return (
+            f"{more}, and {outside} outside these folders. "
+            "Pass a folder as path or use a lower depth to see more."
+        )
+    return f"{more}. Pass a folder as path to see them."
 
 
 def _parse_arguments(arguments: str | Mapping[str, Any] | None) -> dict[str, Any]:

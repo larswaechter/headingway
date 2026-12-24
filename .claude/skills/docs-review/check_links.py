@@ -43,7 +43,7 @@ def main() -> int:
         here = BASE + name.removesuffix("index.html")
         for href in re.findall(r'<a\b[^>]*?href="?([^"\s>]+)', page.read_text(encoding="utf-8")):
             links.add((name, urljoin(here, href)))
-    readmes = [ROOT / "README.md", *ROOT.glob("examples/*/README.md")]
+    readmes = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *ROOT.glob("examples/*/README.md")]
     readmes += [ROOT / "benchmarks/README.md", *ROOT.glob("benchmarks/*/README.md")]
     for file in readmes:
         for target in re.findall(r"\]\(([^)\s]+)\)", file.read_text(encoding="utf-8")):

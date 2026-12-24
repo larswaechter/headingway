@@ -69,6 +69,24 @@ def test_history_does_not_hide_a_new_topic():
     assert index.context("What does it cost?", history=history, limit=1).refs == ["plans.md#b"]
 
 
+def test_equal_scores_with_history_mix_both_searches():
+    class FailedReranker:
+        identifier = "failed"
+
+        def rerank(self, query, texts):
+            return [0.0] * len(texts)
+
+    docs = {f"w{n}.md": "# Warranty\n\nThe warranty covers battery and hub.\n" for n in range(6)}
+    docs |= {f"other{n}.md": "# Other\n\nSomething else.\n" for n in range(30)}
+    docs["price.md"] = "# Price\n\nThe cost.\n"
+    index = Index(TextSource(docs), reranker=FailedReranker(), rerank_candidates=5)
+    history = ["Does the warranty cover the battery and the hub?"]
+    results = index.search(f"{history[0]}\nWhat does it cost?")
+    assert "price.md" not in [r.chunk.document for r in results]
+    context = index.context("What does it cost?", history=history)
+    assert "price.md#price" in context.refs[:2]
+
+
 def test_history_searches_twice(index):
     steps = []
     index.on_event(steps.append)

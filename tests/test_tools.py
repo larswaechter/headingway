@@ -321,9 +321,9 @@ def test_outline_of_a_large_document_stays_within_the_limit():
 
 
 def test_outline_that_is_cut_off_names_the_folders_left():
-    def outline(names, path=""):
+    def outline(names, path="", max_read_tokens=100):
         index = Index(TextSource({name: "# Title\n\ntext\n" for name in names}))
-        session = index.session(max_read_tokens=100)
+        session = index.session(max_read_tokens=max_read_tokens)
         return session.execute("outline", {"path": path}).content.splitlines()
 
     names = [f"{folder}/{n}.md" for folder in ("app", "cards", "legal/eu") for n in range(20)]
@@ -343,9 +343,23 @@ def test_outline_that_is_cut_off_names_the_folders_left():
     # A folder without subfolders has nothing to name
     assert "more documents. Pass a folder or document" in outline(names, path="cards")[-1]
 
-    many = outline([f"f{n:02}/a.md" for n in range(50)])[-1]
+    # Documents next to the folders are counted too
+    last = outline([*names, *(f"z{n}.md" for n in range(4))])[-1]
+    assert "legal/ (20), and 4 outside these folders. Pass a folder" in last
+
+    many = outline([f"f{n:02}/a.md" for n in range(80)], max_read_tokens=400)[-1]
     assert many.count("(1)") == 20
     assert "more folders. Pass" in many
+
+
+@pytest.mark.parametrize("max_read_tokens", [100, 500, 2000])
+def test_outline_with_long_folder_names_stays_within_the_limit(max_read_tokens):
+    folders = [f"customer-support-and-troubleshooting-{n:02}" for n in range(30)]
+    docs = {f"{folder}/{n}.md": "# Title\n\ntext\n" for folder in folders for n in range(8)}
+    index = Index(TextSource(docs))
+    content = index.session(max_read_tokens=max_read_tokens).execute("outline", {}).content
+    assert index.count_tokens(content) <= max_read_tokens
+    assert "more folders. Pass" in content
 
 
 def test_outline_does_not_name_hidden_folders():

@@ -120,7 +120,7 @@ def search_context(
             return results
         # After a change of topic, the earlier messages push the right sections down.
         more = index.search(alone, limit=limit, filters=filters, mode=mode)
-        return _higher_scores(results, more)[:limit]
+        return _merge_by_score(results, more)[:limit]
 
     results = search(query, question)
     if not results and Query.parse(query).phrases:
@@ -187,10 +187,13 @@ def context_step(index: Index, context: Context, started: float, duration: float
     return Step("context", "context", started, duration, details)
 
 
-def _higher_scores(first: list[SearchResult], second: list[SearchResult]) -> list[SearchResult]:
-    """The results of two searches, best first; a chunk in both keeps its higher score."""
+def _merge_by_score(first: list[SearchResult], second: list[SearchResult]) -> list[SearchResult]:
+    """The results of two searches, best first; a chunk in both keeps its higher score.
+
+    Equal scores go by rank, so that neither search pushes the other one out.
+    """
     best: dict[str, SearchResult] = {}
-    for result in sorted([*first, *second], key=lambda r: -r.score):
+    for result in sorted([*first, *second], key=lambda r: (-r.score, r.rank)):
         best.setdefault(result.chunk.id, result)
     return [replace(r, rank=rank) for rank, r in enumerate(best.values(), start=1)]
 

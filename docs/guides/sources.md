@@ -147,6 +147,15 @@ Path("docs/manual.md").write_text(markdown, encoding="utf-8")
 An Obsidian vault is a folder of markdown files, so index it like any other folder. The `.obsidian` and `.trash` folders are skipped, because they are hidden:
 
 ```python
+from headingway import Index
+
+index = Index("vault")
+index.search("watering")
+```
+
+To leave out private notes, exclude their folder:
+
+```python
 from headingway import FolderSource, Index
 
 index = Index(
@@ -156,11 +165,9 @@ index = Index(
         exclude=["Private/**", "**/.*", "**/.*/**", "**/node_modules/**"],
     )
 )
-
-index.search("watering", filters={"tags": "garden"})
 ```
 
-- **Tags and other properties** at the top of a note are frontmatter, so you can [filter](filters.md) by them. Tags inside the text, such as `#garden`, are only text.
+- **Tags and other properties** at the top of a note are frontmatter, so you can [filter](filters.md) by them, for example with `filters={"tags": "garden"}`. Tags inside the text, such as `#garden`, are only text.
 - **Links are not followed.** `[[Tomatoes]]` and embedded notes such as `![[Tomatoes]]` stay as they are written.
 - **Comments are indexed.** Text between `%%` is hidden in Obsidian's reading view, but search finds it and the model can read it. Exclude notes that must stay private.
 
