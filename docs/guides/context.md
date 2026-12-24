@@ -1,6 +1,6 @@
 # Classic RAG
 
-Not every app needs a tool loop. `context()` searches and formats the top results, with their sources, ready to add to a prompt. This is classic RAG: one search, one model call. To start a tool loop with the first results, use [`session.context()`](model-loop.md#preload-the-first-results) instead.
+Not every app needs a tool loop. `context()` searches and formats the top results, with their sources, ready to add to a prompt. This is classic RAG: search first, then one model call. To start a tool loop with the first results, use [`session.context()`](model-loop.md#preload-the-first-results) instead.
 
 ```python
 from headingway import Index
@@ -50,7 +50,7 @@ On 100 real support questions, the tools gave 75% correct answers and `context()
 | `history_limit` | 1 | How many user messages from `history` are used for the search. See [Follow-up questions](#follow-up-questions) |
 | `limit` | `top_k` (5) | Number of results |
 | `max_tokens` | 3000 | Token budget for the instruction and the sections together |
-| `min_score` | off | Drop weak results. Off by default, because the search's scores do not compare across queries; those of some [rerankers](reranking.md#drop-weak-results-with-min_score) do. Not useful with [`fusion="rrf"`](search.md#reciprocal-rank-fusion), whose scores never exceed about 0.033 |
+| `min_score` | off | Drop weak results. Off by default, because the search's scores do not compare across different questions; those of some [rerankers](reranking.md#drop-weak-results-with-min_score) do. Not useful with [`fusion="rrf"`](search.md#reciprocal-rank-fusion), whose scores never exceed about 0.033 |
 | `filters` | none | [Application filters](filters.md) |
 | `mode` | index default | `keyword`, `vector` or `hybrid` |
 
@@ -94,10 +94,10 @@ How long is the warranty on the hub?
 And for sensors?
 ```
 
-It runs two searches: one with this text, and one with the new question alone, in case the user has changed the topic. Each section keeps the higher of its two scores, and the best ones are returned.
+It runs two searches: one with this text, and one with the new question alone, in case the user has changed the topic. Each section keeps the higher of its two scores, and the best ones are returned. Scores of two searches are not always comparable, but this worked with both OpenAI embedders we tested.
 
 - **`history`** is the conversation so far. Only the user's messages in it are used, without their quotes, so an old exact phrase does not limit the new search.
-- **`history_limit`** is how many of them are added, counted from the latest. The default is 1, and more made results worse in our tests. `0` searches only for the new question.
+- **`history_limit`** is how many of them are added, counted from the latest. The default is 1. More made results worse in our tests, which we ran before the second search was added. `0` searches only for the new question.
 - **Cost:** the second search means one more embedding request, and a [reranker](reranking.md) runs twice.
 - **Without an embedder,** the second search rarely helps: extra words only raise keyword scores, so sections about the old topic stay on top. Rewrite the question instead.
 

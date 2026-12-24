@@ -94,7 +94,7 @@ A session offers the model three tools. Only `search` counts towards the search 
 A search result looks like this:
 
 ```xml
-Found 2 sections:
+Found 1 section:
 
 <source ref="support/warranty-and-returns.md#warranty" heading="Warranty and returns > Warranty" lines="11-13">
 The Brimloop Hub has a warranty of 30 months from delivery. Sensors have a warranty of 18 months. Batteries are not covered.

@@ -25,7 +25,7 @@ def log_step(step):
 
 Queries, tool arguments and text are left out by default, because they are user content.
 
-**One request can give several steps.** A `search` tool call gives a `search` step and then a `tool_call` step, and `context()` gives a `search` and a `context` step. If the question quotes words that no section contains, `context()` searches again without the quotes, which gives a second `search` step. To count questions and tool calls, use the `context` and `tool_call` steps. Hooks run in the thread of the search, so keep them fast; one that raises only causes a warning.
+**One request can give several steps.** A `search` tool call gives a `search` step and then a `tool_call` step, and `context()` gives a `search` and a `context` step. `context()` can also give more than one `search` step: with [`history`](context.md#follow-up-questions), it also searches for the new question alone, and if the question quotes words that no section contains, it searches again without the quotes. To count questions and tool calls, use the `context` and `tool_call` steps. Hooks run in the thread of the search, so keep them fast; one that raises only causes a warning.
 
 ### Detect embedder outages
 
@@ -71,6 +71,7 @@ print(log.report(10))
 
 - **Several modes:** scores of different modes do not compare. If the log has more than one, for example keyword searches from an embedder outage, `report()` lists each mode separately, and `weakest()` needs `mode="hybrid"`. Hybrid searches with [`fusion="rrf"`](search.md#reciprocal-rank-fusion) are logged as `hybrid-rrf`, because their scores are on another scale.
 - **Questions with quotes:** if no section contains the quoted words, `context()` searches again without the quotes. The log then holds both searches, the first with no results, even if the second one found the answer.
+- **Follow-up questions:** with [`history`](context.md#follow-up-questions), `context()` logs two searches, one with the previous question and one without. A follow-up such as "And for sensors?" can then look weak on its own, even if the other search found the answer.
 - **After a restart:** `SearchLog("searches.jsonl")` starts empty and appends to the file. `SearchLog.load("searches.jsonl")` reads the earlier searches back first.
 - **The file** holds what users typed and grows without limit; rotating and deleting it is up to you. In memory, the last 10,000 searches are kept (`max_entries`).
 

@@ -22,7 +22,7 @@ index.search("ERR_402", mode="keyword")
 
 `search()` returns up to `limit` results, best first. Without it, `top_k` of the index applies, 5 by default; [more results](tuning.md#measured-effects) find more.
 
-Each `SearchResult` holds the `chunk` (text, document, heading path, lines, metadata), its `rank` and `score`, and the parts of the score: `keyword_score`, `vector_score` and, with a [reranker](reranking.md), `rerank_score`. Scores only compare within one query.
+Each `SearchResult` holds the `chunk` (text, document, heading path, lines, metadata), its `rank` and `score`, and the parts of the score: `keyword_score`, `vector_score` and, with a [reranker](reranking.md), `rerank_score`. Scores only compare within one query. The one exception is [`context()` with `history`](context.md#follow-up-questions), which compares two searches for the same question.
 
 To show a result to a user, use `chunk.heading` (such as `Cards > Limits`) and `chunk.body`, the text without the heading path.
 

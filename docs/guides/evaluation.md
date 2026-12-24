@@ -75,6 +75,7 @@ Before you use the draft:
 
 - **Remove personal data.** It holds what your users typed.
 - **Reword the model's searches.** The `search` tool logs the model's search words, not the user's question.
+- **Remove bare follow-ups,** such as "And for sensors?", or write them as complete questions.
 - **Add missing filters.** The log only knows that a search had a filter, not which one. The comment says how often: `asked 4x (1x with a filter)`.
 
 ## Run the evaluation
@@ -94,6 +95,8 @@ kind: paraphrase             24  0.46 / 0.30  0.96 / 0.81  0.88 / 0.77
 ```
 
 This is our own test set, Kalvesta, shortened. Without `--embedder`, only keyword search is measured. Add `--failures` to list the questions whose evidence was not found, with the sections search returned instead. If no chunk the question may find contains the evidence, usually because of a typo, the command warns you. Use the same embedder, chunk and reranker settings as your app; see the [CLI reference](../reference/cli.md#headingway-eval).
+
+Each question is searched on its own, so `headingway eval` does not test [follow-up questions](context.md#follow-up-questions) in a chat.
 
 ### Run in CI
 

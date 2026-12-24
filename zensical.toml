@@ -133,7 +133,7 @@ and runs the model's tool calls. It is not on PyPI yet: \
   { "guides/model-loop.md" = "Tool loops for OpenAI-compatible and Anthropic models" },
   { "guides/citations.md" = "Check the sources an answer cites and turn them into links" },
   { "guides/frameworks.md" = "Use the tools in Pydantic AI, LangChain and other frameworks" },
-  { "guides/context.md" = "Classic RAG with `context()`: one search, one model call" },
+  { "guides/context.md" = "Classic RAG with `context()`: search first, then one model call" },
   { "guides/mcp.md" = "Serve the docs to Claude Code, Cursor and other MCP clients" },
 ]
 "Go to production" = [
