@@ -63,13 +63,13 @@ Show old and new side by side, recall@5 / MRR with two decimals. Then say what i
 Search for the old numbers, because they appear in several files:
 
 ```sh
-grep -rnF "0.90 / 0.77" README.md DESIGN.md docs benchmarks --include='*.md'
+grep -rnF "0.90 / 0.77" README.md .claude/DESIGN.md docs benchmarks --include='*.md'
 ```
 
-Tables: `docs/benchmarks.md`, `benchmarks/README.md`, `README.md` and `docs/index.md` (recall only), `docs/guides/search.md`, `docs/guides/tuning.md`, `DESIGN.md`, and the README of each question set. Text: `docs/guides/context.md`, `docs/guides/reranking.md`, `docs/guides/model-loop.md`, `docs/guides/evaluation.md`, `docs/limits.md`.
+Tables: `docs/benchmarks.md`, `benchmarks/README.md`, `README.md` and `docs/index.md` (recall only), `docs/guides/search.md`, `docs/guides/tuning.md`, `.claude/DESIGN.md`, and the README of each question set. Text: `docs/guides/context.md`, `docs/guides/reranking.md`, `docs/guides/model-loop.md`, `docs/guides/evaluation.md`, `docs/limits.md`.
 
 - Update a table completely or not at all. If part of it was not rerun, say so next to it.
-- Leave numbers in `DESIGN.md` that describe an earlier decision, and add the new ones with a date.
+- Leave numbers in `.claude/DESIGN.md` that describe an earlier decision, and add the new ones with a date.
 - Check ranges in the text ("up by 0.04 to 0.20") and which value is bold.
 - Update the date and commit below a table **only for results that were rerun**, with the commit the code ran on. If only part of a table was rerun, name both. The home page and `README.md` link to the benchmarks page instead.
 - Times depend on the hardware. Say that, and never name a personal computer.

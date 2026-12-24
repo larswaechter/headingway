@@ -35,7 +35,7 @@ git ls-files --others --exclude-standard '*.py'
 - **`tests/`**: read them for structure, duplication, and tests tied to implementation details. Awkward tests often point to an awkward design.
 - **`benchmarks/` and `examples/`** are scripts. Report only structural problems and logic that belongs in the library.
 
-Read `.claude/CLAUDE.md` and the parts of `DESIGN.md` on the code you are judging, "API decisions" in particular. If the user names a folder or module, review only that.
+Read `.claude/CLAUDE.md` and the parts of `.claude/DESIGN.md` on the code you are judging, "API decisions" in particular. If the user names a folder or module, review only that.
 
 ### 2. Understand the whole before judging parts
 
@@ -52,7 +52,7 @@ The best findings usually span files and are invisible when files are read one a
 ### 4. Verify each finding
 
 - Search all callers and the tests before calling something unused, duplicated, or needless.
-- Search `DESIGN.md` for the reason. If a decision is documented, report it only if you can show that the reason no longer holds.
+- Search `.claude/DESIGN.md` for the reason. If a decision is documented, report it only if you can show that the reason no longer holds.
 - Walk through a proposed restructuring far enough to know that it works: which code disappears, what replaces it, and which behavior or public API it touches. Mark what you could not confirm.
 
 ## Standards
@@ -201,4 +201,4 @@ If the bar is not met, say so, and say what it would take.
 
 ## After the User Agrees
 
-Do one finding at a time, each as its own small change. Run `pytest`, `ruff check .`, `ruff format --check .`, and `mypy` before and after, and update `DESIGN.md` if a decision changes. If search, chunking, or tool texts could have changed, compare the output before and after. Don't commit unless asked.
+Do one finding at a time, each as its own small change. Run `pytest`, `ruff check .`, `ruff format --check .`, and `mypy` before and after, and update `.claude/DESIGN.md` if a decision changes. If search, chunking, or tool texts could have changed, compare the output before and after. Don't commit unless asked.

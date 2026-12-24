@@ -36,7 +36,7 @@ These look like slop but are deliberate:
 - Broad `except Exception` around the app's own code, such as search hooks, and in the MCP server, which must keep running.
 - Imports of optional extras inside functions, with their `ImportError` message.
 - Parallel sync and async methods (`search` / `asearch`).
-- Anything `DESIGN.md` gives a reason for. Search it before removing something odd.
+- Anything `.claude/DESIGN.md` gives a reason for. Search it before removing something odd.
 
 ## 4. Edit and check
 

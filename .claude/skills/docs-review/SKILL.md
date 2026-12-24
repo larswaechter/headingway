@@ -48,9 +48,9 @@ A heading must make sense alone, in the sidebar and in search results.
 
 - headingway is a library for companies building apps, not a framework. "It works with the model and loop you already have."
 - Not in the intros: "so you don't have to build your own RAG" and "needs no vector database".
-- Never mention `DESIGN.md` in public docs.
+- Never mention `.claude/DESIGN.md` in public docs.
 - Never name a personal computer. Times depend on the hardware.
-- Publish our own numbers. For decision models such as Jev, cite no other studies. The comparison with LlamaIndex and LangChain stays in `DESIGN.md`.
+- Publish our own numbers. For decision models such as Jev, cite no other studies. The comparison with LlamaIndex and LangChain stays in `.claude/DESIGN.md`.
 - Recommend weighted score fusion, the default; RRF is an option.
 - Preloading buys speed and lower cost, not better answers.
 - Rerankers and settings can help; the advice is to measure them on one's own docs.
@@ -69,7 +69,7 @@ Say what is good and can stay. Give your own recommendation instead of a list of
 
 ## 7. After the user agrees
 
-Renaming a heading changes its link. Update links in `docs/`, `README.md`, `examples/`, `benchmarks/` and `DESIGN.md`, then check them all:
+Renaming a heading changes its link. Update links in `docs/`, `README.md`, `examples/`, `benchmarks/` and `.claude/DESIGN.md`, then check them all:
 
 ```sh
 .venv/bin/zensical build --clean --strict

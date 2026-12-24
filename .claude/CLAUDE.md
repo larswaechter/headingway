@@ -1,6 +1,6 @@
 # headingway
 
-Agentic RAG over markdown files, as a Python library for developers building chatbots. `DESIGN.md` is the spec: read the relevant section before changing behaviour, and update it when a decision changes.
+Agentic RAG over markdown files, as a Python library for developers building chatbots. `.claude/DESIGN.md` holds the design decisions and their reasons, `docs/` describes how things work: read the relevant section before changing behaviour, and update it when a decision changes. Don't repeat the docs in `.claude/DESIGN.md`.
 
 ## Commands
 
@@ -17,15 +17,15 @@ CI runs the tests and ruff on Python 3.10 to 3.14 and mypy on 3.13, so don't use
 
 - `benchmarks/questions.py benchmarks/kalvesta` and `benchmarks/needle.py` measure retrieval. Vector and hybrid runs need a local Ollama with `bge-m3` (`--embedder bge-m3`).
 - Tune settings with `--split dev`; run `--split test` once to confirm, never to choose.
-- Record results that drive a decision in `DESIGN.md`.
+- Record results that drive a decision in `.claude/DESIGN.md`.
 - Ask before any run that costs money (OpenAI, TypeSafe, Claude), with an estimate of price and time.
 - Put the date and commit directly below each published table; the home page and `README.md` link to the benchmarks page instead. See `.claude/skills/benchmark/SKILL.md`.
 
 ## Docs
 
 - The public docs are `README.md`, `CONTRIBUTING.md` and `docs/`. Follow the writing rules in `.claude/skills/docs-review/SKILL.md`.
-- Never mention `DESIGN.md` or name a personal computer there.
-- When a setting or default changes, update its guide, `docs/guides/tuning.md` and `DESIGN.md`.
+- Never mention `.claude/DESIGN.md` or name a personal computer there.
+- When a setting or default changes, update its guide, `docs/guides/tuning.md` and `.claude/DESIGN.md`.
 - A new page needs a line in both the nav and the `llmstxt` section of `zensical.toml`.
 - The demo app [marko](https://github.com/larswaechter/marko) is its own repository and installs a fixed headingway commit. After a change it should get, update the commit in its `requirements.txt`. The screenshots in `docs/assets/marko-*.png` come from there.
 

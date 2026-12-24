@@ -1,6 +1,6 @@
 ---
 name: review-since
-description: 'Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo''s documented coding standards?) and Spec (does the code match DESIGN.md or the originating issue?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to "review since X".'
+description: 'Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo''s documented coding standards?) and Spec (does the code match .claude/DESIGN.md or the originating issue?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to "review since X".'
 ---
 
 Two-axis review of the changes since a fixed point the user supplies:
@@ -28,7 +28,7 @@ Look for the originating spec, in this order:
 
 1. A path the user passed as an argument.
 2. Issue references in the commit messages (`#123`, `Closes #45`), fetched as described above.
-3. `DESIGN.md` at the repo root: the project's design and the default spec. Point the sub-agent at the sections the diff touches (e.g. Vector search, Storage, Filters, Index structure, Configuration).
+3. `.claude/DESIGN.md`: the design decisions and the default spec, together with the behaviour `docs/` promises. Point the sub-agent at the sections the diff touches (e.g. Tools, Vector search, Storage, Filters, Chunking and headings) and the matching guides.
 4. If none of these covers the change, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
 ### 3. Identify the standards sources
@@ -38,7 +38,7 @@ Search the repo for every file that documents how code should be written. In thi
 - `.claude/CLAUDE.md`: coding guidelines (simplicity, surgical changes, verifiable goals)
 - `pyproject.toml`: Python 3.10+, ruff rules (line length 100; E, F, I, UP, B, SIM)
 - `.github/workflows/ci.yml`: what CI enforces (ruff check, ruff format, pytest on 3.10–3.14)
-- `DESIGN.md`, section "API decisions": public API conventions (async methods with an `a` prefix, settings as keyword arguments, `Index` and `Assistant` separate)
+- `.claude/DESIGN.md`, section "API decisions": public API conventions (async methods with an `a` prefix, settings as keyword arguments, `Index` and `Assistant` separate)
 
 If `CODING_STANDARDS.md` or `CONTRIBUTING.md` has been added since, it must be on the list too. Ruff and pytest already enforce their rules, so the sub-agent should skip those.
 

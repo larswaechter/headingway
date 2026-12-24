@@ -12,7 +12,7 @@ Write one sentence: what do we want to decide? "Papers about RAG" is a topic; "d
 Then look at what we already know:
 
 - [`papers.md`](papers.md): papers read so far. Don't read one again unless the question is new.
-- `DESIGN.md`: decisions with their reasons, and ideas we tested or turned down.
+- `.claude/DESIGN.md`: decisions with their reasons, and ideas we tested or turned down.
 - `docs/benchmarks.md`: our own numbers. They count more than someone else's on other data.
 
 ## 2. Search
@@ -72,7 +72,7 @@ After the report, without asking:
 
 After the user agrees:
 
-- A decision, or an idea we turned down, goes into `DESIGN.md` with its reason and date.
+- A decision, or an idea we turned down, goes into `.claude/DESIGN.md` with its reason and date.
 - **The public docs show our own numbers, not those of other studies.** Exceptions need the user's yes.
 
 Commit only when asked.
