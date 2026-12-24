@@ -4,6 +4,7 @@ import sys
 import threading
 import time
 import types
+from array import array
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -16,6 +17,7 @@ from headingway import (
     TextSource,
 )
 from headingway.embeddings import Embedder, normalize
+from headingway.search import Query
 
 DOCS = {
     "warranty.md": "---\nlang: en\n---\n# Warranty\n\nThe hub has a warranty of 30 months.\n",
@@ -390,3 +392,34 @@ def test_sentence_transformer_embedder_explains_missing_package(monkeypatch):
 
     with pytest.raises(ImportError, match="headingway\\[local\\]"):
         SentenceTransformerEmbedder("all-MiniLM-L6-v2")
+
+
+@pytest.mark.parametrize("number", [float("nan"), float("inf")])
+def test_invalid_numbers_are_rejected(number):
+    with pytest.raises(EmbeddingError, match="NaN or infinity"):
+        normalize([1.0, number])
+
+
+def test_normalizing_a_stored_vector_does_not_change_it():
+    stored = list(array("f", normalize([0.1, 0.7, 0.3])))
+    assert normalize(stored) == stored
+
+
+@pytest.mark.parametrize("with_numpy", [True, False])
+def test_searching_some_ids_gives_the_same_scores(monkeypatch, with_numpy):
+    if not with_numpy:
+        monkeypatch.setattr("headingway.stores._np", None)
+    index = make_index()
+    index.refresh()
+    ids = {c.id for c in index.chunks()[:2]} | {"unknown.md#x:0"}
+    query, vector = Query.parse("the guarantee price"), index.embedder.embed_query("guarantee")
+
+    for search, wanted in (
+        (index.store.keyword_search, query),
+        (index.store.vector_search, vector),
+    ):
+        everything = search(wanted, 10)
+        some = search(wanted, 10, ids=ids)
+        assert some == [hit for hit in everything if hit[0].id in ids]
+        nothing = search(wanted, 10, lambda chunk: False, ids=ids)
+        assert nothing == []

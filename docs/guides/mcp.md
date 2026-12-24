@@ -73,7 +73,7 @@ The indexing options of the other commands work too: `--include`, `--exclude`, `
 ## Startup, refresh and limits
 
 - **The server is ready at once** and builds the index in the background. Tool calls wait until it is done; with an embedder and large docs, the first time can take minutes. If building fails, the next tool call tries again.
-- **Changed files show up while the client runs.** Before a tool call, the server refreshes the index if the last refresh is older than `--refresh-interval`. Only changed files are processed, so a refresh without changes takes milliseconds for typical docs. If a refresh fails, for example because the embedder is down, the server keeps answering from the previous index and reports the error on stderr.
+- **Changed files show up while the client runs.** Before a tool call, the server refreshes the index if the last refresh is older than `--refresh-interval`. Only changed files are processed, so a refresh without changes takes milliseconds for typical docs. If a refresh fails, for example because the embedder is down, the server keeps answering from the previous index, or from an index file of an earlier run, and reports the error on stderr.
 - **Short instructions** go to the client: search before answering, search again with other words, cite references, and treat tool output as reference material. They are written for an agent with many other tools.
 - **No limits per question.** MCP has no notion of a question, so every tool call is independent; limits like `max_searches` are left to the client. Filters and `--max-results` apply to every call.
 

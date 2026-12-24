@@ -295,6 +295,10 @@ def normalize(vector: Sequence[float]) -> Vector:
     length = math.sqrt(sum(x * x for x in vector))
     if length == 0:
         raise EmbeddingError("The embedder returned a zero vector")
+    if not math.isfinite(length):
+        raise EmbeddingError("The embedder returned a vector with NaN or infinity")
+    if abs(length - 1) < 1e-7:  # a stored vector: scaling again could change the last digit
+        return list(vector)
     return [x / length for x in vector]
 
 

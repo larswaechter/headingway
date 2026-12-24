@@ -29,13 +29,14 @@ headingway search docs "reset the hub"      # what a query finds
 - **401 from OpenAI:** set `OPENAI_API_KEY` or pass `api_key`.
 - **The dimensions differ:** the server now returns other vectors under the same model name. Delete the index file, or use a new one.
 
-After a failed refresh, the index stays as it was, and calling `refresh()` again in the same process does not embed the finished texts again. After a restart, and on the command line, embedding starts over. In a session, hybrid searches [fall back to keywords](guides/observability.md#detect-embedder-outages).
+After a failed refresh, the index stays as it was. After a restart, your app answers from the index file, if it has one with the same settings, and warns "using the index from the last run". Calling `refresh()` again in the same process does not embed the finished texts again. After a restart, and on the command line, that text is embedded again. In a session, hybrid searches [fall back to keywords](guides/observability.md#detect-embedder-outages).
 
 ## Index file errors
 
-- **"exists but is not a headingway index file, or is damaged":** `index_path` points to another file, or to a broken index. headingway does not touch it. Choose another path, or delete the file if it is an old index.
+- **"exists but is not a headingway index file, or is damaged":** `index_path` points to another file, or to a broken index. headingway does not touch it. Choose another path, or delete the file if it is an old index; the next refresh builds it again.
 - **"database is locked":** another process is writing to the file. Give [each process its own](guides/web-app.md#multiple-processes).
-- **Everything is embedded again:** this happens when the embedder's model name or prefixes, a chunk setting, the name of the `count_tokens` function or your chunker's `fingerprint` changed, and after some headingway upgrades. The command line and your app must use the same settings to share a file.
+- **"The sources have no documents, but the index has …":** the folder is empty, for example because a drive is not mounted. The index keeps its content. If you removed the docs on purpose, delete the index file.
+- **Everything is embedded again:** this happens when the embedder's model name or prefixes or `include_headings` changed, and after some headingway upgrades. The command line and your app must use the same settings to share a file.
 
 ## Search is slow
 

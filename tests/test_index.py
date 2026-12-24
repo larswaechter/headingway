@@ -316,3 +316,52 @@ def test_chunk_heading_body_and_lines():
     index = Index(TextSource({"a.md": "Intro.\n\n# Cards\n\n## Limits\n\nOne.\nTwo.\n"}))
     shown = [(c.heading, c.body, c.lines) for c in index.chunks()]
     assert shown == [("a.md", "Intro.", "1"), ("Cards > Limits", "One.\nTwo.", "7-8")]
+
+
+@pytest.mark.parametrize("stored", ["memory", "sqlite"])
+def test_unchanged_text_is_not_embedded_again(tmp_path, stored):
+    page = "# A\n\napple\n\n## B\n\nbanana\n\n## C\n\ncherry\n"
+    source = DictSource({"a.md": page})
+    path = tmp_path / "docs.sqlite" if stored == "sqlite" else None
+    embedder = FlakyEmbedder()
+    index = Index(source, embedder=embedder, index_path=path)
+    index.refresh()
+    assert embedder.embedded == 3
+
+    page = page.replace("banana", "blueberry")
+    source.docs = {"a.md": page}
+    index.refresh()
+    assert embedder.embedded == 4
+
+    source.docs = {"renamed.md": "---\nlang: en\n---\n" + page}
+    index.refresh()
+    assert embedder.embedded == 4
+    assert index.search("blueberry", limit=1)[0].chunk.id == "renamed.md#b:0"
+
+    index.chunker = MarkdownChunker(chunk_size=400)
+    assert index.refresh().changed == ("renamed.md",)
+    assert embedder.embedded == 4
+
+    embedder.identifier = "another model"
+    index.refresh()
+    assert embedder.embedded == 7
+
+
+def test_sources_without_documents_do_not_empty_the_index(tmp_path):
+    (tmp_path / "a.md").write_text("# A\n\napple\n")
+    index = Index(tmp_path)
+    assert index.search("apple")
+
+    (tmp_path / "a.md").unlink()
+    with pytest.raises(ValueError, match="no documents, but the index has 1"):
+        index.refresh()
+    assert index.search("apple")
+
+
+def test_an_empty_folder_can_be_indexed(tmp_path):
+    index = Index(tmp_path)
+    assert index.search("apple") == []
+
+    (tmp_path / "a.md").write_text("# A\n\napple\n")
+    index.refresh()
+    assert index.search("apple")

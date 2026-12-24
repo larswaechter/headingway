@@ -28,6 +28,7 @@ DOC = st.builds(
 )
 NAMES = st.sampled_from(["a.md", "b.md", "dir/c.md", "dir/d.md", "e.md"])
 CORPUS = st.dictionaries(NAMES, DOC, max_size=5)
+NOT_EMPTY = st.dictionaries(NAMES, DOC, min_size=1, max_size=5)  # losing all is an error
 QUERIES = st.lists(
     st.one_of(TEXT, st.just('"warranty hub"'), st.just("BL-307")), min_size=1, max_size=4
 )
@@ -43,7 +44,7 @@ def snapshot(index, queries):
 
 
 @SETTINGS
-@given(CORPUS, CORPUS, QUERIES)
+@given(CORPUS, NOT_EMPTY, QUERIES)
 def test_incremental_refresh_matches_a_fresh_index(first, second, queries):
     """Refreshing after changes gives the same chunks and search results as a rebuild."""
     source = DictSource(dict(first))
@@ -55,7 +56,7 @@ def test_incremental_refresh_matches_a_fresh_index(first, second, queries):
 
 
 @SETTINGS
-@given(CORPUS, CORPUS, QUERIES)
+@given(CORPUS, NOT_EMPTY, QUERIES)
 def test_index_file_matches_memory(first, second, queries):
     """An index file, changed and reopened, behaves exactly like the in-memory index."""
     with tempfile.TemporaryDirectory() as folder:

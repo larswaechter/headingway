@@ -123,9 +123,9 @@ products/brimloop-hub.md
 
 By default everything is kept in memory and rebuilt on each start. With `index_path`, the index is kept in one SQLite file: documents, the section tree, chunks, metadata and vectors. On open, the file is loaded into memory and searched there, so results are identical either way.
 
-- **Refresh** compares content hashes. Only new and changed documents are chunked and embedded again; removed ones are deleted.
-- **Changing the embedder or chunk settings** rebuilds the index on the next refresh, because vectors from different models cannot be compared.
-- **Writes are atomic:** a failed refresh leaves the index as it was, in memory and in the file. One process should write to an index file at a time.
+- **Refresh** compares content hashes. Only new and changed documents are chunked again, and only text that is new in them is embedded; removed ones are deleted.
+- **Changing the embedder or chunk settings** rebuilds the index on the next refresh. Vectors from different models cannot be compared, so another embedder embeds all docs again. With new chunk settings, unchanged chunks keep their vectors.
+- **Writes are atomic:** a failed refresh leaves the index as it was, in memory and in the file. If the embedder is down when your app starts, an index file from an earlier run still answers. One process should write to an index file at a time.
 - **Other files are safe:** if `index_path` points to a file headingway did not create, it raises a `ValueError` and leaves the file alone.
 
 Why not a vector database? headingway is built for documentation: hundreds to tens of thousands of chunks. At that size, comparing every vector takes milliseconds with numpy (the `fast` extra; without it, a search over thousands of chunks can take a noticeable part of a second), and SQLite ships with Python, so there is no server to run. The `outline` and `read` tools also need the section tree, which vector databases do not hold. If you need another backend, implement the [`Store` protocol](reference/api.md#storage); it may still change before 0.1.

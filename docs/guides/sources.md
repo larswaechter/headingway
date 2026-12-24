@@ -185,9 +185,9 @@ for skipped in report.skipped:
     print(skipped.name, skipped.reason)
 ```
 
-Refresh compares content hashes: only new and changed documents are chunked and embedded again, and removed ones are deleted. With an [index file](../how-it-works.md#storage), this makes restarts and refreshes fast. A refresh without changes takes 0.02 s for FastAPI's docs (159 files) and 2 s for MDN (14,824 files).
+Refresh compares content hashes: only new and changed documents are chunked again, and removed ones are deleted. Within a changed document, only new text is embedded. With an [index file](../how-it-works.md#storage), this makes restarts and refreshes fast. A refresh without changes takes 0.02 s for FastAPI's docs (159 files) and 2 s for MDN (14,824 files).
 
-Files that are not valid UTF-8, files and folders that cannot be read, and links that lead outside the folder are skipped and listed in `report.skipped`. If the main folder itself cannot be read, `refresh()` raises an error and the index stays as it was.
+Files that are not valid UTF-8, files and folders that cannot be read, and links that lead outside the folder are skipped and listed in `report.skipped`. If the main folder itself cannot be read, or the sources suddenly have no documents at all, `refresh()` raises an error and the index stays as it was.
 
 There is no file watcher: call `refresh()` when your content changes, for example on a schedule or after a deploy. The [MCP server](mcp.md) refreshes by itself.
 
@@ -203,7 +203,7 @@ There is no file watcher: call `refresh()` when your content changes, for exampl
 | `count_tokens` | estimate | A function counting tokens, e.g. from your model's tokenizer |
 | `chunker` | `MarkdownChunker` | Your own chunker; the settings above are then ignored, except that `count_tokens` still measures the budgets of `context()` and the tools |
 
-Changing them rebuilds the index on the next refresh and embeds all chunks again. [Tuning](tuning.md) says when a change is worth trying.
+Changing them rebuilds the index on the next refresh and embeds every chunk whose text changed. [Tuning](tuning.md) says when a change is worth trying.
 
 ### Token counting
 

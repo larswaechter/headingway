@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -150,3 +151,49 @@ def test_mcp_server_answers_while_the_index_is_built():
 def test_mcp_server_recovers_when_the_first_index_fails():
     _, results = anyio.run(_talk_to_slow_server, 1, 0.2)
     assert [r.is_error for r in results][-1] is False
+
+
+OFFLINE_SERVER = """
+import sys
+from headingway import EmbeddingError, Index, TextSource
+from headingway.mcp_server import serve
+
+class Embedder:
+    identifier = "test"
+    max_input_tokens = None
+
+    def embed_documents(self, texts):
+        if len(sys.argv) == 3:
+            raise EmbeddingError("server is down")
+        return [[1.0, 1.0] for _ in texts]
+
+    embed_query = embed_documents
+
+docs = {"a.md": "# A\\n\\nvalve\\n"}
+if len(sys.argv) == 3:
+    docs["new.md"] = "# New\\n\\nvalve\\n"
+
+index = Index(TextSource(docs), embedder=Embedder(), index_path=sys.argv[1])
+if len(sys.argv) == 3:
+    serve(index)
+else:
+    index.refresh()
+"""
+
+
+def test_mcp_server_starts_with_an_index_file_while_the_embedder_is_down(tmp_path):
+    path = str(tmp_path / "docs.sqlite")
+    subprocess.run([sys.executable, "-c", OFFLINE_SERVER, path], check=True)
+
+    async def search():
+        params = StdioServerParameters(
+            command=sys.executable, args=["-c", OFFLINE_SERVER, path, "offline"]
+        )
+        async with stdio_client(params) as (read, write), ClientSession(read, write) as client:
+            await client.initialize()
+            return await client.call_tool("search", {"query": "valve"})
+
+    result = anyio.run(search)
+    assert not result.is_error
+    assert "a.md#a" in result.content[0].text
+    assert "new.md" not in result.content[0].text

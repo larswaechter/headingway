@@ -16,7 +16,7 @@ from typing import Any
 
 from .chunking import Chunker, ChunkResult, MarkdownChunker
 from .context import Context, Message, search_context
-from .embeddings import Embedder, Vector
+from .embeddings import Embedder, EmbeddingError, Vector
 from .filters import Filter, FilterSpec
 from .models import (
     Chunk,
@@ -171,9 +171,21 @@ class Index:
 
         If it fails, the index stays as it was. Searches continue during a refresh; a
         second refresh waits for the first.
+
+        Raises:
+            EmbeddingError: The embedder failed. An index file from an earlier run still
+                answers searches, without the changes since then.
+            ValueError: The sources have no documents any more, although the index has some,
+                as when a drive is not mounted.
         """
         with self._refresh_lock:
-            return self._refresh()
+            try:
+                return self._refresh()
+            except EmbeddingError:
+                with self._lock:
+                    if self.store.get_meta(_INDEX_KEY) == _fingerprint(self.chunker, self.embedder):
+                        self._refreshed = True  # an index file, usable as it is
+                raise
 
     def _refresh(self) -> RefreshReport:
         documents, skipped = self._load()
@@ -181,6 +193,13 @@ class Index:
         with self._lock:
             rebuild = self.store.get_meta(_INDEX_KEY) != fingerprint
             previous = self.store.document_hashes()
+
+        if previous and not documents:
+            raise ValueError(
+                f"The sources have no documents, but the index has {len(previous)}. It stays as "
+                "it is, because the folder may only be missing for now. If they were removed on "
+                "purpose, create a new Index, and delete the index file if you use one."
+            )
 
         known = {} if rebuild else previous
         stale = set(previous) - set(documents)
@@ -358,15 +377,11 @@ class Index:
             no_keyword = chunks.keys() - keyword.keys()
             no_vector = chunks.keys() - vector.keys()
             if no_keyword:
-                hits = self.store.keyword_search(
-                    query, len(no_keyword), lambda c: c.id in no_keyword
-                )
+                hits = self.store.keyword_search(query, len(no_keyword), ids=no_keyword)
                 keyword.update((c.id, score) for c, score in hits)
 
             if no_vector:
-                hits = self.store.vector_search(
-                    embedded, len(no_vector), lambda c: c.id in no_vector
-                )
+                hits = self.store.vector_search(embedded, len(no_vector), ids=no_vector)
                 vector.update((c.id, score) for c, score in hits)
 
             scale = self.store.keyword_score_scale(query) or 1.0
@@ -397,8 +412,12 @@ class Index:
             for rank, chunk_id in enumerate(ids[:limit], start=1)
         ]
 
-    def _embed(self, results: list[ChunkResult]) -> dict[str, array[float]] | None:
-        """Embed the chunks of changed documents in batches across documents."""
+    def _embed(self, results: list[ChunkResult]) -> dict[str, Sequence[float]] | None:
+        """The vectors of the chunks of changed documents, by text.
+
+        Texts that are already in the index keep their vectors. The others are embedded in
+        batches across documents.
+        """
         if self.embedder is None:
             return None
 
@@ -416,7 +435,14 @@ class Index:
         # Finished vectors are kept until all are done, so a refresh retried after an
         # error does not pay for them again.
         model = self.embedder.identifier
-        missing = [t for t in dict.fromkeys(texts) if (model, t) not in self._embedded]
+        with self._lock:
+            stored = str(self.store.get_meta(_INDEX_KEY))
+            same_model = stored.endswith(f"|embedder={model}")
+            known = self.store.vectors(set(texts)) if texts and same_model else {}
+
+        missing = [
+            t for t in dict.fromkeys(texts) if t not in known and (model, t) not in self._embedded
+        ]
         for start in range(0, len(missing), _EMBED_AT_ONCE):
             batch = missing[start : start + _EMBED_AT_ONCE]
             embedded = self.embedder.embed_documents(batch)
@@ -430,7 +456,7 @@ class Index:
                 ((model, t), array("f", v)) for t, v in zip(batch, embedded, strict=True)
             )
 
-        vectors = {t: self._embedded[model, t] for t in texts}
+        vectors = {t: known[t] if t in known else self._embedded[model, t] for t in texts}
         self._embedded = {}
         return vectors
 
@@ -614,8 +640,18 @@ class Index:
         if self._refreshed:
             return
         with self._refresh_lock:
-            if not self._refreshed:  # another thread may have done it meanwhile
+            if self._refreshed:  # another thread may have done it meanwhile
+                return
+            try:
                 self.refresh()
+            except EmbeddingError as exc:
+                if not self._refreshed:  # there is no earlier index to use
+                    raise
+                warnings.warn(
+                    f"Refresh failed, using the index from the last run: {exc} "
+                    "Call refresh() to try again.",
+                    stacklevel=3,
+                )
 
     def _load(self) -> tuple[dict[str, Document], list[SkippedDocument]]:
         documents: dict[str, Document] = {}

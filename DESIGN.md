@@ -286,7 +286,7 @@ answer = assistant.ask("How do I change card settings?", history=history)
 - **Words** for keyword search are lowercased, with accents in one encoding (NFC), so "ü" matches whether a file stores one character or two. Chinese and Japanese have no spaces, so they are split into overlapping pairs of characters, which needs no dictionary. Not handled: Thai and other languages without spaces, and word endings.
 - Vectors are compared one by one (numpy when installed), which suffices for tens of thousands of chunks. See Storage for why there is no vector database.
 - The index records the embedding model. Changing it triggers a rebuild.
-- Only changed files are embedded again.
+- Only new text in changed files is embedded. Chunks whose text is already in the index keep their vectors, also after a rename, a frontmatter change or new chunk settings (2026-12-24; before, one changed line embedded the whole page).
 
 ### Fusion method
 
@@ -332,7 +332,7 @@ MRR is better beyond noise in all 12 comparisons (95% bootstrap intervals), reca
 
 Using author heading IDs and leaving out HTML comments kept hybrid search as good: FastAPI went from 0.88 / 0.75 to 0.89 / 0.77, The Turing Way stayed at 0.92 / 0.81.
 
-**Both scores for every candidate (2026-12-22).** Hybrid search takes the best 50 chunks (or 5 × `limit`) of each search. A chunk in only one of the lists used to count as 0 in the other, so a larger `limit` could change the top 5: for 61 of 268 FastAPI and 63 of 262 Turing Way questions between 5 and 20 results. Now the missing scores are calculated, and it changed none of them. That is measured, not guaranteed: a chunk outside both lists is still missed. `bge-m3`, recall@5 / MRR on the test questions: FastAPI 0.88 / 0.76 to 0.90 / 0.77, The Turing Way 0.93 / 0.80 to 0.94 / 0.82, Kalvesta unchanged; `text-embedding-3-small` was equal or better too. The needle test stayed at 0.68 / 0.59, with one of 36 differently worded facts lost and more two-file facts found. It costs a second pass over each list: 8 instead of 4 ms per search with 4,120 chunks and numpy, without embedding the question. The stemming results below were measured before this.
+**Both scores for every candidate (2026-12-22).** Hybrid search takes the best 50 chunks (or 5 × `limit`) of each search. A chunk in only one of the lists used to count as 0 in the other, so a larger `limit` could change the top 5: for 61 of 268 FastAPI and 63 of 262 Turing Way questions between 5 and 20 results. Now the missing scores are calculated, and it changed none of them. That is measured, not guaranteed: a chunk outside both lists is still missed. `bge-m3`, recall@5 / MRR on the test questions: FastAPI 0.88 / 0.76 to 0.90 / 0.77, The Turing Way 0.93 / 0.80 to 0.94 / 0.82, Kalvesta unchanged; `text-embedding-3-small` was equal or better too. The needle test stayed at 0.68 / 0.59, with one of 36 differently worded facts lost and more two-file facts found. It cost a second pass over each list: 8 instead of 4 ms per search with 4,120 chunks and numpy, without embedding the question. Since 2026-12-24 a store scores just the missing chunks (`ids`): 4 ms again, and 34 instead of 105 ms with WixQA's 32,761 chunks. Same order in 9,780 searches on three corpora. The stemming results below were measured before this.
 
 Hybrid stays the default: in the larger needle set it beats both, and it keeps exact matches that vector search alone loses as folders grow. In the small Kalvesta folder, vector search alone is slightly ahead (5 vs. 2 misses); the extra misses are paraphrases where the question shares a word like "controller" or "hub" with many chunks.
 
@@ -365,6 +365,21 @@ Measured on 2026-12-22 at `013d030` with `bge-m3`, hybrid search, dev questions,
 
 - **`top_k` stays at 5.** More results always find more, but every search then sends more text to the model, and an agent can search again. Whether 10 is the better default for answers is not measured.
 - **`keyword_weight` stays at 0.3.** No value is best on all three sets, and 0.3 is never far from the best one.
+
+### BM25 settings and heading weight (tried, not changed)
+
+2026-12-24, dev questions, `text-embedding-3-small`, hybrid search, recall@5 / MRR:
+
+| | Kalvesta (65) | FastAPI (177) | The Turing Way (175) |
+|---|---|---|---|
+| **k1 1.2, b 0.75** (now) | 0.97 / 0.86 | 0.93 / 0.81 | 0.91 / 0.81 |
+| k1 0.9, b 0.4 | 0.97 / 0.87 | 0.93 / 0.82 | 0.92 / 0.81 |
+| k1 1.2, b 0.4 | 0.97 / 0.87 | 0.93 / 0.82 | 0.92 / 0.81 |
+| k1 1.6, b 0.75 | 0.97 / 0.86 | 0.93 / 0.81 | 0.91 / 0.80 |
+| Last heading counted once more | 0.97 / 0.86 | 0.93 / 0.80 | 0.91 / 0.81 |
+| Last heading counted three times more | 0.97 / 0.86 | 0.92 / 0.79 | 0.92 / 0.81 |
+
+The differences are small, and a lower b made keyword search alone worse on the two larger sets. So nothing changes.
 
 ### Stemming (tried, not added)
 
@@ -413,6 +428,9 @@ Rerun on 2026-12-22 with the current splitting and hybrid search; before, recall
 - **In memory** (default): built on each start.
 - **Index file** (`index_path`): one SQLite file holding documents, sections, chunks and vectors (float32). On open, the file is loaded into memory and searched there, so results are identical to the in-memory index. Changes are written in one transaction per refresh; a failed refresh leaves the file as it was. A file from an incompatible headingway version is rebuilt. Any other existing file is refused with a `ValueError`: it is only taken for ours if it holds no tables but headingway's and a schema version in `meta`.
 - **Failed refreshes** change nothing in either store. The in-memory store keeps the previous version of each changed document until the commit, and puts it back on rollback.
+- **Start without the embedder (2026-12-24).** If the first refresh fails with an `EmbeddingError`, an index file built with the same settings answers, with a warning, and `refresh()` still raises. Before, one changed page made every search fail until the embedder was back, even keyword search. The price: until the next successful refresh, a page that was deleted or marked as internal is found as before, just as after a failed refresh in a running app.
+- **No documents at all (2026-12-24)** raises a `ValueError` if the index has some. An empty folder is more likely a drive that is not mounted, and emptying the index would lose all vectors.
+- **Vectors with NaN or infinity (2026-12-24)** raise an `EmbeddingError`, like zero vectors. A NaN question vector returned arbitrary chunks.
 - **One version per tool call (2026-12-22).** A store returns a document with its sections and chunks at once (`results()`), and a tool call fetches each document only once. When they were fetched one by one, a refresh in between could apply old line numbers to new text, and `read` returned a section the filters hide.
 - **One version per search (2026-12-22).** A hybrid search runs all its steps under one lock. With a lock per step, a refresh in between could mix results and scores of two versions; nothing hidden appeared. `tests/test_refresh_races.py` runs searches and tool calls during refreshes. `context()` with `history` runs two searches, so a refresh between them can put old and new text into one prompt; accepted as rare (2026-12-24).
 - **Custom stores** get filters and quoted phrases as one `predicate`, so they need not know about phrases.

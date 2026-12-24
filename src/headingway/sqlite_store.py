@@ -80,7 +80,12 @@ class SQLiteStore(MemoryStore):
         try:
             self._db.execute("PRAGMA foreign_keys = ON")
             self._prepare()
-            self._load()
+            try:
+                self._load()
+            except sqlite3.OperationalError:  # e.g. locked by another process
+                raise
+            except (sqlite3.DatabaseError, ValueError) as exc:
+                raise self._refused() from exc
         except BaseException:
             self._db.close()
             raise
@@ -90,11 +95,13 @@ class SQLiteStore(MemoryStore):
 
     # Setup
 
-    def _prepare(self) -> None:
-        refused = ValueError(
+    def _refused(self) -> ValueError:
+        return ValueError(
             f"{self.path} exists but is not a headingway index file, or is damaged. "
             "Choose another path, or delete the file if it is an old index."
         )
+
+    def _prepare(self) -> None:
         try:
             tables = {
                 row[0]
@@ -106,12 +113,12 @@ class SQLiteStore(MemoryStore):
         except sqlite3.OperationalError:  # e.g. locked by another process
             raise
         except sqlite3.DatabaseError as exc:
-            raise refused from exc
+            raise self._refused() from exc
 
         if tables:
             version = self._stored_version(tables)
             if version is None:
-                raise refused
+                raise self._refused()
             if version == json.dumps(SCHEMA_VERSION):
                 return
 

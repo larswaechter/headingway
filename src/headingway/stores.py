@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import heapq
 import math
 import operator
 from array import array
 from collections import Counter, defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from typing import Any, Protocol, runtime_checkable
 
 from .chunking import ChunkResult
@@ -61,13 +62,22 @@ class Store(Protocol):
         one. Empty if it is not stored."""
         ...
 
+    def vectors(self, texts: Collection[str]) -> dict[str, Sequence[float]]:
+        """The stored vectors of chunks with these texts, so they are not embedded again."""
+        ...
+
     def keyword_search(
-        self, query: Query, limit: int, predicate: ChunkPredicate | None = None
+        self,
+        query: Query,
+        limit: int,
+        predicate: ChunkPredicate | None = None,
+        ids: Collection[str] | None = None,
     ) -> list[tuple[Chunk, float]]:
         """The best ``limit`` chunks for ``query`` with their BM25 scores, best first.
 
         ``predicate`` (filters and quoted phrases) must hold for every returned chunk; apply
         it before ranking, so filtered chunks never take a place in the top ``limit``.
+        With ``ids``, only the chunks with these ids are searched; their scores stay the same.
         """
         ...
 
@@ -80,11 +90,15 @@ class Store(Protocol):
         ...
 
     def vector_search(
-        self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None
+        self,
+        vector: Vector,
+        limit: int,
+        predicate: ChunkPredicate | None = None,
+        ids: Collection[str] | None = None,
     ) -> list[tuple[Chunk, float]]:
         """The best ``limit`` chunks by cosine similarity to ``vector``, best first.
 
-        ``predicate`` must hold for every returned chunk, as in ``keyword_search``.
+        ``predicate`` and ``ids`` work as in ``keyword_search``.
         """
         ...
 
@@ -133,6 +147,7 @@ class MemoryStore:
         self._vectors: dict[str, Any] = {}
         self._matrix: Any = None
         self._matrix_ids: list[str] = []
+        self._matrix_rows: dict[str, int] = {}
 
     def clear(self) -> None:
         for name in self._results:
@@ -206,8 +221,19 @@ class MemoryStore:
         result = self._results.get(document)
         return [result] if result else []
 
+    def vectors(self, texts: Collection[str]) -> dict[str, Sequence[float]]:
+        return {
+            chunk.text: array("f", self._vectors[chunk_id])
+            for chunk_id, chunk in self._chunks.items()
+            if chunk.text in texts and chunk_id in self._vectors
+        }
+
     def keyword_search(
-        self, query: Query, limit: int, predicate: ChunkPredicate | None = None
+        self,
+        query: Query,
+        limit: int,
+        predicate: ChunkPredicate | None = None,
+        ids: Collection[str] | None = None,
     ) -> list[tuple[Chunk, float]]:
         total = len(self._chunks)
         if not total or not query.terms or limit < 1:
@@ -221,15 +247,26 @@ class MemoryStore:
                 continue
             df = len(postings)
             idf = math.log(1 + (total - df + 0.5) / (df + 0.5))
-            for chunk_id, tf in postings.items():
+            matches = (
+                postings.items()
+                if ids is None
+                else [(chunk_id, postings[chunk_id]) for chunk_id in ids if chunk_id in postings]
+            )
+            for chunk_id, tf in matches:
                 norm = 1 - self.b + self.b * self._lengths[chunk_id] / average
                 scores[chunk_id] += idf * tf * (self.k1 + 1) / (tf + self.k1 * norm)
 
-        ranked = sorted(scores.items(), key=lambda item: (-item[1], self._order[item[0]]))
+        def best_first(item: tuple[str, float]) -> tuple[float, tuple[str, int]]:
+            return -item[1], self._order[item[0]]
+
+        if predicate is None:
+            best = heapq.nsmallest(limit, scores.items(), key=best_first)
+            return [(self._chunks[chunk_id], score) for chunk_id, score in best]
+
         hits: list[tuple[Chunk, float]] = []
-        for chunk_id, score in ranked:
+        for chunk_id, score in sorted(scores.items(), key=best_first):
             chunk = self._chunks[chunk_id]
-            if predicate is not None and not predicate(chunk):
+            if not predicate(chunk):
                 continue
             hits.append((chunk, score))
             if len(hits) == limit:
@@ -248,7 +285,11 @@ class MemoryStore:
         )
 
     def vector_search(
-        self, vector: Vector, limit: int, predicate: ChunkPredicate | None = None
+        self,
+        vector: Vector,
+        limit: int,
+        predicate: ChunkPredicate | None = None,
+        ids: Collection[str] | None = None,
     ) -> list[tuple[Chunk, float]]:
         if not self._vectors or limit < 1:
             return []
@@ -269,14 +310,21 @@ class MemoryStore:
                     self._matrix[row] = self._vectors[chunk_id]
                 # Rows are views of the matrix, so the vectors are not kept twice.
                 self._vectors = dict(zip(self._matrix_ids, self._matrix, strict=True))
+                self._matrix_rows = {chunk_id: i for i, chunk_id in enumerate(self._matrix_ids)}
 
+            # Always the whole matrix: a smaller product could differ in the last digit.
             scores = self._matrix @ _np.asarray(query, dtype=_np.float32)
-            order = _np.argsort(-scores, kind="stable")
+            if ids is None:
+                order = _np.argsort(-scores, kind="stable")
+            else:
+                rows = sorted(self._matrix_rows[i] for i in ids if i in self._matrix_rows)
+                order = _np.asarray(sorted(rows, key=lambda row: -scores[row]), dtype=int)
             ranked = ((self._matrix_ids[i], float(scores[i])) for i in order)
         else:
             pairs = [
                 (chunk_id, sum(map(operator.mul, stored, query)))
                 for chunk_id, stored in self._vectors.items()
+                if ids is None or chunk_id in ids
             ]
             pairs.sort(key=lambda item: (-item[1], self._order[item[0]]))
             ranked = iter(pairs)

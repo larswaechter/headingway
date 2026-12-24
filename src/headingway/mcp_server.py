@@ -121,7 +121,7 @@ async def _serve(
                 # The client may leave or cancel a call without waiting for the thread.
                 await anyio.to_thread.run_sync(index.refresh, abandon_on_cancel=True)
             except Exception as exc:
-                if last_refresh is None:
+                if not index._refreshed:  # also no usable index file
                     print(f"headingway: could not build the index: {exc}", file=sys.stderr)
                     raise
                 print(

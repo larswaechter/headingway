@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 from helpers import DictSource, ToyEmbedder
 
-from headingway import Index, SQLiteStore, TextSource, stores
+from headingway import EmbeddingError, Index, SQLiteStore, TextSource, stores
 
 DOCS = {
     "warranty.md": (
@@ -210,3 +210,47 @@ def test_vectors_take_about_four_bytes_per_number(tmp_path, vector_math, stored)
 
     vectors = 300 * 1000 * 4
     assert vectors < used < 2 * vectors
+
+
+class OfflineEmbedder(ToyEmbedder):
+    def embed_documents(self, texts):
+        raise EmbeddingError("server is down")
+
+
+def test_an_earlier_index_file_answers_while_the_embedder_is_down(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    docs = dict(DOCS)
+    with Index(DictSource(docs), embedder=ToyEmbedder(), index_path=path) as index:
+        index.refresh()
+
+    docs["new.md"] = ("# New\n\nzebra\n", {})
+    with Index(DictSource(docs), embedder=OfflineEmbedder(), index_path=path) as index:
+        with pytest.warns(UserWarning, match="using the index from the last run"):
+            assert index.search("warranty", mode="keyword")
+        assert not index.search("zebra", mode="keyword")
+        with pytest.raises(EmbeddingError):
+            index.refresh()
+
+    # Vectors of another model or other chunks must not be used.
+    other = OfflineEmbedder("toy-v2")
+    with Index(DictSource(docs), embedder=other, index_path=path) as index:
+        for _ in range(2):
+            with pytest.raises(EmbeddingError):
+                index.search("warranty", mode="keyword")
+
+    with Index(DictSource(docs), embedder=ToyEmbedder(), index_path=path) as index:
+        assert index.refresh().added == ("new.md",)
+
+
+def test_a_file_damaged_in_the_middle_is_refused(tmp_path):
+    path = tmp_path / "docs.sqlite"
+    docs = {f"d{n}.md": f"# D{n}\n\n" + f"text {n} " * 200 for n in range(20)}
+    with Index(TextSource(docs), index_path=path) as index:
+        index.refresh()
+
+    data = bytearray(path.read_bytes())
+    data[len(data) // 4 :] = b"\xff" * (len(data) - len(data) // 4)
+    path.write_bytes(data)
+    with pytest.raises(ValueError, match="is damaged"):
+        Index(TextSource(docs), index_path=path)
+    assert path.read_bytes() == data

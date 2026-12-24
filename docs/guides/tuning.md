@@ -16,7 +16,7 @@ The defaults are a good start, but the best settings depend on your docs, your u
 | `rerank_candidates` | Number of results the reranker reads | 20 | More if the right section is not among them, fewer for speed |
 | `chunk_size` | Most tokens per chunk; longer sections are split | 500 | Smaller for single facts in long sections, larger to keep long sections in one piece |
 
-Changing the `embedder`, `chunk_size`, `chunk_overlap` or `include_headings` embeds all docs again. The other settings need no new embeddings.
+Changing the `embedder` or `include_headings` embeds all docs again. Changing `chunk_size` or `chunk_overlap` embeds the chunks that come out differently. The other settings need no new embeddings.
 
 `chunk_overlap` (50), `include_headings` (on) and `fusion` (`score`) rarely need a change. See [Chunk settings](sources.md#chunk-settings) and [Reciprocal rank fusion](search.md#reciprocal-rank-fusion).
 
@@ -95,7 +95,7 @@ headingway eval docs questions.yaml --embedder bge-m3 --index tuning.sqlite --ke
 headingway eval docs questions.yaml --embedder bge-m3 --index small.sqlite --chunk-size 250
 ```
 
-- **Use another index file for each embedder and chunk size.** Otherwise every switch embeds all docs again.
+- **Use another index file for each embedder and chunk size.** Otherwise every switch rebuilds the index and embeds docs again.
 - **Keep a third of your questions aside,** in a second file, and check them once at the end. Settings chosen on a few questions can fit just those.
 - **Ignore small differences.** With 50 questions, one question is 0.02.
 - **Read some answers too.** `headingway eval` measures search, not what your model makes of it.
