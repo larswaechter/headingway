@@ -111,15 +111,17 @@ def search_context(
     query = context_query(question, history, history_limit)
     started, clock = time.time(), time.perf_counter()
 
-    def search(query: str, question: str) -> list[SearchResult]:
-        results = index.search(query, limit=limit, filters=filters, mode=mode)
-        if query == question:
+    question = question.strip()
+    limit = index.top_k if limit is None else limit
+
+    def search(merged: str, alone: str) -> list[SearchResult]:
+        results = index.search(merged, limit=limit, filters=filters, mode=mode)
+        if merged == alone:
             return results
         # After a change of topic, the earlier messages push the right sections down.
-        alone = index.search(question, limit=limit, filters=filters, mode=mode)
-        return _higher_scores(results, alone, index.top_k if limit is None else limit)
+        more = index.search(alone, limit=limit, filters=filters, mode=mode)
+        return _higher_scores(results, more)[:limit]
 
-    question = question.strip()
     results = search(query, question)
     if not results and Query.parse(query).phrases:
         # People also quote what the docs word differently, so do not insist on it.
@@ -185,17 +187,12 @@ def context_step(index: Index, context: Context, started: float, duration: float
     return Step("context", "context", started, duration, details)
 
 
-def _higher_scores(
-    first: list[SearchResult], second: list[SearchResult], limit: int
-) -> list[SearchResult]:
-    """The best results of two searches; a chunk found by both keeps its higher score."""
+def _higher_scores(first: list[SearchResult], second: list[SearchResult]) -> list[SearchResult]:
+    """The results of two searches, best first; a chunk in both keeps its higher score."""
     best: dict[str, SearchResult] = {}
-    for result in [*first, *second]:
-        known = best.get(result.chunk.id)
-        if known is None or result.score > known.score:
-            best[result.chunk.id] = result
-    ranked = sorted(best.values(), key=lambda r: -r.score)[:limit]
-    return [replace(r, rank=rank) for rank, r in enumerate(ranked, start=1)]
+    for result in sorted([*first, *second], key=lambda r: -r.score):
+        best.setdefault(result.chunk.id, result)
+    return [replace(r, rank=rank) for rank, r in enumerate(best.values(), start=1)]
 
 
 def context_query(question: str, history: Sequence[Message], count: int) -> str:

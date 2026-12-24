@@ -432,9 +432,9 @@ class Index:
         ``history_limit`` user messages are added to the search query, so
         follow-ups like "and for sensors?" find the right sections. The question is
         then also searched alone, in case it is about something new, and each section
-        keeps its higher score. Results are
-        added in rank order while they fit ``max_tokens``. ``min_score`` drops weak
-        results; it is off by default because scores do not compare across queries.
+        keeps its higher score. Results are added in rank order while they fit
+        ``max_tokens``. ``min_score`` drops weak results; it is off by default because
+        scores do not compare across queries.
 
         Args:
             question: The user's question. Quoted phrases must match, as in ``search()``; if
