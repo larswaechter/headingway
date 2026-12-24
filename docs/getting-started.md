@@ -151,4 +151,4 @@ result = session.execute(name, arguments)  # arguments as a JSON string or a dic
 - [Filters and access control](guides/filters.md): show each user only what they may see
 - [Examples](examples.md): complete chats with Ollama and OpenAI
 - [Troubleshooting](troubleshooting.md): empty results, embedder errors and index files
-- The [tour notebook](https://github.com/larswaechter/headingway/blob/main/examples/notebook/headingway_tour.ipynb) goes from the first search to answers from a local model, with every output saved
+- The [tour notebook](https://github.com/larswaechter/headingway/blob/main/examples/tour/headingway_tour.ipynb) goes from the first search to answers with checked sources, with every output saved

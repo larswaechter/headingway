@@ -4,7 +4,7 @@ Complete, runnable programs in the repository's [`examples/`](https://github.com
 
 | Example | Shows | Needs |
 |---|---|---|
-| [Tour notebook](https://github.com/larswaechter/headingway/blob/main/examples/notebook/headingway_tour.ipynb) | Indexing, search, filters, the tools, answers with `context()` and with a tool loop, measuring retrieval. Every output is saved, so you can read it on GitHub | Nothing to read it; Jupyter to run it, and [Ollama](https://ollama.com) for the model parts |
+| [Tour notebook](https://github.com/larswaechter/headingway/blob/main/examples/tour/headingway_tour.ipynb) | Indexing, search, filters, the tools, answers with `context()` and with a tool loop, checking citations, measuring retrieval. Every output is saved, so you can read it on GitHub | Nothing to read it; Jupyter to run it, and an OpenAI API key or [Ollama](https://ollama.com) for the model parts |
 | [ollama_chat](https://github.com/larswaechter/headingway/tree/main/examples/ollama_chat) | A chat with a local model through the Chat Completions format, with follow-up questions. Nothing leaves your machine | Ollama with a tool-calling model such as `qwen3:8b` |
 | [openai_responses](https://github.com/larswaechter/headingway/tree/main/examples/openai_responses) | A chat with OpenAI's current models through the Responses API, with OpenAI embeddings and an index file | An OpenAI API key |
 

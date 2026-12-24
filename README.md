@@ -65,7 +65,7 @@ Or from the command line: `headingway search path/to/docs "card settings"`.
 
 📖 **Documentation:** [larswaechter.github.io/headingway](https://larswaechter.github.io/headingway/) has guides for model loops, filters, sources, MCP and more, plus the API reference.
 
-📓 **New here?** The [tour notebook](examples/notebook/headingway_tour.ipynb) goes from the first search to answers from a local model and measuring quality, with every output saved, so you can read it right here on GitHub.
+📓 **New here?** The [tour notebook](examples/tour/headingway_tour.ipynb) goes from the first search to answers with checked sources and measuring quality, with every output saved, so you can read it right here on GitHub.
 
 ## 💬 Example answer
 
