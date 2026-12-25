@@ -299,7 +299,8 @@ Score fusion against RRF afterwards, recall@5 on WixQA: +0.045 [+0.021, +0.069] 
 
 - **No connectors for Obsidian or Notion (2026-12-23).** A vault is already a folder of markdown files. A Notion connector would mean owning login, rate limits, deleted pages and permissions. Reconsider it as an optional extra if users ask.
 - **Frontmatter in documents from custom sources is read too,** and metadata the source sets wins: otherwise a page marked internal only in its text would pass `{"audience": {"not": "internal"}}`.
-- **Links leading outside a folder are not followed,** and `read` returns only indexed documents.
+- **Links leading outside a folder or to an excluded file are not followed,** and `read` returns only indexed documents. Otherwise a contributor could make `.env` searchable with a link.
+- **An API key with invalid characters is refused at the start (2026-12-25),** because Python's error for such a header shows the key.
 - **Bad files** are skipped and reported. Halves of characters, such as a cut-off emoji, are replaced with U+FFFD.
 
 ### Broken frontmatter

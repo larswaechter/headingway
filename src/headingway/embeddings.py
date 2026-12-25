@@ -78,7 +78,7 @@ class OpenAICompatibleEmbedder:
     Args:
         model: The model's name on the server.
         base_url: The server, up to and including ``/v1``.
-        api_key: Sent as a bearer token.
+        api_key: Sent as a bearer token, without spaces and line breaks around it.
         query_prefix: Put before every search query.
         document_prefix: Put before every chunk.
         max_input_tokens: The longest input the model reads. If set, longer chunks cause a
@@ -114,6 +114,11 @@ class OpenAICompatibleEmbedder:
         self.base_url = base_url.rstrip("/")
         if api_key is None and _is_openai(self.base_url):
             api_key = os.environ.get("OPENAI_API_KEY")
+        if api_key is not None:
+            api_key = api_key.strip()  # e.g. a line break from the file it was read from
+            if not (api_key.isascii() and api_key.isprintable()):
+                # Python's own error for such a header would show the key.
+                raise ValueError("The API key contains a line break or another invalid character")
 
         self.api_key = api_key
         self.query_prefix = query_prefix

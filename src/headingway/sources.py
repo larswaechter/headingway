@@ -36,8 +36,8 @@ class FolderSource:
 
     Names are paths relative to the folder, with ``/`` as separator, optionally behind a
     ``prefix`` (useful with several folders). Hidden files and folders and
-    ``node_modules`` are excluded by default. Links that lead outside the folder are
-    skipped, and links to folders are not followed.
+    ``node_modules`` are excluded by default. Links that lead outside the folder or
+    to an excluded file are skipped, and links to folders are not followed.
     """
 
     def __init__(
@@ -105,6 +105,9 @@ class FolderSource:
                 if not real.is_relative_to(root):
                     yield SkippedDocument(name, "link points outside the folder")
                     continue
+                if self._is_excluded(real.relative_to(root).as_posix()):
+                    yield SkippedDocument(name, "link points to an excluded file")
+                    continue
                 if real.is_file():
                     yield _read_file(real, name)
 
@@ -114,9 +117,10 @@ class FolderSource:
         return f"{self.prefix}/{rel}" if self.prefix else rel
 
     def _is_included(self, rel: str) -> bool:
-        return any(p.match(rel) for p in self._include) and not any(
-            p.match(rel) for p in self._exclude
-        )
+        return any(p.match(rel) for p in self._include) and not self._is_excluded(rel)
+
+    def _is_excluded(self, rel: str) -> bool:
+        return any(p.match(rel) for p in self._exclude)
 
     def _is_excluded_dir(self, rel: str) -> bool:
         return any(p.match(rel) for p in self._exclude_dirs)

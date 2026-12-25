@@ -360,6 +360,17 @@ def test_openai_key_from_the_environment_goes_only_to_openai(server, monkeypatch
     assert OpenAICompatibleEmbedder("m", base_url=url, api_key="mine").api_key == "mine"
 
 
+def test_an_invalid_api_key_is_not_shown(server):
+    url, requests = server
+    OpenAICompatibleEmbedder("m", base_url=url, api_key=" mine\r\n").embed_query("a")
+    assert requests[0]["auth"] == "Bearer mine"
+
+    for key in ["top\nsecret", "top\rsecret", "top-sécret"]:
+        with pytest.raises(ValueError, match="API key") as error:
+            OpenAICompatibleEmbedder("m", base_url=url, api_key=key)
+        assert "cret" not in str(error.value)
+
+
 def test_sentence_transformer_embedder_with_fake_module(monkeypatch):
     class FakeModel:
         max_seq_length = 512

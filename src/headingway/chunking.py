@@ -321,6 +321,7 @@ def _build_sections(
     sections = [root]
     stack = [root]
     used: set[str] = set()
+    numbers: dict[str, int] = {}
 
     # Generated anchors avoid the authors' ids, also those further down.
     reserved = {block.anchor for block in blocks if block.anchor}
@@ -334,7 +335,7 @@ def _build_sections(
 
         parent = stack[-1]
         section = _SectionBuilder(
-            id=f"{document.name}#{_unique_anchor(block, used, reserved)}",
+            id=f"{document.name}#{_unique_anchor(block, used, reserved, numbers)}",
             document=document.name,
             level=block.level,
             title=block.title,
@@ -370,13 +371,19 @@ def github_slug(title: str) -> str:
     return _SLUG_DROP.sub("", title.strip().lower()).replace(" ", "-")
 
 
-def _unique_anchor(heading: _Block, used: set[str], reserved: set[str]) -> str:
-    """The author's id or a slug of the title, with a number if it is already taken."""
+def _unique_anchor(
+    heading: _Block, used: set[str], reserved: set[str], numbers: dict[str, int]
+) -> str:
+    """The author's id or a slug of the title, with a number if it is already taken.
+
+    ``numbers`` holds the last number of each slug. Counting from 1 again for every heading
+    would take minutes for a file that repeats one many thousand times.
+    """
     base = heading.anchor or github_slug(heading.title) or "section"
-    anchor, n = base, 0
+    anchor = base
     while anchor in used or (anchor in reserved and anchor != heading.anchor):
-        n += 1
-        anchor = f"{base}-{n}"
+        numbers[base] = numbers.get(base, 0) + 1
+        anchor = f"{base}-{numbers[base]}"
     used.add(anchor)
     return anchor
 

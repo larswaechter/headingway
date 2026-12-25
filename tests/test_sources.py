@@ -142,6 +142,25 @@ def test_links_outside_the_folder_are_skipped(tmp_path):
     assert SkippedDocument("link.md", "link points outside the folder") in items
 
 
+@pytest.mark.skipif(not hasattr(os, "symlink"), reason="symlinks not supported")
+def test_links_to_excluded_files_are_skipped(tmp_path):
+    (tmp_path / ".env").write_text("KEY=secret")
+    write(tmp_path / "private" / "a.md")
+    write(tmp_path / "b.md")
+    try:
+        (tmp_path / "env.md").symlink_to(tmp_path / ".env")
+        (tmp_path / "link.md").symlink_to(tmp_path / "private" / "a.md")
+        (tmp_path / "same.md").symlink_to(tmp_path / "b.md")
+    except OSError:
+        pytest.skip("cannot create symlinks")
+
+    items = list(FolderSource(tmp_path, exclude=["**/.*", "private/**"]).documents())
+    reason = "link points to an excluded file"
+    skipped = [i for i in items if isinstance(i, SkippedDocument)]
+    assert skipped == [SkippedDocument("env.md", reason), SkippedDocument("link.md", reason)]
+    assert [i.name for i in items if isinstance(i, Document)] == ["b.md", "same.md"]
+
+
 def test_folder_source_requires_a_folder(tmp_path):
     with pytest.raises(NotADirectoryError):
         list(FolderSource(tmp_path / "missing").documents())

@@ -52,7 +52,7 @@ Finds problems in the docs themselves:
 
 | Problem | Why it matters |
 |---|---|
-| Files and folders not indexed: not readable, not UTF-8, or symbolic links that lead nowhere or outside the folder | Search cannot find them |
+| Files and folders not indexed: not readable, not UTF-8, or symbolic links that lead nowhere, outside the folder or to an excluded file | Search cannot find them |
 | Broken frontmatter: invalid YAML, or no closing `---` | It is ignored, and [filters](../guides/filters.md) on its fields hide the document |
 | Documents without text, such as only a heading | Search cannot find them |
 | Sections of more than 4 chunks, about 2,000 tokens by default | A citation points to the whole section. Subheadings make it more precise |
