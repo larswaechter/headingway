@@ -16,7 +16,7 @@ Without an embedder, search is keyword only. With one, hybrid is the default. Ov
 index.search("ERR_402", mode="keyword")
 ```
 
-When words are compared, in `keyword` and `hybrid` mode, English singulars and plurals match each other. Filler words in the query, such as "how" and "the", are ignored. Both rules are made for English: German "Rückgabe", for example, does not find "Rückgaben". For other languages, use an embedder.
+When words are compared, in `keyword` and `hybrid` mode, most English singulars and plurals match each other. Filler words in the query, such as "how" and "the", are ignored, unless they are in quotes or in capitals, like "US" and "IT". Both rules are made for English: German "Rückgabe", for example, does not find "Rückgaben". For other languages, use an embedder.
 
 ### Quoted phrases
 

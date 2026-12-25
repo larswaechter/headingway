@@ -215,7 +215,7 @@ On 400 real questions, stems and stop words did help keyword search, but not hyb
 
 ### Singular and plural in keyword search (2026-12-24)
 
-`tokenize()` turns English plurals into singulars, and `Query` leaves out filler words. This holds for keyword search and for the keyword part of hybrid search. Tokens are not stored in the index file, so existing files keep working. Other languages gain little.
+`tokenize()` turns most English plurals into singulars, and `Query` leaves out filler words. This holds for keyword search and for the keyword part of hybrid search. Tokens are not stored in the index file, so existing files keep working. Other languages gain little.
 
 Keyword search before and after, recall@5 / MRR. Variants were compared on the dev questions; the test questions were run once:
 
@@ -230,6 +230,10 @@ Keyword search before and after, recall@5 / MRR. Variants were compared on the d
 - **Filler words bring most of it** on WixQA (+0.08 alone, plurals +0.02 alone). Both together were best there.
 - **Stronger stemming** (`-ing`, `-ed`, final `-e`, or Snowball) was no better than plurals, so the simple rule stays.
 - **Keeping words that matter in code** (`if`, `for`, `not`) helped FastAPI slightly without plurals and made no clear difference otherwise.
+- **Exceptions for filler words (2026-12-25):** words in quotes or capitals count, because "US" and "IT" were ignored in "shipping to the US". A query all in capitals has no such exception. The list is compared with the word as typed, so "wills" is not "will".
+- **"cookie", "cache" and "movie"** needed a rule of their own to match their plurals. "status" and "alias" still don't match theirs: keeping the "s" of words ending in "us" would break "menus".
+
+These fixes changed the result of 2 of 400 WixQA questions in keyword search and 1 in hybrid search, and none on the other sets, so the published numbers stay. Hybrid with `bge-m3` was not repeated on FastAPI and The Turing Way.
 
 Hybrid search before and after, all questions, recall@5 / MRR:
 
