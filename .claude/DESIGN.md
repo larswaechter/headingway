@@ -93,6 +93,23 @@ Repeated at `5205e0a` on the same 100 questions (2026-12-24), correct answers be
 - **Repeated results are sent again in full.** A prototype replaced sections the model already had with a short note. It saved 1.6 to 4.9% of the tool text in three saved agent runs on Kalvesta, and 4.5% in a simulated second search on WixQA. Not worth the code and the risk: the note is wrong once an app removes old tool results. Not tested: answer quality, and searches after `context()`, which may repeat more.
 - **Small local models call tools poorly.** So steps are limited, errors say what to do, and the `outline` tool can be left out. Classic RAG with `context()` needs no tool calls.
 
+### Several queries in one search (tried, not added)
+
+A prototype let `search` take one to three queries at once and showed sections found twice only once. 100 WixQA questions, `gpt-5.6-luna`, hybrid search with `text-embedding-3-small`, at `4c02177` (2026-12-25), one answer per question and tool, five searches at most:
+
+| | One query | Up to three | Difference, 95% interval |
+|---|---|---|---|
+| Correct answers | 76% | 69% | -7 points [-16, +2] |
+| Received a right article | 84% | 86% | +2 points [-5, +9] |
+| Seconds, median / mean | 7.8 / 8.7 | 7.7 / 7.6 | mean -1.1 [-2.7, -0.1] |
+| Model calls | 3.3 | 3.0 | -0.3 [-0.5, -0.1] |
+| Searches | 2.5 | 3.6 | +1.1 [+0.8, +1.4] |
+| Cost per 1,000 questions | $1.30 | $1.41 | +$0.11 [+0.02, +0.20] |
+
+- **Not added:** answers were not better, and perhaps worse, for about a second on average and nothing in the median.
+- **Models can already do it:** in 54 of 100 answers, the current tools were called several times in one step.
+- **Not tested:** other models, more than five searches, or a line in the instructions that asks for several calls at once.
+
 ### Citation check
 
 - The session remembers the sections `search`, `read` and `context()` returned. Citing a parent or the whole document is fine, because it contains what the model saw.

@@ -14,7 +14,7 @@ Most were read in large part, without appendices. The last column is our conclus
 | 2026-12-23 | [Whose Facts Win?](https://arxiv.org/abs/2601.03746) | Several outdated pages could outvote the current one. Open: Kalvesta has only one question on this |
 | 2026-12-23 | [DeepRead](https://arxiv.org/abs/2602.05014) | Supports search plus reading whole sections. Adding neighbouring paragraphs helped little: we don't merge neighbours |
 | 2026-12-23 | [Test-Time Strategies](https://arxiv.org/abs/2603.12396) | Repeated results seem to tell the model to stop searching: we send them again in full |
-| 2026-12-23 | [W&D](https://arxiv.org/abs/2602.07359) | Three tool calls per step were cheaper and faster in long web research. Open: not tested with our tools |
+| 2026-12-23 | [W&D](https://arxiv.org/abs/2602.07359) | Three tool calls per step were cheaper and faster in long web research. Not with our tools: up to three queries per search cost more and did not improve answers |
 | 2026-12-23 | [When Should LLMs Admit Ignorance?](https://arxiv.org/abs/2512.23836) | Models make up answers when the context lacks them: keep testing unanswerable questions |
 | 2026-12-23 | [A-RAG](https://arxiv.org/abs/2602.03442) | Close to our `search` and `read`. Its note instead of repeated text saved us too little to add |
 | 2026-12-23 | [BM25 Wins at Scale](https://arxiv.org/abs/2607.26497) | On 512,000 documents, ranked search beat exploring raw files. Supports search as a tool |
