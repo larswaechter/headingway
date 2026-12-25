@@ -351,6 +351,7 @@ Score fusion against RRF afterwards, recall@5 on WixQA: +0.045 [+0.021, +0.069] 
 - **`SearchLog`** follows an idea from Embabel: log queries to find weak documentation. Scores of different modes do not compare, so `report()` lists each mode separately.
 - **`headingway log --yaml`** drafts questions from the weakest searches, not only those without results, because an embedder nearly always finds something. Evidence stays empty: taken from the search results, it would only confirm what search already finds.
 - **A low score does not mean "unanswerable".** On Kalvesta (99 questions, `bge-m3`), the top score finds wording mismatches and filtered-out answers, but unanswerable questions ranked 44th to 82nd of 97, because they are close to related sections.
+- **A missing citation does not mean "unanswerable" either (2026-12-25).** The idea was to log answers without a citation as unanswered. But models say that the docs lack the answer and cite the closest page: in saved `gpt-5.6-luna` answers, only 4 of 109 to unanswerable Kalvesta questions had no citation, and 2 of 200 to WixQA questions. Not tested: asking the model to end such answers with a marker, which `not_found` in the `Assistant` could use.
 
 ## Quality
 
