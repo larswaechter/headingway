@@ -10,3 +10,8 @@
   --md-typeset-a-color: #2cc5af;
   --md-accent-fg-color: #2cc5af;
 }
+
+/* Diagrams are drawn at full text size, which makes them very tall. */
+.md-typeset .mermaid {
+  zoom: 0.8;
+}

@@ -139,6 +139,7 @@ No tool loop? `index.context(question)` returns the top results, with sources, r
 <summary>📐 Show the architecture diagram</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "13px"}, "flowchart": {"wrappingWidth": 300}}}%%
 flowchart TB
     sources["📂 <b>Sources</b><br/>folders · files · text · your own"]
     chunker["⚙️ <b>Markdown chunker</b><br/>frontmatter · heading tree · chunks"]
