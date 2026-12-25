@@ -35,7 +35,7 @@ ruff format --check .
 mypy
 ```
 
-The tests need no API key and no model. CI runs them on Python 3.10 to 3.14.
+The tests need no API key and no model. CI runs them on Linux with Python 3.10 to 3.14, and on Windows and macOS with 3.13.
 
 ## Make a change
 
