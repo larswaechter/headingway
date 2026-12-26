@@ -2,8 +2,8 @@
 
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo-light.svg" alt="headingway" height="64">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/larswaechter/headingway/main/docs/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/larswaechter/headingway/main/docs/assets/logo-light.svg" alt="headingway" height="64">
   </picture>
 </h1>
 
@@ -65,11 +65,11 @@ Or from the command line: `headingway search path/to/docs "card settings"`.
 
 📖 **Documentation:** [larswaechter.github.io/headingway](https://larswaechter.github.io/headingway/) has guides for model loops, filters, sources, MCP and more, plus the API reference.
 
-📓 **New here?** The [tour notebook](examples/tour/headingway_tour.ipynb) goes from the first search to answers with checked sources and measuring quality, with every output saved, so you can read it right here on GitHub.
+📓 **New here?** The [tour notebook](https://github.com/larswaechter/headingway/blob/main/examples/tour/headingway_tour.ipynb) goes from the first search to answers with checked sources and measuring quality, with every output saved, so you can read it on GitHub.
 
 ## 💬 Example answer
 
-`gpt-5.6-luna` on the docs of [Kalvesta](benchmarks/kalvesta/), a company we made up for testing. The first search explains the error, so the model searches again for the limit and reads three sections before it answers:
+`gpt-5.6-luna` on the docs of [Kalvesta](https://github.com/larswaechter/headingway/tree/main/benchmarks/kalvesta), a company we made up for testing. The first search explains the error, so the model searches again for the limit and reads three sections before it answers:
 
 ```text
 Question:  My app shows error BL-307. Which hub and firmware let me keep all my 22 sensors?
@@ -128,8 +128,8 @@ To limit what a user may see, pass a [filter](https://larswaechter.github.io/hea
 
 No tool loop? `index.context(question)` returns the top results, with sources, ready to add to a prompt.
 
-- 🦙 **Local model:** [examples/ollama_chat](examples/ollama_chat/) is a complete chat with Ollama.
-- 🤖 **OpenAI:** [examples/openai_responses](examples/openai_responses/) is a complete chat with the Responses API.
+- 🦙 **Local model:** [examples/ollama_chat](https://github.com/larswaechter/headingway/tree/main/examples/ollama_chat) is a complete chat with Ollama.
+- 🤖 **OpenAI:** [examples/openai_responses](https://github.com/larswaechter/headingway/tree/main/examples/openai_responses) is a complete chat with the Responses API.
 - **Complete web app:** [marko](https://github.com/larswaechter/marko) is a demo chatbot for your markdown docs, with clickable sources. It runs in Docker with OpenAI or Ollama.
 - 🔌 **Claude Code, Cursor and other MCP clients:** `claude mcp add docs -- headingway mcp ./docs --embedder bge-m3 --index docs.sqlite` ([setup](https://larswaechter.github.io/headingway/guides/mcp/)).
 
@@ -167,6 +167,8 @@ flowchart TB
     session <-->|tool calls| model
 ```
 
+If you see code instead of a diagram, open it [in the docs](https://larswaechter.github.io/headingway/how-it-works/).
+
 </details>
 
 Every section of a document becomes a chunk that starts with its heading path. This is the `## AirSense A4` section of `products/sensors.md`:
@@ -184,7 +186,7 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 
 ## 📊 Benchmarks
 
-[Kalvesta](benchmarks/kalvesta/) is a made-up company with 17 markdown files and 99 questions a model cannot answer from training. Recall@5 with `bge-m3`:
+[Kalvesta](https://github.com/larswaechter/headingway/tree/main/benchmarks/kalvesta) is a made-up company with 17 markdown files and 99 questions a model cannot answer from training. Recall@5 with `bge-m3`:
 
 |                                         | Keyword |  Vector  |  Hybrid  |
 | --------------------------------------- | :-----: | :------: | :------: |
@@ -195,7 +197,7 @@ The heading path adds the context the text itself lacks. The file's frontmatter 
 
 WixQA is scored by article instead of by the text that answers the question, so don't compare it with the others. The [benchmarks page](https://larswaechter.github.io/headingway/benchmarks/) has all results with their dates and commits.
 
-Measure your own docs with `headingway eval`, find questions your docs answer badly with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](benchmarks/).
+Measure your own docs with `headingway eval`, find questions your docs answer badly with `SearchLog`, and trace every search with OpenTelemetry. See [benchmarks/](https://github.com/larswaechter/headingway/tree/main/benchmarks).
 
 ## 🧑‍💻 Development
 
@@ -207,8 +209,8 @@ pytest && ruff check . && ruff format --check . && mypy
 
 Preview the documentation site with `pip install -e . --group docs && zensical serve`.
 
-Bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](https://github.com/larswaechter/headingway/blob/main/CONTRIBUTING.md).
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 Lars Wächter
+[MIT](https://github.com/larswaechter/headingway/blob/main/LICENSE) © 2026 Lars Wächter

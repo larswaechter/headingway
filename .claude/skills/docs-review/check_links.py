@@ -13,6 +13,8 @@ from urllib.parse import unquote, urljoin, urlsplit
 ROOT = Path(__file__).resolve().parents[3]
 SITE = ROOT / "site"
 BASE = "https://larswaechter.github.io/headingway/"
+# The README links to files with full addresses, because PyPI shows it too.
+REPO = re.compile(r"https://github\.com/larswaechter/headingway/(?:blob|tree)/main/")
 ids: dict[Path, set[str]] = {}
 
 
@@ -48,6 +50,11 @@ def main() -> int:
     for file in readmes:
         for target in re.findall(r"\]\(([^)\s]+)\)", file.read_text(encoding="utf-8")):
             name = file.relative_to(ROOT).as_posix()
+            if in_repo := REPO.match(target):
+                links.add((name, target.removeprefix(in_repo[0])))
+                if not (ROOT / target.removeprefix(in_repo[0]).partition("#")[0]).exists():
+                    broken.append((name, target))
+                continue
             if target.startswith(BASE):
                 links.add((name, target))
             elif not re.match(r"[a-z]+:|#", target):

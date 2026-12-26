@@ -1,0 +1,69 @@
+name: Release
+
+# Builds the package and uploads it when a version tag is pushed:
+#   v0.1.0rc1 goes to TestPyPI, v0.1.0 to PyPI.
+# The tag must match __version__ in src/headingway/__init__.py. The environments "testpypi"
+# and "pypi" must exist on GitHub, and "pypi" must require a review: without one, a tag
+# is published at once.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: Check that the tag matches the version
+        run: test -f "dist/headingway-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+      - name: Try the package
+        run: |
+          pip install dist/*.whl
+          headingway search docs "hybrid search"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  testpypi:
+    if: contains(github.ref_name, 'rc')
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write # PyPI trusts this workflow, so there is no password or token
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    if: ${{ !contains(github.ref_name, 'rc') }}
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

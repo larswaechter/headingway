@@ -13,7 +13,7 @@ authors = [{ name = "Lars Wächter" }]
 requires-python = ">=3.10"
 dependencies = ["markdown-it-py>=3", "pyyaml>=6"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -32,7 +32,10 @@ mcp = ["mcp>=2.4; python_version >= '3.11'"]
 headingway = "headingway.cli:run"
 
 [project.urls]
+Documentation = "https://larswaechter.github.io/headingway/"
 Repository = "https://github.com/larswaechter/headingway"
+Issues = "https://github.com/larswaechter/headingway/issues"
+Changelog = "https://github.com/larswaechter/headingway/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -51,6 +54,9 @@ docs = ["zensical>=0.1.7", "mkdocstrings-python>=2"]
 
 [tool.hatch.version]
 path = "src/headingway/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "CHANGELOG.md"]
 
 [tool.ruff]
 line-length = 100
