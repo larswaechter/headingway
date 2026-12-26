@@ -10,9 +10,9 @@
 **Navigate knowledge.**<br>
 Agentic RAG over your markdown files: a Python library that gives your AI app tools to search, browse and read your docs, and cite their sources.<br>It works with the model and loop you already have.
 
+[![PyPI](https://img.shields.io/pypi/v/headingway)](https://pypi.org/project/headingway/)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
-![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 [![Docs](https://img.shields.io/badge/docs-website-blue)](https://larswaechter.github.io/headingway/)
 
 </div>
