@@ -29,7 +29,7 @@ from .stores import MemoryStore, Store
 from .tokens import TokenCounter, estimate_tokens
 from .tools import DEFAULT_INSTRUCTIONS, RetrievalSession, ToolResult, ToolSpec
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0rc1"
 
 __all__ = [
     "DEFAULT_INSTRUCTIONS",
