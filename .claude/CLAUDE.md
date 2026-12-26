@@ -27,13 +27,23 @@ CI runs the tests and ruff on Python 3.10 to 3.14 (Windows and macOS: 3.13) and 
 - Never mention `.claude/DESIGN.md` or name a personal computer there.
 - When a setting or default changes, update its guide, `docs/guides/tuning.md` and `.claude/DESIGN.md`.
 - A new page needs a line in both the nav and the `llmstxt` section of `zensical.toml`.
-- The demo app [marko](https://github.com/larswaechter/marko) is its own repository and installs a fixed headingway commit. After a change it should get, update the commit in its `requirements.txt`. The screenshots in `docs/assets/marko-*.png` come from there.
+- The demo app [marko](https://github.com/larswaechter/marko) is its own repository and installs a fixed headingway version from PyPI. After a release it should get, update the version in its `requirements.txt`. The screenshots in `docs/assets/marko-*.png` come from there.
+
+## Releases
+
+- Work on `main` and keep it releasable. Larger or risky changes go into a short branch and a pull request.
+- Fixes only: 0.1.1. New features, or anything renamed: 0.2.0.
+- The docs site follows `main`, users have the last release: mark what they can't install yet with "New in 0.2".
+- To release, set `__version__`, turn "Unreleased" in `CHANGELOG.md` into the version and date, commit, and push the tag `v0.2.0`. Test larger releases with `v0.2.0rc1` first, which goes to TestPyPI.
+- The user approves the upload to PyPI on GitHub. Never push a tag without a yes; a version number can't be used twice.
+- Urgent fix while `main` has unfinished work: branch from the last tag, release from there, and bring the fix into `main`.
 
 ## Rules
 
 - Never download models (`ollama pull`, Hugging Face): ask the user to run it.
 - Commit or push only when asked. "Commit" does not include pushing.
 - Stage only the files you changed; never `git add -A` or `git add .`.
+- Add changes that users notice to `CHANGELOG.md`, under "Unreleased": renamed or changed functions, settings and defaults first, then new features and fixes.
 - No new runtime dependencies without discussing them first. Optional extras (`local`, `fast`) are the place for heavy ones.
 - Separate the steps of longer functions with empty lines: after a block (`if`, `for`, `with`, `try`) and before a comment that starts a new step. Keep short functions, checks in a row and lines that belong together without them.
 - API conventions: async methods have an `a` prefix (`search` / `asearch`), settings are keyword arguments, `Index` and `Assistant` stay separate.
