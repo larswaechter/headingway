@@ -5,7 +5,7 @@
 Agentic RAG over your markdown files: a Python library that gives your AI app tools to search, browse and read your docs, and cite their sources. It works with the model and loop you already have.
 
 !!! note "Early development"
-    headingway is not on PyPI yet. Install it from GitHub, as shown in [Getting started](getting-started.md). Names may still change before 0.1.
+    Names may still change until 1.0. The [changelog](https://github.com/larswaechter/headingway/blob/main/CHANGELOG.md) lists such changes.
 
 ## Who is it for?
 
@@ -20,7 +20,7 @@ headingway is a library, not a framework: your app keeps the model, the prompt a
 ## Quick start
 
 ```sh
-pip install "git+https://github.com/larswaechter/headingway.git"
+pip install headingway
 ```
 
 ```python

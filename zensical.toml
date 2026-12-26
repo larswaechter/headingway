@@ -115,8 +115,8 @@ pymdownx.tabbed.combine_header_slug = true
 markdown_description = """
 headingway is a library, not a framework: your app keeps the model, the prompt and the loop. \
 headingway indexes a folder of markdown files, provides the tools `search`, `outline` and `read`, \
-and runs the model's tool calls. It is not on PyPI yet: \
-`pip install "git+https://github.com/larswaechter/headingway.git"`."""
+and runs the model's tool calls. Install it with \
+`pip install headingway`."""
 
 [project.plugins.llmstxt.sections]
 "Start" = [

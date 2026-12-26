@@ -175,5 +175,5 @@ In short, from tests on three sets of docs ([all numbers](../benchmarks.md#embed
 - Install the `fast` extra with any embedder. It adds numpy, which makes vector search many times faster:
 
     ```sh
-    pip install "headingway[fast] @ git+https://github.com/larswaechter/headingway.git"
+    pip install "headingway[fast]"
     ```

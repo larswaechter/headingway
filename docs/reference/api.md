@@ -124,7 +124,7 @@ Everything below is importable from `headingway`, unless a module is named.
 
 ## Storage
 
-The `Store` interface may still change before 0.1. Its keyword search receives a parsed `Query` from `headingway.search`.
+The `Store` interface may still change until 1.0. Its keyword search receives a parsed `Query` from `headingway.search`.
 
 ::: headingway.Store
 

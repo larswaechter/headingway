@@ -3,7 +3,7 @@
 `headingway mcp` serves the `search`, `outline` and `read` tools to MCP clients such as Claude Code, Cursor or Claude Desktop, over stdio. It needs the `mcp` extra, which requires Python 3.11 or newer.
 
 ```sh
-pip install "headingway[mcp] @ git+https://github.com/larswaechter/headingway.git"
+pip install "headingway[mcp]"
 ```
 
 ## Claude Code

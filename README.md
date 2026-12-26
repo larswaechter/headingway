@@ -18,7 +18,7 @@ Agentic RAG over your markdown files: a Python library that gives your AI app to
 </div>
 
 > [!NOTE]
-> 🚧 Early development, not on PyPI yet.
+> 🚧 Early development: names may still change until 1.0. The [changelog](https://github.com/larswaechter/headingway/blob/main/CHANGELOG.md) lists such changes.
 
 ## 🎯 Who is it for?
 
@@ -31,7 +31,7 @@ Building a chatbot, in-app help or an internal assistant on your own docs? Add h
 ## 🚀 Quick start
 
 ```sh
-pip install "git+https://github.com/larswaechter/headingway.git"
+pip install headingway
 ```
 
 ```python

@@ -2,10 +2,10 @@
 
 ## Install
 
-headingway needs Python 3.10 or newer. It is not on PyPI yet, so install it from GitHub:
+headingway needs Python 3.10 or newer. Install it from PyPI:
 
 ```sh
-pip install "git+https://github.com/larswaechter/headingway.git"
+pip install headingway
 ```
 
 The core has two dependencies, `markdown-it-py` and `PyYAML`. Optional extras add more:
@@ -18,7 +18,7 @@ The core has two dependencies, `markdown-it-py` and `PyYAML`. Optional extras ad
 | `otel` | [OpenTelemetry tracing](guides/observability.md) |
 
 ```sh
-pip install "headingway[local,mcp] @ git+https://github.com/larswaechter/headingway.git"
+pip install "headingway[local,mcp]"
 ```
 
 ## Run your first search

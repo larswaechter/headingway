@@ -25,7 +25,7 @@ except ImportError:  # pragma: no cover - depends on the environment
 
 @runtime_checkable
 class Store(Protocol):
-    """Storage behind an index. This interface may still change before 0.1."""
+    """Storage behind an index. This interface may still change until 1.0."""
 
     name: str
 
